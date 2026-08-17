@@ -10,6 +10,9 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-ink: var(--brand-ink);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,13 +52,17 @@
 }
 
 :root {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --brand: oklch(0.74 0.19 44);
+  --brand-strong: oklch(0.6 0.185 40);
+  --brand-ink: oklch(0.25 0.055 45);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: oklch(0.6 0.185 40);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -66,7 +73,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: oklch(0.72 0.14 45);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -75,46 +82,46 @@
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary: oklch(0.6 0.185 40);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: oklch(0.72 0.14 45);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: oklch(0.115 0.004 50);
+  --foreground: oklch(0.97 0.004 60);
+  --card: oklch(0.16 0.005 50);
+  --card-foreground: oklch(0.97 0.004 60);
+  --popover: oklch(0.16 0.005 50);
+  --popover-foreground: oklch(0.97 0.004 60);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-ink);
+  --secondary: oklch(0.21 0.006 50);
+  --secondary-foreground: oklch(0.97 0.004 60);
+  --muted: oklch(0.2 0.006 50);
+  --muted-foreground: oklch(0.69 0.008 55);
+  --accent: oklch(0.21 0.006 50);
+  --accent-foreground: oklch(0.97 0.004 60);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.66 0.14 45);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: oklch(0.095 0.004 50);
+  --sidebar-foreground: oklch(0.97 0.004 60);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--brand-ink);
+  --sidebar-accent: oklch(0.19 0.006 50);
+  --sidebar-accent-foreground: oklch(0.97 0.004 60);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.66 0.14 45);
 }
 
 @layer base {
@@ -126,5 +133,387 @@
   }
   html {
     @apply font-sans;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+/* ======================================================================
+   Vibe Coding Guide — landing ("blueprint noir")
+   Scoped to .vc: shadcn tokens are rebound to the dark landing palette so
+   any ui/* component dropped inside inherits the theme automatically.
+   ====================================================================== */
+
+.vc {
+  --background: oklch(0.105 0.006 50);
+  --foreground: oklch(0.955 0.005 60);
+  --card: oklch(0.15 0.008 50);
+  --card-foreground: oklch(0.955 0.005 60);
+  --popover: oklch(0.15 0.008 50);
+  --popover-foreground: oklch(0.955 0.005 60);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-ink);
+  --secondary: oklch(0.21 0.01 50);
+  --secondary-foreground: oklch(0.955 0.005 60);
+  --muted: oklch(0.19 0.008 50);
+  --muted-foreground: oklch(0.665 0.012 55);
+  --accent: oklch(0.21 0.01 50);
+  --accent-foreground: oklch(0.955 0.005 60);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: color-mix(in oklch, var(--brand) 55%, transparent);
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+@layer components {
+  /* --- atmosphere ------------------------------------------------------ */
+  .vc-grid-bg {
+    background-image:
+      linear-gradient(to right, oklch(0.97 0.01 260 / 4.5%) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.97 0.01 260 / 4.5%) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .vc-noise::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* --- entrances ------------------------------------------------------- */
+  .vc-hero-in {
+    animation: vc-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--vc-delay, 0ms);
+  }
+  .vc-reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition:
+      opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: var(--vc-delay, 0ms);
+  }
+  .vc-reveal.vc-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* --- marquee --------------------------------------------------------- */
+  .vc-marquee {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  }
+  .vc-marquee-track {
+    display: flex;
+    width: max-content;
+    align-items: center;
+    gap: 2.75rem;
+    padding-inline-end: 2.75rem;
+    animation: vc-marquee 38s linear infinite;
+  }
+
+  /* --- terminal -------------------------------------------------------- */
+  .vc-caret::after {
+    content: "";
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    margin-left: 3px;
+    vertical-align: text-bottom;
+    background: var(--brand);
+    animation: vc-blink 1.05s steps(1) infinite;
+  }
+  .vc-live-dot {
+    position: relative;
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--brand);
+  }
+  .vc-live-dot::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+    border: 1px solid var(--brand);
+    animation: vc-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  /* --- the 3D stack hologram ------------------------------------------- */
+  .vc-scene {
+    position: relative;
+    width: min(460px, 92vw);
+    aspect-ratio: 1;
+    perspective: 1300px;
+    transform: scale(var(--vc-scale, 1));
+  }
+  .vc-scene-glow {
+    position: absolute;
+    inset: -12%;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 50% 42%, color-mix(in oklch, var(--brand) 13%, transparent), transparent 62%);
+    filter: blur(6px);
+  }
+  .vc-bob {
+    position: absolute;
+    inset: 0;
+    animation: vc-float 7.5s ease-in-out infinite;
+    transform-style: preserve-3d;
+  }
+  .vc-stack {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 240px;
+    height: 240px;
+    transform-style: preserve-3d;
+    transform:
+      translateY(46px)
+      rotateX(calc(55deg + var(--vc-ty, 0deg)))
+      rotateZ(calc(-45deg + var(--vc-tz, 0deg)));
+  }
+  .vc-plate {
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    border: 1px solid oklch(0.97 0.01 260 / 15%);
+    background: linear-gradient(135deg, oklch(0.97 0.01 260 / 7%), oklch(0.97 0.01 260 / 2%));
+    box-shadow:
+      inset 0 0 0 1px oklch(0.97 0.01 260 / 3%),
+      0 0 34px color-mix(in oklch, var(--brand) 5%, transparent);
+    transform: translateZ(calc(var(--z) * 47px));
+    transform-style: preserve-3d;
+  }
+  .vc-plate[data-accent="true"] {
+    border-color: color-mix(in oklch, var(--brand) 55%, transparent);
+    background: linear-gradient(135deg, color-mix(in oklch, var(--brand) 14%, transparent), color-mix(in oklch, var(--brand) 4%, transparent));
+    box-shadow: 0 0 52px color-mix(in oklch, var(--brand) 22%, transparent);
+  }
+  .vc-plate-face {
+    position: absolute;
+    inset: 12px;
+    border-radius: 12px;
+    border: 1px dashed oklch(0.97 0.01 260 / 9%);
+    background-image:
+      linear-gradient(to right, oklch(0.97 0.01 260 / 5%) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.97 0.01 260 / 5%) 1px, transparent 1px);
+    background-size: 27px 27px;
+  }
+  .vc-plate-tag {
+    position: absolute;
+    top: -6px;
+    right: -10px;
+    transform-style: preserve-3d;
+  }
+  .vc-plate-tag-face {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    border: 1px solid oklch(1 0 0 / 13%);
+    background: oklch(0.125 0.006 50 / 90%);
+    backdrop-filter: blur(5px);
+    box-shadow: 0 8px 24px oklch(0 0 0 / 40%);
+    transform: rotateZ(45deg) rotateX(-55deg) translate(52%, -30%);
+    white-space: nowrap;
+  }
+  .vc-scan {
+    position: absolute;
+    inset: -9px;
+    border-radius: 24px;
+    border: 1.5px solid color-mix(in oklch, var(--brand) 65%, transparent);
+    box-shadow: 0 0 26px color-mix(in oklch, var(--brand) 35%, transparent);
+    opacity: 0;
+    animation: vc-scan 5.2s ease-in-out infinite;
+  }
+  .vc-orbit {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    animation: vc-spin 46s linear infinite;
+  }
+  .vc-orbit::before {
+    content: "";
+    position: absolute;
+    inset: calc(50% - var(--r));
+    border-radius: 9999px;
+    border: 1px dashed oklch(0.97 0.01 260 / 12%);
+  }
+  .vc-orbit[data-ring="2"] {
+    animation: vc-spin-rev 62s linear infinite;
+  }
+  .vc-chip {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: rotateZ(var(--a)) translateX(var(--r));
+    transform-style: preserve-3d;
+  }
+  .vc-chip-c {
+    display: block;
+    transform-style: preserve-3d;
+    animation: vc-spin-rev 46s linear infinite;
+  }
+  .vc-orbit[data-ring="2"] .vc-chip-c {
+    animation: vc-spin 62s linear infinite;
+  }
+  .vc-chip-face {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border: 1px solid oklch(1 0 0 / 15%);
+    background: oklch(0.16 0.008 50 / 85%);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 8px 22px oklch(0 0 0 / 35%);
+    transform: rotateZ(calc(45deg - var(--a))) rotateX(-55deg) translate(-50%, -50%);
+  }
+  .vc-chip-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--brand);
+    box-shadow: 0 0 8px color-mix(in oklch, var(--brand) 70%, transparent);
+  }
+  .vc-stack-shadow {
+    position: absolute;
+    left: 50%;
+    bottom: 2%;
+    width: 68%;
+    height: 17%;
+    transform: translateX(-50%);
+    border-radius: 9999px;
+    background: radial-gradient(ellipse at center, oklch(0 0 0 / 60%), transparent 68%);
+    filter: blur(14px);
+  }
+}
+
+@keyframes vc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes vc-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-13px);
+  }
+}
+@keyframes vc-spin {
+  from {
+    transform: rotateZ(0deg);
+  }
+  to {
+    transform: rotateZ(360deg);
+  }
+}
+@keyframes vc-spin-rev {
+  from {
+    transform: rotateZ(0deg);
+  }
+  to {
+    transform: rotateZ(-360deg);
+  }
+}
+@keyframes vc-scan {
+  0% {
+    transform: translateZ(-6px);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  55% {
+    opacity: 0.45;
+  }
+  72% {
+    transform: translateZ(200px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateZ(200px);
+    opacity: 0;
+  }
+}
+@keyframes vc-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes vc-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes vc-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  80%,
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 1100px) {
+  .vc-scene {
+    --vc-scale: 0.86;
+  }
+}
+@media (max-width: 640px) {
+  .vc-scene {
+    --vc-scale: 0.72;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-bob,
+  .vc-orbit,
+  .vc-chip-c,
+  .vc-scan,
+  .vc-marquee-track,
+  .vc-hero-in,
+  .vc-caret::after,
+  .vc-live-dot::after {
+    animation: none !important;
+  }
+  .vc-hero-in {
+    opacity: 1;
+  }
+  .vc-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .vc-scan {
+    opacity: 0;
   }
 }
