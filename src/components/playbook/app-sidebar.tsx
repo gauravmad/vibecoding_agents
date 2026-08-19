@@ -18,6 +18,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -159,7 +160,14 @@ export function AppSidebar() {
                 <ChevronsUpDownIcon className="size-3.5 text-muted-foreground group-data-[collapsible=icon]:hidden" />
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-56">
-                <DropdownMenuLabel>admissions@mesaschool.co</DropdownMenuLabel>
+                {/*
+                  Wrapped in a group because DropdownMenuLabel is Base UI's Menu.GroupLabel,
+                  which throws "MenuGroupContext is missing" outside one — that error was
+                  taking this whole menu down when it opened.
+                */}
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>admissions@mesaschool.co</DropdownMenuLabel>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem render={<Link href="/" />}>
                   <ExternalLinkIcon />

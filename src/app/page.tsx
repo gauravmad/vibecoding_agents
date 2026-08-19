@@ -8,6 +8,7 @@ import {
 import { cn } from "@/lib/utils";
 import { MARQUEE_ITEMS } from "@/lib/guide/marquee";
 import { AFTERNOON, GAP_STATS, IN_THE_BOX } from "@/lib/guide/landing";
+import { PlaybookCta } from "@/components/auth/playbook-cta";
 import { Comparison } from "@/components/landing/comparison";
 import { Faq } from "@/components/landing/faq";
 import { HeroFx } from "@/components/landing/hero-fx";
@@ -100,10 +101,10 @@ export default function Home() {
               <a href="#tiers" className={cn(BTN3D, "vc-grad-ring")}>
                 Choose your size
               </a>
-              <Link href="/dashboard" className={BTN3D_DARK}>
+              <PlaybookCta className={cn(BTN3D_DARK, "cursor-pointer")}>
                 Open the playbook
                 <ArrowRightIcon />
-              </Link>
+              </PlaybookCta>
             </div>
 
           </div>
@@ -548,10 +549,10 @@ export default function Home() {
               <a href="#tiers" className={cn(BTN3D, "vc-grad-ring h-12 px-7")}>
                 Start with your size
               </a>
-              <Link href="/dashboard" className={cn(BTN3D_DARK, "h-12 px-7")}>
+              <PlaybookCta className={cn(BTN3D_DARK, "h-12 cursor-pointer px-7")}>
                 Browse the playbook
                 <ArrowRightIcon />
-              </Link>
+              </PlaybookCta>
             </div>
           </Reveal>
         </div>
@@ -573,7 +574,7 @@ export default function Home() {
             <a href="#how" className="transition-colors hover:text-foreground">COMPARISON</a>
             <a href="#tiers" className="transition-colors hover:text-foreground">TIERS</a>
             <a href="#architecture" className="transition-colors hover:text-foreground">ARCHITECTURE</a>
-            <Link href="/dashboard" className="transition-colors hover:text-brand">PLAYBOOK ↗</Link>
+            <PlaybookCta className="cursor-pointer transition-colors hover:text-brand">PLAYBOOK ↗</PlaybookCta>
           </div>
         </div>
         <div className="border-t border-border">

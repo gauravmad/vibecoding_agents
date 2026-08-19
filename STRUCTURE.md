@@ -4,12 +4,21 @@ This repo is the **Vibe Coding Playbook** site: a marketing landing page and a
 `/dashboard` playbook hub (a documentation guide the founder follows step by
 step — not a SaaS console). Organized so every concern has exactly one home.
 
+Auth is real: the dashboard is behind a sign-in, and identity lives in the
+`ai_cto_backend` Express service backed by Postgres. NextAuth here owns only the
+browser session — see "Auth" below.
+
 ```
 src/
+├── auth.ts                       # NextAuth config — providers, JWT/session callbacks, signOut event
+├── proxy.ts                      # route gate (Next 16's renamed middleware): /dashboard, /register/complete
+│
 ├── app/                          # ROUTES ONLY — pages stay thin, content lives in lib/guide
-│   ├── layout.tsx                # fonts (Poppins + Geist Mono), ThemeProvider (dark default)
+│   ├── layout.tsx                # fonts (Poppins + Geist Mono), ThemeProvider, AuthProviders
 │   ├── globals.css               # tokens: brand orange, black dark theme, .vc landing scope
 │   ├── page.tsx                  # landing page (composes components/landing/*)
+│   ├── api/auth/[...nextauth]/   # NextAuth endpoints; GET is wrapped to redact accessToken
+│   └── register/                 # sign-up page + /register/complete (the Google follow-up)
 │   └── dashboard/                # the playbook hub
 │       ├── layout.tsx            # shell: sidebar + topbar + ScrollArea
 │       ├── page.tsx              # Build path — the step-by-step process
@@ -21,6 +30,8 @@ src/
 │
 ├── components/
 │   ├── ui/                       # vendored shadcn (base-nova / Base UI) — NEVER hand-edit
+│   ├── auth/                     # sign-in dialog, register + complete-profile forms,
+│   │                             # PlaybookCta, UserMenu, AuthProviders
 │   ├── shared/                   # used by both surfaces: logo, theme-provider, theme-toggle
 │   ├── landing/                  # landing-only: nav, hero hologram, terminal, tier configurator…
 │   └── playbook/                 # dashboard-only: app-sidebar, topbar, chat-playground,
@@ -28,6 +39,10 @@ src/
 │
 ├── lib/
 │   ├── utils.ts                  # cn()
+│   ├── auth/
+│   │   ├── api.ts                # typed client for the backend (server-only)
+│   │   ├── schemas.ts            # Zod form rules, mirroring the backend's
+│   │   └── actions.ts            # server actions: login, register, complete profile, logout
 │   └── guide/                    # SINGLE SOURCE OF TRUTH for playbook content
 │       ├── tiers.ts              # the 4 tiers: stack, cost, graduation triggers
 │       ├── modules.ts            # 14 module docs: choices/tier, agent brief, done-when
@@ -50,4 +65,26 @@ src/
 5. **New dashboard section?** Add the route under `app/dashboard/`, its data
    in `lib/guide/`, its nav entry in `components/playbook/app-sidebar.tsx`,
    and its breadcrumb label in `components/playbook/topbar.tsx`.
+
+## Auth
+
+NextAuth is the **session layer**; `ai_cto_backend` is the **source of truth**.
+Nothing about a user is decided in this repo.
+
+- **Email + password** — the sign-in dialog posts to a server action, which calls
+  the backend's `/auth/login`. Registering uses the same credentials provider with
+  `mode: "register"`, so an account and its session are created in one call.
+- **Google** — NextAuth runs the OAuth exchange (it holds the client secret) and the
+  resulting `id_token` goes to `/auth/google`, where the backend re-verifies it
+  against Google's JWKS. A first-time Google user has no phone number, so they land
+  on `/register/complete` before the dashboard unlocks.
+- **Tokens** — the backend's access + refresh tokens live inside NextAuth's encrypted
+  cookie. The access token is stripped from `/api/auth/session` in that route handler,
+  so it never reaches the browser. **Add a secret to the session and you must redact it
+  there too.**
+- **Gating** — `proxy.ts` is an optimistic redirect, and `app/dashboard/layout.tsx`
+  re-checks. Neither is the real boundary: the backend re-verifies every request.
+- **After signing in, navigate with `window.location.assign`, not `router.push`.** The
+  cookie is set by a server action and the client `SessionProvider` has no way to learn
+  that, so a soft navigation leaves the UI showing a signed-out state.
 ```

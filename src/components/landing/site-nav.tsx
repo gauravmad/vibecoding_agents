@@ -6,6 +6,7 @@ import { ArrowRightIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Wordmark } from "@/components/shared/logo";
+import { PlaybookCta } from "@/components/auth/playbook-cta";
 
 const LINKS = [
   { href: "#idea", label: "The idea" },
@@ -51,14 +52,11 @@ export function SiteNav() {
           ))}
         </nav>
 
-        <Link
-          href="/dashboard"
-          className="vc-btn3d inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap sm:px-4.5 sm:text-[13.5px] [&_svg]:size-3.5"
-        >
+        <PlaybookCta className="vc-btn3d inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap sm:px-4.5 sm:text-[13.5px] [&_svg]:size-3.5">
           <span className="sm:hidden">Playbook</span>
           <span className="hidden sm:inline">Open the playbook</span>
           <ArrowRightIcon />
-        </Link>
+        </PlaybookCta>
       </div>
     </header>
   );

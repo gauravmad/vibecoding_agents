@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
+import { UserMenu } from "@/components/auth/user-menu";
 import { cn } from "@/lib/utils";
 
 const SECTION_LABELS: [string, string][] = [
@@ -64,6 +65,7 @@ export function Topbar() {
           </Link>
         )}
         <ThemeSwitch />
+        <UserMenu />
       </div>
     </header>
   );

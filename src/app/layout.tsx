@@ -3,6 +3,7 @@ import { Geist_Mono, Poppins } from "next/font/google";
 import "./globals.css";
 
 import { ThemeProvider } from "@/components/shared/theme-provider";
+import { AuthProviders } from "@/components/auth/auth-providers";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           enableSystem={false}
           disableTransitionOnChange
         >
-          {children}
+          <AuthProviders>{children}</AuthProviders>
         </ThemeProvider>
       </body>
     </html>
