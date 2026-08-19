@@ -14,7 +14,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { ThemeSwitch } from "@/components/shared/theme-switch";
 import { cn } from "@/lib/utils";
 
 const SECTION_LABELS: [string, string][] = [
@@ -63,7 +63,7 @@ export function Topbar() {
             Ask the playbook
           </Link>
         )}
-        <ThemeToggle />
+        <ThemeSwitch />
       </div>
     </header>
   );

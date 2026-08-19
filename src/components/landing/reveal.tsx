@@ -1,44 +1,52 @@
 "use client";
 
 import * as React from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 
 import { cn } from "@/lib/utils";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 type RevealProps = React.ComponentProps<"div"> & {
   /** stagger delay in ms */
   delay?: number;
 };
 
-/** Fades + rises children in the first time they enter the viewport. */
-export function Reveal({ className, delay = 0, style, ...props }: RevealProps) {
+/** GSAP ScrollTrigger fade-and-rise, fired once when the block enters view. */
+export function Reveal({ className, delay = 0, children, ...props }: RevealProps) {
   const ref = React.useRef<HTMLDivElement>(null);
 
-  React.useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.classList.add("vc-in");
-      return;
-    }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          el.classList.add("vc-in");
-          io.disconnect();
-        }
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  useGSAP(
+    () => {
+      const el = ref.current;
+      if (!el) return;
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set(el, { autoAlpha: 1, y: 0 });
+      });
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(
+          el,
+          { autoAlpha: 0, y: 28 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.85,
+            ease: "power3.out",
+            delay: delay / 1000,
+            scrollTrigger: { trigger: el, start: "top 88%", once: true },
+          }
+        );
+      });
+    },
+    { scope: ref }
+  );
 
   return (
-    <div
-      ref={ref}
-      className={cn("vc-reveal", className)}
-      style={{ "--vc-delay": `${delay}ms`, ...style } as React.CSSProperties}
-      {...props}
-    />
+    <div ref={ref} className={cn("opacity-0", className)} {...props}>
+      {children}
+    </div>
   );
 }

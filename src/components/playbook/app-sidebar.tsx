@@ -71,7 +71,7 @@ export function AppSidebar() {
               <LogoGlyph className="size-6 shrink-0" />
               <span className="grid leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="font-heading text-sm font-semibold tracking-tight">
-                  vibecoding
+                  your AI CTO
                 </span>
                 <span className="font-mono text-[9px] tracking-[0.22em] text-muted-foreground">
                   THE PLAYBOOK

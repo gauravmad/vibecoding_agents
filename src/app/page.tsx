@@ -1,34 +1,32 @@
 import Link from "next/link";
 import {
   ArrowRightIcon,
-  BellIcon,
-  CreditCardIcon,
-  DatabaseIcon,
-  KeyRoundIcon,
-  MailIcon,
-  RocketIcon,
-  ShieldCheckIcon,
+  CheckIcon,
+  XIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
 import { MARQUEE_ITEMS } from "@/lib/guide/marquee";
+import { AFTERNOON, GAP_STATS, IN_THE_BOX } from "@/lib/guide/landing";
+import { Comparison } from "@/components/landing/comparison";
 import { Faq } from "@/components/landing/faq";
+import { HeroFx } from "@/components/landing/hero-fx";
 import { LogoGlyph, Wordmark } from "@/components/shared/logo";
 import { Reveal } from "@/components/landing/reveal";
+import { ScrollStory } from "@/components/landing/scroll-story";
 import { SiteNav } from "@/components/landing/site-nav";
 import { StackHologram } from "@/components/landing/stack-hologram";
+import { StatCounter } from "@/components/landing/stat-counter";
+import { SystemFlow } from "@/components/landing/system-flow";
 import { Terminal } from "@/components/landing/terminal";
 import { TierConfigurator } from "@/components/landing/tier-configurator";
 
-const MODULE_PREVIEW = [
-  { icon: KeyRoundIcon, name: "Auth", desc: "Login, roles, permissions — never hand-rolled" },
-  { icon: DatabaseIcon, name: "Database", desc: "Postgres + migrations, RLS on before launch" },
-  { icon: CreditCardIcon, name: "Payments", desc: "Checkout + verified webhooks, test-mode first" },
-  { icon: MailIcon, name: "Email", desc: "Transactional mail that lands in inboxes" },
-  { icon: BellIcon, name: "Push + PWA", desc: "Phone notifications without an app store" },
-  { icon: RocketIcon, name: "Deployment", desc: "One git push, previews per PR, rollback plan" },
-];
+const HEADLINE_WORDS = ["Anyone", "can", "vibe", "code.", "Almost", "nobody"];
+
+const BTN3D =
+  "vc-btn3d inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold [&_svg]:size-4";
+const BTN3D_DARK =
+  "vc-btn3d-dark inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-medium [&_svg]:size-4";
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
@@ -41,85 +39,77 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 export default function Home() {
   return (
     <div className="vc relative flex-1 overflow-x-clip">
+      {/* atmosphere: drifting aurora under a dark veil, behind every section */}
+      <div className="vc-aurora" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="vc-veil" aria-hidden="true" />
+
       <SiteNav />
+      <ScrollStory />
 
       {/* ================= HERO ================= */}
-      <section className="vc-noise relative">
+      <section id="hero" className="vc-noise relative">
+        <HeroFx />
         <div className="vc-grid-bg absolute inset-0 mask-[radial-gradient(ellipse_75%_65%_at_50%_35%,#000_35%,transparent_100%)]" />
-        <div className="absolute inset-x-0 top-0 h-140 bg-[radial-gradient(ellipse_55%_45%_at_70%_20%,color-mix(in_oklch,var(--brand)_8%,transparent),transparent_70%)]" />
+        <div className="absolute inset-x-0 top-0 h-140 bg-[radial-gradient(ellipse_55%_45%_at_70%_20%,color-mix(in_oklch,var(--brand)_9%,transparent),transparent_70%)]" />
 
-        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pt-32 pb-16 md:grid-cols-[1.05fr_0.95fr] md:px-8 md:pt-40 md:pb-24">
-          <div>
+        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pt-32 pb-16 md:grid-cols-[1.05fr_0.95fr] md:px-8 md:pt-40 md:pb-20">
+          <div id="hero-copy">
             <div
               className="vc-hero-in inline-flex items-center gap-3 rounded-full border border-border bg-card/60 py-1.5 pr-4 pl-2 backdrop-blur"
               style={{ "--vc-delay": "0ms" } as React.CSSProperties}
             >
-              <span className="rounded-full bg-brand px-2 py-0.5 font-mono text-[9px] font-semibold tracking-[0.14em] text-brand-ink">
+              <span className="rounded-full bg-brand px-2 py-0.5 font-mono text-[9px] font-semibold tracking-[0.14em] text-primary-foreground">
                 v1
               </span>
               <span className="font-mono text-[10.5px] tracking-[0.18em] text-muted-foreground">
-                THE FOUNDER&apos;S BUILD PLAYBOOK
+                THE AI CTO — A FOUNDER&apos;S BUILD PLAYBOOK
               </span>
             </div>
 
-            <h1
-              className="vc-hero-in mt-6 font-heading text-[clamp(2.5rem,6.2vw,4.35rem)] leading-[1.04] font-semibold tracking-tight text-balance"
-              style={{ "--vc-delay": "90ms" } as React.CSSProperties}
-            >
-              Ship a{" "}
-              <span className="text-brand shimmer shimmer-duration-3500">
-                real product
-              </span>{" "}
-              without writing a line of code.
+            <h1 className="mt-6 font-heading text-[clamp(2.5rem,6.2vw,4.3rem)] leading-[1.05] font-semibold tracking-tight text-balance perspective-[900px]">
+              {HEADLINE_WORDS.map((word, i) => (
+                <span
+                  key={`${word}-${i}`}
+                  className="hero-word inline-block origin-bottom opacity-0"
+                >
+                  {word}&nbsp;
+                </span>
+              ))}
+              <span className="hero-word vc-grad-text inline-block origin-bottom opacity-0">
+                ships.
+              </span>
             </h1>
 
             <p
               className="vc-hero-in mt-6 max-w-xl text-[15px] leading-relaxed text-muted-foreground md:text-lg"
               style={{ "--vc-delay": "180ms" } as React.CSSProperties}
             >
-              A step-by-step playbook you install and follow. Pick a tier,
-              brief your AI coding agent, wire modules one at a time, and pass
-              the launch gates. Written for founders who can read English, not
-              TypeScript.
+              A system that turns &ldquo;I have an idea&rdquo; into a real,
+              working product in an afternoon — without hiring a developer,
+              and without reading a single line of code.
             </p>
 
             <div
               className="vc-hero-in mt-8 flex flex-wrap items-center gap-3.5"
               style={{ "--vc-delay": "270ms" } as React.CSSProperties}
             >
-              <a
-                href="#tiers"
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "h-11 rounded-full px-6 text-[15px] font-semibold shadow-[0_0_36px_color-mix(in_oklch,var(--brand)_30%,transparent)]"
-                )}
-              >
-                Choose your tier
+              <a href="#tiers" className={cn(BTN3D, "vc-grad-ring")}>
+                Choose your size
               </a>
-              <Link
-                href="/dashboard"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "h-11 rounded-full bg-transparent px-6 text-[15px]"
-                )}
-              >
+              <Link href="/dashboard" className={BTN3D_DARK}>
                 Open the playbook
-                <ArrowRightIcon data-icon="inline-end" />
+                <ArrowRightIcon />
               </Link>
             </div>
 
-            <p
-              className="vc-hero-in mt-8 font-mono text-[11px] tracking-[0.14em] text-muted-foreground"
-              style={{ "--vc-delay": "360ms" } as React.CSSProperties}
-            >
-              4 TIERS · 14 MODULES · 3 LAUNCH GATES ·{" "}
-              <span className="text-foreground/80">
-                EXTRACTED FROM A LIVE TIER-3 PLATFORM
-              </span>
-            </p>
           </div>
 
           <div
+            id="hero-scene"
             className="vc-hero-in relative"
             style={{ "--vc-delay": "220ms" } as React.CSSProperties}
           >
@@ -128,7 +118,7 @@ export default function Home() {
         </div>
 
         {/* stack marquee */}
-        <div className="relative border-y border-border bg-background/60 py-4">
+        <div className="relative border-y border-border bg-background py-4">
           <div className="vc-marquee mx-auto max-w-6xl">
             <div className="vc-marquee-track">
               {[0, 1].map((copy) => (
@@ -149,76 +139,146 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ================= THE ONE IDEA ================= */}
+      {/* ================= 01 THE GAP ================= */}
       <section id="idea" className="relative scroll-mt-24">
         <div className="mx-auto w-full max-w-6xl px-5 py-24 md:px-8 md:py-32">
-          <div className="grid gap-12 md:grid-cols-[0.9fr_1.1fr] md:gap-16">
-            <Reveal>
-              <Eyebrow>01 — THE ONE IDEA</Eyebrow>
-              <h2 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-balance md:text-[2.6rem] md:leading-[1.12]">
-                A product is not one thing. It's a stack of{" "}
-                <span className="text-brand">14 modules</span>.
-              </h2>
-              <p className="mt-5 max-w-md text-[15px] leading-relaxed text-muted-foreground">
-                You don't build all of them. You pick the ones your product
-                actually needs, at the scale you actually have, and wire them
-                in one at a time — with the exact words to say to your agent.
-              </p>
+          <Reveal className="max-w-3xl">
+            <Eyebrow>01 — THE PROBLEM</Eyebrow>
+            <h2 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-balance md:text-[2.6rem] md:leading-[1.12]">
+              The tools got extraordinary. The directions didn&apos;t.
+            </h2>
+            <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
+              Today an AI will write any code you ask for, in seconds, for
+              free. That is no longer the hard part. The hard part moved — to{" "}
+              <span className="font-medium text-foreground">knowing what to ask for.</span>
+            </p>
+          </Reveal>
+
+          <div className="mt-12 grid gap-4 md:grid-cols-2">
+            <Reveal delay={60}>
+              <div className="vc-card vc-card-brand h-full rounded-3xl border border-brand/30 bg-[color-mix(in_oklch,var(--brand)_14%,var(--card))] p-7">
+                <p className="font-mono text-[9.5px] tracking-[0.22em] text-brand">
+                  WHAT EVERY FOUNDER ALREADY HAS
+                </p>
+                <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight">
+                  An AI that writes perfect code
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  …for whatever you happen to describe.
+                </p>
+                <ul className="mt-5 space-y-2.5">
+                  {[
+                    "Builds a screen in four minutes",
+                    "Never tired, never bills by the hour",
+                    "Explains anything, as many times as you ask",
+                    "Costs roughly nothing",
+                  ].map((line) => (
+                    <li key={line} className="flex items-start gap-2.5 text-[13.5px] text-foreground/85">
+                      <CheckIcon className="mt-0.5 size-3.5 shrink-0 text-brand" />
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </Reveal>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Reveal delay={80}>
-                <div className="h-full rounded-2xl border border-border bg-card/60 p-6">
-                  <p className="font-mono text-[10px] tracking-[0.22em] text-destructive">
-                    FAILURE MODE A
-                  </p>
-                  <h3 className="mt-3 font-heading text-lg font-semibold">
-                    Under-building
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    Ships in a weekend, breaks the day a real user logs in. No
-                    auth, no backups, secrets in the repo.
-                  </p>
-                  <p className="mt-4 border-t border-border pt-3 font-mono text-[11px] tracking-wider text-brand">
-                    THE FIX → THE GATES
-                  </p>
-                </div>
-              </Reveal>
-              <Reveal delay={160}>
-                <div className="h-full rounded-2xl border border-border bg-card/60 p-6">
-                  <p className="font-mono text-[10px] tracking-[0.22em] text-destructive">
-                    FAILURE MODE B
-                  </p>
-                  <h3 className="mt-3 font-heading text-lg font-semibold">
-                    Over-building
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    Six weeks in, still setting up Kubernetes for zero users.
-                    Never launches.
-                  </p>
-                  <p className="mt-4 border-t border-border pt-3 font-mono text-[11px] tracking-wider text-brand">
-                    THE FIX → THE TIERS
-                  </p>
-                </div>
-              </Reveal>
-            </div>
+            <Reveal delay={140}>
+              <div className="vc-card h-full rounded-3xl border border-destructive/30 bg-[color-mix(in_oklch,var(--destructive)_12%,var(--card))] p-7">
+                <p className="font-mono text-[9.5px] tracking-[0.22em] text-destructive">
+                  WHAT NOBODY HANDS THEM
+                </p>
+                <h3 className="mt-3 font-heading text-xl font-semibold tracking-tight">
+                  Someone who knows where to point it
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  …which is the entire job of a CTO.
+                </p>
+                <ul className="mt-5 space-y-2.5">
+                  {[
+                    "What to build first — and what to leave out",
+                    "How solid it needs to be, for your size",
+                    "What 'finished' means before real people use it",
+                    "What is quietly about to break",
+                  ].map((line) => (
+                    <li key={line} className="flex items-start gap-2.5 text-[13.5px] text-foreground/85">
+                      <XIcon className="mt-0.5 size-3.5 shrink-0 text-destructive/80" />
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Reveal>
           </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            {GAP_STATS.map((stat, i) => (
+              <Reveal key={stat.n} delay={i * 80}>
+                <div
+                  className={cn(
+                    "h-full rounded-2xl border p-5",
+                    "bad" in stat && stat.bad
+                      ? "border-destructive/30 bg-[color-mix(in_oklch,var(--destructive)_12%,var(--card))]"
+                      : "border-border bg-card"
+                  )}
+                >
+                  <p
+                    className={cn(
+                      "font-heading text-3xl font-semibold tracking-tight",
+                      "bad" in stat && stat.bad ? "text-destructive" : "text-brand"
+                    )}
+                  >
+                    <StatCounter value={stat.n} />
+                  </p>
+                  <p className="mt-1.5 text-[12.5px] leading-snug text-muted-foreground">
+                    {stat.label}
+                  </p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+
+          <Reveal delay={120}>
+            <p className="mt-10 border-l-2 border-brand pl-5 font-heading text-lg leading-snug font-medium text-balance md:text-xl">
+              AI removed the cost of writing software. It did not remove the
+              cost of building the wrong thing.
+            </p>
+          </Reveal>
         </div>
       </section>
 
-      {/* ================= TIER CONFIGURATOR ================= */}
-      <section id="tiers" className="relative scroll-mt-24">
-        <div className="vc-grid-bg absolute inset-0 mask-[radial-gradient(ellipse_60%_70%_at_50%_50%,#000_20%,transparent_100%)]" />
-        <div className="relative mx-auto w-full max-w-6xl px-5 pb-24 md:px-8 md:pb-32">
+      {/* ================= 02 THE COMPARISON ================= */}
+      <section id="how" className="relative scroll-mt-24 border-y border-border bg-[oklch(0.088_0.007_262)]">
+        <div className="mx-auto w-full max-w-5xl px-5 py-24 md:px-8 md:py-32">
           <Reveal className="mx-auto max-w-2xl text-center">
-            <Eyebrow>02 — CHOOSE YOUR TIER</Eyebrow>
+            <Eyebrow>02 — THE OLD WAY VS THIS</Eyebrow>
             <h2 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-balance md:text-[2.6rem]">
-              How much product do you actually need?
+              Same product. Two very different bills.
             </h2>
             <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-              The rule: build one tier below where your ego says. You can
-              always move up — you can't get back six weeks spent on
-              infrastructure for users who never arrived.
+              This is the honest side-by-side — the one a founder actually
+              needs before deciding how to build.
+            </p>
+          </Reveal>
+          <Reveal delay={100} className="mt-12">
+            <Comparison />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ================= 03 TIERS ================= */}
+      <section id="tiers" className="relative scroll-mt-24">
+        <div className="vc-grid-bg absolute inset-0 mask-[radial-gradient(ellipse_60%_70%_at_50%_50%,#000_20%,transparent_100%)]" />
+        <div className="relative mx-auto w-full max-w-6xl px-5 py-24 md:px-8 md:py-32">
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <Eyebrow>03 — CHOOSE YOUR SIZE</Eyebrow>
+            <h2 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-balance md:text-[2.6rem]">
+              First, decide how big this actually needs to be.
+            </h2>
+            <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+              Not how many people will use it — how many{" "}
+              <span className="font-medium text-foreground">different kinds</span>{" "}
+              of people, and whether money changes hands. That one answer
+              decides what gets built, what it costs, and how long it takes.
             </p>
           </Reveal>
           <Reveal delay={120} className="mt-12">
@@ -227,14 +287,35 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ================= HOW IT WORKS + TERMINAL ================= */}
-      <section id="how" className="relative scroll-mt-24 border-y border-border bg-[oklch(0.085_0.004_50)]">
+      {/* ================= 04 HOW IT'S BUILT ================= */}
+      <section id="architecture" className="relative scroll-mt-24 border-y border-border bg-[oklch(0.088_0.007_262)]">
+        <div className="mx-auto w-full max-w-6xl px-5 py-24 md:px-8 md:py-32">
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <Eyebrow>04 — UNDER THE HOOD</Eyebrow>
+            <h2 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-balance md:text-[2.6rem]">
+              Real engineering. You never have to touch it.
+            </h2>
+            <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+              Every tier scaffolds the same seven-part backbone — schema in
+              migrations, security on before launch, webhooks verified,
+              uploads signed. Your agent builds it while you answer questions.
+            </p>
+          </Reveal>
+
+          <div className="mt-12">
+            <SystemFlow />
+          </div>
+        </div>
+      </section>
+
+      {/* ================= 05 HOW IT WORKS + TERMINAL ================= */}
+      <section id="build" className="relative scroll-mt-24 border-y border-border bg-[oklch(0.088_0.007_262)]">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 py-24 md:grid-cols-[1fr_1.05fr] md:px-8 md:py-32">
           <div>
             <Reveal>
-              <Eyebrow>03 — HOW IT WORKS</Eyebrow>
+              <Eyebrow>05 — HOW IT WORKS</Eyebrow>
               <h2 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-balance md:text-[2.6rem] md:leading-[1.12]">
-                Install the playbook. Follow it step by step.
+                Three things from you. That is the whole job.
               </h2>
             </Reveal>
 
@@ -242,18 +323,18 @@ export default function Home() {
               {[
                 {
                   num: "01",
-                  title: "Answer the 6 questions",
-                  body: "What it is, who it's for, the one thing it must do. You answer before a single line of code exists — the playbook won't let you skip this.",
+                  title: "Say what you want",
+                  body: "Six questions, twenty minutes, ordinary English. Who signs in, the one thing it does, whether money moves. You get a written brief.",
                 },
                 {
                   num: "02",
-                  title: "One command installs your tier",
-                  body: "The boilerplate lands locally with the 14 module cards and an AGENTS.md brief — everything your coding agent needs to build it your way.",
+                  title: "Say how big",
+                  body: "A few yes/no questions settle scope, cost and build order in thirty seconds — including what you're deliberately leaving out.",
                 },
                 {
                   num: "03",
-                  title: "Build through the gates",
-                  body: "Your agent writes, tests, and ships each module. You hold it to three launch gates: pre-build, security, and pre-launch. Gates you pass through — not documents you file away.",
+                  title: "Add the parts, one at a time",
+                  body: "Copy the words, read the plan, try it in your browser, clear the checklist. It goes live after every single part.",
                 },
               ].map((step, i) => (
                 <Reveal key={step.num} delay={i * 100}>
@@ -273,6 +354,17 @@ export default function Home() {
                 </Reveal>
               ))}
             </div>
+
+            <Reveal delay={200}>
+              <p className="mt-9 border-l-2 border-brand pl-5 text-[13.5px] leading-relaxed text-muted-foreground">
+                The one habit that changes everything: it shows you the plan in
+                plain English first, and waits.{" "}
+                <span className="text-foreground">
+                  A plan you can read beats four hundred lines of code you
+                  can&apos;t.
+                </span>
+              </p>
+            </Reveal>
           </div>
 
           <Reveal delay={150}>
@@ -281,149 +373,133 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ================= MODULES (compact) ================= */}
-      <section id="modules" className="relative scroll-mt-24">
-        <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-24 md:grid-cols-[0.95fr_1.05fr] md:gap-16 md:px-8 md:py-32">
-          <Reveal>
-            <Eyebrow>04 — THE MODULES</Eyebrow>
+      {/* ================= 06 THE AFTERNOON ================= */}
+      <section id="afternoon" className="relative scroll-mt-24">
+        <div className="mx-auto w-full max-w-6xl px-5 py-24 md:px-8 md:py-32">
+          <Reveal className="max-w-3xl">
+            <Eyebrow>06 — WHAT YOU GET</Eyebrow>
             <h2 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-balance md:text-[2.6rem] md:leading-[1.12]">
-              One card per capability. Read it the day you need it.
+              The afternoon you&apos;re buying.
             </h2>
-            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-muted-foreground">
-              Fourteen cards cover everything a real product ever needs — each
-              with the stack choice per tier, the exact brief to hand your
-              agent, and a "done when" checklist. Your product is a subset.
-            </p>
-            <Link
-              href="/dashboard/modules"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "mt-8 h-11 rounded-full bg-transparent px-6"
-              )}
-            >
-              Browse all 14 in the playbook
-              <ArrowRightIcon data-icon="inline-end" />
-            </Link>
           </Reveal>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            {MODULE_PREVIEW.map((mod, i) => (
-              <Reveal key={mod.name} delay={(i % 2) * 70 + Math.floor(i / 2) * 60}>
-                <div className="group flex h-full items-start gap-4 rounded-2xl border border-border bg-card/50 p-5 transition-colors hover:border-brand/40 hover:bg-card">
-                  <mod.icon className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-brand" />
-                  <div>
-                    <h3 className="font-heading text-[15px] font-semibold tracking-tight">
-                      {mod.name}
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      {mod.desc}
+          <div className="mt-12 grid gap-5 lg:grid-cols-[0.95fr_1.05fr]">
+            <Reveal delay={80}>
+              <div className="vc-card vc-card-brand h-full rounded-3xl border border-brand/30 bg-[color-mix(in_oklch,var(--brand)_14%,var(--card))] p-7 md:p-8">
+                <p className="font-mono text-[10px] tracking-[0.24em] text-brand">
+                  ONE AFTERNOON, START TO LIVE
+                </p>
+                <ol className="mt-6 space-y-4">
+                  {AFTERNOON.map((row) => (
+                    <li
+                      key={row.t}
+                      className={cn(
+                        "flex items-baseline gap-4 rounded-xl px-3 py-2",
+                        "hit" in row && row.hit && "border border-brand/40 bg-[color-mix(in_oklch,var(--brand)_14%,var(--card))]"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "w-10 shrink-0 font-mono text-[12px] font-semibold",
+                          "hit" in row && row.hit ? "text-brand" : "text-foreground/70"
+                        )}
+                      >
+                        {row.t}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-[13.5px] leading-snug",
+                          "hit" in row && row.hit
+                            ? "font-medium text-foreground"
+                            : "text-muted-foreground"
+                        )}
+                      >
+                        {row.text}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-5 font-mono text-[9px] tracking-[0.14em] text-muted-foreground/70">
+                  ASSUMES THE ONE-TIME 90-MINUTE SETUP IS DONE.
+                </p>
+              </div>
+            </Reveal>
+
+            <Reveal delay={160}>
+              <div className="vc-card flex h-full flex-col rounded-3xl border border-border bg-card p-7 md:p-8">
+                <p className="font-mono text-[10px] tracking-[0.24em] text-muted-foreground">
+                  IN THE BOX
+                </p>
+                <ul className="mt-4 flex-1 divide-y divide-border">
+                  {IN_THE_BOX.map((item) => (
+                    <li
+                      key={item.name}
+                      className={cn(
+                        "flex items-start gap-5 py-3",
+                        "hit" in item && item.hit && "-mx-3 rounded-lg border-y-0 bg-[color-mix(in_oklch,var(--brand)_14%,var(--card))] px-3"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "w-32 shrink-0 pt-0.5 font-heading text-[13px] font-semibold",
+                          "hit" in item && item.hit && "text-brand"
+                        )}
+                      >
+                        {item.name}
+                      </span>
+                      <span className="text-[12.5px] leading-relaxed text-muted-foreground">
+                        {item.what}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-border bg-background p-4 text-center">
+                    <p className="font-heading text-2xl font-semibold text-brand">31</p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                      pages, none assume you can code
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-border bg-background p-4 text-center">
+                    <p className="font-heading text-2xl font-semibold text-brand">0</p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                      developers hired for version one
                     </p>
                   </div>
                 </div>
-              </Reveal>
-            ))}
-            <Reveal delay={200} className="sm:col-span-2">
-              <Link
-                href="/dashboard/modules"
-                className="group flex items-center justify-between gap-4 rounded-2xl border border-brand/35 bg-brand/6 p-5 transition-colors hover:bg-brand/12"
-              >
-                <p className="font-mono text-[11px] tracking-[0.18em] text-brand">
-                  + 8 MORE CARDS — STORAGE · JOBS · AI · OBSERVABILITY …
-                </p>
-                <ArrowRightIcon className="size-4 shrink-0 text-brand transition-transform group-hover:translate-x-1" />
-              </Link>
+              </div>
             </Reveal>
           </div>
         </div>
       </section>
 
-      {/* ================= HONESTY / GATES ================= */}
-      <section className="relative border-y border-border bg-[oklch(0.085_0.004_50)]">
-        <div className="vc-grid-bg absolute inset-0 opacity-60 mask-[linear-gradient(to_bottom,transparent,#000,transparent)]" />
-        <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-5 py-24 md:grid-cols-[1.1fr_0.9fr] md:gap-16 md:px-8 md:py-32">
-          <Reveal>
-            <Eyebrow>05 — A WORD ON HONESTY</Eyebrow>
-            <blockquote className="mt-6 font-heading text-2xl leading-snug font-medium tracking-tight text-balance md:text-[2.1rem]">
-              "AI coding agents are extraordinarily good — and they will
-              confidently hand you{" "}
-              <span className="text-brand">broken things</span>. Not out of
-              malice. They optimise for 'looks done.'"
-            </blockquote>
-            <p className="mt-6 max-w-md text-[15px] leading-relaxed text-muted-foreground">
-              The playbook is the difference between a demo and a product. The
-              least exciting pages save you the most money.
-            </p>
-          </Reveal>
-
-          <Reveal delay={120}>
-            <div className="space-y-3">
-              {[
-                {
-                  num: "GATE 01",
-                  name: "Pre-build",
-                  desc: "Before you write line one.",
-                },
-                {
-                  num: "GATE 02",
-                  name: "Security",
-                  desc: "Non-negotiable. Do not skip. Read it twice.",
-                },
-                {
-                  num: "GATE 03",
-                  name: "Pre-launch",
-                  desc: "Between 'works on my laptop' and 'live'.",
-                },
-              ].map((gate) => (
-                <div
-                  key={gate.num}
-                  className="flex items-center gap-5 rounded-2xl border border-border bg-card/70 p-5"
-                >
-                  <ShieldCheckIcon className="size-6 shrink-0 text-brand" />
-                  <div>
-                    <p className="font-mono text-[9.5px] tracking-[0.22em] text-muted-foreground">
-                      {gate.num}
-                    </p>
-                    <p className="font-heading text-base font-semibold">
-                      {gate.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{gate.desc}</p>
-                  </div>
-                </div>
-              ))}
-              <p className="pt-2 font-mono text-[11px] tracking-[0.16em] text-muted-foreground">
-                GATES YOU PASS THROUGH — NOT DOCUMENTS YOU FILE AWAY.
-              </p>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ================= PROOF ================= */}
-      <section className="relative">
+      {/* ================= 07 PROOF ================= */}
+      <section id="proof" className="relative scroll-mt-24 border-t border-border">
         <div className="mx-auto w-full max-w-6xl px-5 py-24 md:px-8 md:py-32">
           <Reveal className="mx-auto max-w-2xl text-center">
-            <Eyebrow>06 — NOT A THEORY</Eyebrow>
+            <Eyebrow>07 — NOT A THEORY</Eyebrow>
             <h2 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-balance md:text-[2.6rem]">
-              Extracted from a real Tier-3 platform.
+              It&apos;s how a real platform was actually built.
             </h2>
             <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-              Every card in the playbook is distilled from a production
-              platform serving multiple user roles daily — not a demo repo
-              built for a screenshot.
+              A live Tier-3 platform runs on this playbook today, used daily by
+              four kinds of people. Every warning in it is something that went
+              wrong there first — and was written down so it never has to go
+              wrong for you.
             </p>
           </Reveal>
 
           <div className="mt-12 grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
-              ["4", "user roles", "in production today"],
-              ["~40", "backend modules", "auth to audit-trail"],
-              ["~50", "feature slices", "a real frontend, organised"],
-              ["1", "install command", "playbook + boilerplate"],
+              ["4", "kinds of user", "each sees only what they may"],
+              ["40+", "working parts", "every one the same pattern"],
+              ["50+", "screens & features", "each one self-contained"],
+              ["LIVE", "today", "watched · backed up · tested"],
             ].map(([num, label, sub], i) => (
               <Reveal key={label} delay={i * 70}>
-                <div className="h-full rounded-2xl border border-border bg-card/50 p-6 text-center">
+                <div className="vc-card h-full rounded-2xl border border-border bg-card p-6 text-center">
                   <p className="font-heading text-4xl font-semibold tracking-tight text-brand md:text-5xl">
-                    {num}
+                    <StatCounter value={num} />
                   </p>
                   <p className="mt-2 font-heading text-sm font-medium">{label}</p>
                   <p className="mt-1 font-mono text-[10px] tracking-wide text-muted-foreground">
@@ -440,7 +516,7 @@ export default function Home() {
       <section id="faq" className="relative scroll-mt-24 border-t border-border">
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-24 md:grid-cols-[0.8fr_1.2fr] md:px-8 md:py-32">
           <Reveal>
-            <Eyebrow>07 — FAQ</Eyebrow>
+            <Eyebrow>08 — FAQ</Eyebrow>
             <h2 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-balance md:text-[2.4rem]">
               Asked by every founder. Answered honestly.
             </h2>
@@ -454,39 +530,27 @@ export default function Home() {
       {/* ================= FINAL CTA ================= */}
       <section className="relative overflow-hidden border-t border-border">
         <div className="vc-grid-bg absolute inset-0 mask-[radial-gradient(ellipse_65%_90%_at_50%_100%,#000_30%,transparent_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-105 bg-[radial-gradient(ellipse_60%_70%_at_50%_110%,color-mix(in_oklch,var(--brand)_13%,transparent),transparent_70%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-105 bg-[radial-gradient(ellipse_60%_70%_at_50%_110%,color-mix(in_oklch,var(--brand)_14%,transparent),transparent_70%)]" />
         <div className="relative mx-auto flex w-full max-w-4xl flex-col items-center px-5 py-28 text-center md:py-36">
           <Reveal>
             <LogoGlyph className="mx-auto size-11" />
-            <h2 className="mt-8 font-heading text-[clamp(2rem,5.4vw,3.6rem)] leading-[1.06] font-semibold tracking-tight text-balance">
-              Your ego says Tier 3.
+            <h2 className="mt-8 font-heading text-[clamp(2rem,5.4vw,3.5rem)] leading-[1.08] font-semibold tracking-tight text-balance">
+              The map was never the hard part.
               <br />
-              Ship <span className="text-brand">Tier 1</span> this week.
+              Knowing <span className="vc-grad-text">which turns to skip</span> is.
             </h2>
             <p className="mx-auto mt-5 max-w-lg text-[15px] leading-relaxed text-muted-foreground md:text-lg">
-              Install the playbook, follow it step by step, and let your agent
-              build through the gates. Move up when a checkbox forces you —
-              not when it feels small.
+              That&apos;s the difference between vibe coding and having a CTO.
+              Tell it what you&apos;re building, say how big — and ship it,
+              checked, this afternoon.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
-              <a
-                href="#tiers"
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "h-12 rounded-full px-7 text-[15px] font-semibold shadow-[0_0_44px_color-mix(in_oklch,var(--brand)_35%,transparent)]"
-                )}
-              >
-                Start with your tier
+              <a href="#tiers" className={cn(BTN3D, "vc-grad-ring h-12 px-7")}>
+                Start with your size
               </a>
-              <Link
-                href="/dashboard"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "h-12 rounded-full bg-transparent px-7 text-[15px]"
-                )}
-              >
+              <Link href="/dashboard" className={cn(BTN3D_DARK, "h-12 px-7")}>
                 Browse the playbook
-                <ArrowRightIcon data-icon="inline-end" />
+                <ArrowRightIcon />
               </Link>
             </div>
           </Reveal>
@@ -505,15 +569,16 @@ export default function Home() {
             </p>
           </div>
           <div className="flex flex-wrap gap-x-8 gap-y-3 font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
-            <a href="#idea" className="transition-colors hover:text-foreground">THE IDEA</a>
+            <a href="#idea" className="transition-colors hover:text-foreground">THE GAP</a>
+            <a href="#how" className="transition-colors hover:text-foreground">COMPARISON</a>
             <a href="#tiers" className="transition-colors hover:text-foreground">TIERS</a>
-            <a href="#modules" className="transition-colors hover:text-foreground">MODULES</a>
+            <a href="#architecture" className="transition-colors hover:text-foreground">ARCHITECTURE</a>
             <Link href="/dashboard" className="transition-colors hover:text-brand">PLAYBOOK ↗</Link>
           </div>
         </div>
         <div className="border-t border-border">
           <p className="mx-auto w-full max-w-6xl px-5 py-5 font-mono text-[10px] tracking-[0.18em] text-muted-foreground/70 md:px-8">
-            © 2026 VIBE CODING PLAYBOOK — SHIP HONEST SOFTWARE. BUILT WITH AN AI AGENT, OBVIOUSLY.
+            © 2026 YOUR AI CTO — SHIP HONEST SOFTWARE. BUILT WITH AN AI AGENT, OBVIOUSLY.
           </p>
         </div>
       </footer>

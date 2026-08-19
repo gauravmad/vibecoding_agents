@@ -5,6 +5,10 @@ export type Tier = {
   tagline: string;
   users: string;
   time: string;
+  /** the traditional route, for the landing comparison */
+  usual: string;
+  /** the playbook route, for the landing comparison */
+  fast: string;
   cost: string;
   blurb: string;
   stack: { module: string; choice: string }[];
@@ -20,6 +24,8 @@ export const TIERS: Tier[] = [
     tagline: "A site, not an app",
     users: "Visitors",
     time: "1–3 days",
+    usual: "1–3 days",
+    fast: "~30 minutes",
     cost: "$0/mo",
     blurb:
       "A landing page that explains the product and collects emails. 100 signups means build it. Four means you just saved three months — the highest-return three days in software.",
@@ -38,6 +44,8 @@ export const TIERS: Tier[] = [
     tagline: "One codebase. One deploy. One git push.",
     users: "0 → 100",
     time: "1–3 weeks",
+    usual: "3–6 weeks",
+    fast: "2–4 hours",
     cost: "$0–25/mo",
     blurb:
       "A complete, launchable product — thousands of real businesses run on exactly this stack. No separate backend, nothing you don't need at 100 users.",
@@ -64,6 +72,8 @@ export const TIERS: Tier[] = [
     tagline: "The backend moves into its own service.",
     users: "100 → 5,000",
     time: "1–3 months",
+    usual: "3–5 months",
+    fast: "1–2 days",
     cost: "$50–300/mo",
     blurb:
       "People pay you, and downtime costs money. The single most important architectural decision in the guide: business logic gets its own home, and your API becomes reusable.",
@@ -90,6 +100,8 @@ export const TIERS: Tier[] = [
     tagline: "The whole playbook, applied.",
     users: "1,000 → ∞",
     time: "3–12 months",
+    usual: "9–12 months",
+    fast: "4–5 days",
     cost: "$300–2,000/mo",
     blurb:
       "The product is the business. Multiple user roles, scoped permissions, an admin console, background jobs, push + PWA, and an audit trail — the full module list, wired together and running in production.",

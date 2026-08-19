@@ -53,16 +53,16 @@
 
 :root {
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
-  --brand: oklch(0.74 0.19 44);
-  --brand-strong: oklch(0.6 0.185 40);
-  --brand-ink: oklch(0.25 0.055 45);
+  --brand: oklch(0.67 0.185 262);
+  --brand-strong: oklch(0.51 0.21 263);
+  --brand-ink: oklch(0.21 0.07 265);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.6 0.185 40);
+  --primary: oklch(0.51 0.21 263);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -73,7 +73,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.72 0.14 45);
+  --ring: oklch(0.62 0.15 262);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -82,46 +82,46 @@
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.6 0.185 40);
+  --sidebar-primary: oklch(0.51 0.21 263);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.72 0.14 45);
+  --sidebar-ring: oklch(0.62 0.15 262);
 }
 
 .dark {
-  --background: oklch(0.115 0.004 50);
-  --foreground: oklch(0.97 0.004 60);
-  --card: oklch(0.16 0.005 50);
-  --card-foreground: oklch(0.97 0.004 60);
-  --popover: oklch(0.16 0.005 50);
-  --popover-foreground: oklch(0.97 0.004 60);
+  --background: oklch(0.115 0.006 262);
+  --foreground: oklch(0.97 0.004 255);
+  --card: oklch(0.16 0.008 262);
+  --card-foreground: oklch(0.97 0.004 255);
+  --popover: oklch(0.16 0.008 262);
+  --popover-foreground: oklch(0.97 0.004 255);
   --primary: var(--brand);
-  --primary-foreground: var(--brand-ink);
-  --secondary: oklch(0.21 0.006 50);
-  --secondary-foreground: oklch(0.97 0.004 60);
-  --muted: oklch(0.2 0.006 50);
-  --muted-foreground: oklch(0.69 0.008 55);
-  --accent: oklch(0.21 0.006 50);
-  --accent-foreground: oklch(0.97 0.004 60);
+  --primary-foreground: oklch(0.985 0.005 255);
+  --secondary: oklch(0.21 0.01 262);
+  --secondary-foreground: oklch(0.97 0.004 255);
+  --muted: oklch(0.2 0.01 262);
+  --muted-foreground: oklch(0.69 0.015 258);
+  --accent: oklch(0.21 0.01 262);
+  --accent-foreground: oklch(0.97 0.004 255);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.66 0.14 45);
+  --ring: oklch(0.62 0.15 262);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.095 0.004 50);
-  --sidebar-foreground: oklch(0.97 0.004 60);
+  --sidebar: oklch(0.095 0.006 262);
+  --sidebar-foreground: oklch(0.97 0.004 255);
   --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: var(--brand-ink);
-  --sidebar-accent: oklch(0.19 0.006 50);
-  --sidebar-accent-foreground: oklch(0.97 0.004 60);
+  --sidebar-primary-foreground: oklch(0.985 0.005 255);
+  --sidebar-accent: oklch(0.19 0.01 262);
+  --sidebar-accent-foreground: oklch(0.97 0.004 255);
   --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.66 0.14 45);
+  --sidebar-ring: oklch(0.62 0.15 262);
 }
 
 @layer base {
@@ -148,20 +148,20 @@
    ====================================================================== */
 
 .vc {
-  --background: oklch(0.105 0.006 50);
-  --foreground: oklch(0.955 0.005 60);
-  --card: oklch(0.15 0.008 50);
-  --card-foreground: oklch(0.955 0.005 60);
-  --popover: oklch(0.15 0.008 50);
-  --popover-foreground: oklch(0.955 0.005 60);
+  --background: oklch(0.105 0.008 262);
+  --foreground: oklch(0.955 0.005 255);
+  --card: oklch(0.15 0.01 262);
+  --card-foreground: oklch(0.955 0.005 255);
+  --popover: oklch(0.15 0.01 262);
+  --popover-foreground: oklch(0.955 0.005 255);
   --primary: var(--brand);
-  --primary-foreground: var(--brand-ink);
-  --secondary: oklch(0.21 0.01 50);
-  --secondary-foreground: oklch(0.955 0.005 60);
-  --muted: oklch(0.19 0.008 50);
-  --muted-foreground: oklch(0.665 0.012 55);
-  --accent: oklch(0.21 0.01 50);
-  --accent-foreground: oklch(0.955 0.005 60);
+  --primary-foreground: oklch(0.985 0.005 255);
+  --secondary: oklch(0.21 0.012 262);
+  --secondary-foreground: oklch(0.955 0.005 255);
+  --muted: oklch(0.19 0.01 262);
+  --muted-foreground: oklch(0.665 0.018 258);
+  --accent: oklch(0.21 0.012 262);
+  --accent-foreground: oklch(0.955 0.005 255);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: color-mix(in oklch, var(--brand) 55%, transparent);
@@ -320,7 +320,7 @@
     padding: 5px 10px;
     border-radius: 10px;
     border: 1px solid oklch(1 0 0 / 13%);
-    background: oklch(0.125 0.006 50 / 90%);
+    background: oklch(0.125 0.008 262 / 90%);
     backdrop-filter: blur(5px);
     box-shadow: 0 8px 24px oklch(0 0 0 / 40%);
     transform: rotateZ(45deg) rotateX(-55deg) translate(52%, -30%);
@@ -373,7 +373,7 @@
     padding: 4px 10px;
     border-radius: 9999px;
     border: 1px solid oklch(1 0 0 / 15%);
-    background: oklch(0.16 0.008 50 / 85%);
+    background: oklch(0.16 0.01 262 / 85%);
     backdrop-filter: blur(6px);
     box-shadow: 0 8px 22px oklch(0 0 0 / 35%);
     transform: rotateZ(calc(45deg - var(--a))) rotateX(-55deg) translate(-50%, -50%);
@@ -396,8 +396,348 @@
     background: radial-gradient(ellipse at center, oklch(0 0 0 / 60%), transparent 68%);
     filter: blur(14px);
   }
+
+  /* --- architecture diagram (SVG) --------------------------------------- */
+  .vc-arch .n-box {
+    fill: oklch(0.155 0.01 262);
+    stroke: oklch(1 0 0 / 14%);
+  }
+  .vc-arch .n-box-hi {
+    fill: color-mix(in oklch, var(--brand) 15%, oklch(0.13 0.01 262));
+    stroke: color-mix(in oklch, var(--brand) 55%, transparent);
+  }
+  .vc-arch .n-band {
+    fill: oklch(0.125 0.009 262);
+    stroke: oklch(1 0 0 / 9%);
+  }
+  .vc-arch .n-tbl {
+    fill: oklch(0.105 0.008 262);
+    stroke: oklch(1 0 0 / 13%);
+  }
+  .vc-arch .n-tbl-head {
+    fill: color-mix(in oklch, var(--brand) 20%, oklch(0.13 0.01 262));
+  }
+  .vc-arch .n-badge {
+    fill: color-mix(in oklch, var(--brand) 16%, transparent);
+    stroke: color-mix(in oklch, var(--brand) 45%, transparent);
+  }
+  .vc-arch .n-ext {
+    fill: oklch(0.14 0.009 262);
+    stroke: oklch(1 0 0 / 16%);
+    stroke-dasharray: 5 4;
+  }
+  .vc-arch .t-title {
+    fill: var(--foreground);
+    font-weight: 600;
+  }
+  .vc-arch .t-sub {
+    fill: var(--muted-foreground);
+  }
+  .vc-arch .t-brand {
+    fill: var(--brand);
+    font-weight: 700;
+  }
+  .vc-arch .t-mono {
+    fill: var(--muted-foreground);
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+  }
+  .vc-arch .wire {
+    stroke: color-mix(in oklch, var(--brand) 65%, transparent);
+    fill: none;
+  }
+  .vc-arch .wire-dash {
+    stroke: oklch(1 0 0 / 22%);
+    stroke-dasharray: 4 4;
+    fill: none;
+  }
+  .vc-arch .arrow {
+    fill: color-mix(in oklch, var(--brand) 75%, white 10%);
+  }
+  .vc-arch .pulse {
+    fill: var(--brand);
+    filter: drop-shadow(0 0 6px var(--brand));
+  }
+
+  /* --- card depth --------------------------------------------------------
+     A top light-catch, a hairline inner highlight and a grounded drop shadow.
+     Layers over whatever solid background the card already has. */
+  .vc-card {
+    background-image: linear-gradient(180deg, oklch(1 0 0 / 5%), transparent 45%);
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 7%),
+      0 20px 44px -26px oklch(0 0 0 / 85%);
+  }
+  .vc-card-brand {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--brand) 12%, transparent),
+      transparent 55%
+    );
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklch, var(--brand) 22%, transparent),
+      0 22px 48px -26px color-mix(in oklch, var(--brand) 30%, transparent);
+  }
+
+  /* --- dark veil + drifting aurora ---------------------------------------
+     Fixed atmosphere layers that sit behind every section. */
+  .vc-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        ellipse 120% 75% at 50% -8%,
+        color-mix(in oklch, var(--brand) 11%, transparent),
+        transparent 60%
+      ),
+      linear-gradient(180deg, transparent 0%, oklch(0 0 0 / 32%) 100%);
+  }
+  .vc-veil::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      ellipse 78% 62% at 50% 50%,
+      transparent 38%,
+      oklch(0 0 0 / 58%) 100%
+    );
+  }
+
+  .vc-aurora {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    filter: blur(80px);
+    opacity: 0.5;
+  }
+  .vc-aurora > span {
+    position: absolute;
+    display: block;
+    border-radius: 9999px;
+    mix-blend-mode: screen;
+  }
+  .vc-aurora > span:nth-child(1) {
+    top: -12%;
+    left: 8%;
+    width: 46vw;
+    height: 46vw;
+    background: radial-gradient(circle, color-mix(in oklch, var(--brand) 42%, transparent), transparent 68%);
+    animation: vc-drift-a 30s ease-in-out infinite;
+  }
+  .vc-aurora > span:nth-child(2) {
+    top: 26%;
+    right: -8%;
+    width: 40vw;
+    height: 40vw;
+    background: radial-gradient(circle, color-mix(in oklch, var(--brand) 30%, transparent), transparent 70%);
+    animation: vc-drift-b 38s ease-in-out infinite;
+  }
+  .vc-aurora > span:nth-child(3) {
+    bottom: -14%;
+    left: 32%;
+    width: 44vw;
+    height: 44vw;
+    background: radial-gradient(circle, color-mix(in oklch, var(--brand) 26%, transparent), transparent 70%);
+    animation: vc-drift-c 34s ease-in-out infinite;
+  }
+
+  /* --- animated gradient text -------------------------------------------- */
+  .vc-grad-text {
+    background-image: linear-gradient(
+      100deg,
+      var(--brand) 0%,
+      color-mix(in oklch, var(--brand) 45%, white 55%) 38%,
+      var(--brand) 72%
+    );
+    background-size: 240% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: vc-grad-slide 7s ease-in-out infinite;
+  }
+
+  /* --- animated gradient ring -------------------------------------------- */
+  .vc-grad-ring {
+    position: relative;
+    isolation: isolate;
+  }
+  .vc-grad-ring::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(
+      from var(--vc-angle),
+      transparent 0%,
+      color-mix(in oklch, var(--brand) 85%, white 15%) 18%,
+      transparent 38%,
+      transparent 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: vc-spin-angle 6s linear infinite;
+  }
+
+  /* --- scroll storytelling chrome ---------------------------------------- */
+  .vc-chapter-dot {
+    position: relative;
+    display: block;
+    height: 2px;
+    width: 18px;
+    border-radius: 9999px;
+    background: oklch(1 0 0 / 22%);
+    transition:
+      width 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 0.35s ease;
+  }
+  .vc-chapter[data-active="true"] .vc-chapter-dot {
+    width: 34px;
+    background: var(--brand);
+    box-shadow: 0 0 12px color-mix(in oklch, var(--brand) 70%, transparent);
+  }
+  .vc-chapter-label {
+    opacity: 0;
+    transform: translateX(6px);
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s ease;
+  }
+  .vc-chapter[data-active="true"] .vc-chapter-label,
+  .vc-chapter:hover .vc-chapter-label {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  /* --- 3D gradient buttons ---------------------------------------------- */
+  .vc-btn3d {
+    position: relative;
+    border: 1px solid color-mix(in oklch, var(--brand) 60%, white 14%);
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--brand) 72%, white 28%) 0%,
+      var(--brand) 46%,
+      color-mix(in oklch, var(--brand) 74%, black 26%) 100%
+    );
+    color: oklch(0.99 0.004 250);
+    text-shadow: 0 1px 1px oklch(0 0 0 / 32%);
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 35%),
+      inset 0 -2px 0 oklch(0 0 0 / 24%),
+      0 2px 0 color-mix(in oklch, var(--brand) 50%, black 50%),
+      0 12px 28px -10px color-mix(in oklch, var(--brand) 60%, transparent);
+    transition:
+      transform 0.16s ease,
+      box-shadow 0.16s ease,
+      filter 0.16s ease;
+  }
+  .vc-btn3d:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.07) saturate(1.05);
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 40%),
+      inset 0 -2px 0 oklch(0 0 0 / 24%),
+      0 3px 0 color-mix(in oklch, var(--brand) 50%, black 50%),
+      0 18px 38px -12px color-mix(in oklch, var(--brand) 70%, transparent);
+  }
+  .vc-btn3d:active {
+    transform: translateY(1px);
+    filter: brightness(0.97);
+    box-shadow:
+      inset 0 2px 5px oklch(0 0 0 / 38%),
+      inset 0 -1px 0 oklch(1 0 0 / 10%),
+      0 1px 0 color-mix(in oklch, var(--brand) 50%, black 50%),
+      0 6px 16px -8px color-mix(in oklch, var(--brand) 45%, transparent);
+  }
+
+  .vc-btn3d-dark {
+    position: relative;
+    border: 1px solid oklch(1 0 0 / 15%);
+    background: linear-gradient(180deg, oklch(0.235 0.014 262) 0%, oklch(0.165 0.011 262) 100%);
+    color: var(--foreground, oklch(0.955 0.005 255));
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 12%),
+      inset 0 -2px 0 oklch(0 0 0 / 30%),
+      0 2px 0 oklch(0 0 0 / 45%),
+      0 10px 22px -12px oklch(0 0 0 / 70%);
+    transition:
+      transform 0.16s ease,
+      box-shadow 0.16s ease,
+      border-color 0.16s ease;
+  }
+  .vc-btn3d-dark:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in oklch, var(--brand) 45%, transparent);
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 14%),
+      inset 0 -2px 0 oklch(0 0 0 / 30%),
+      0 3px 0 oklch(0 0 0 / 45%),
+      0 14px 30px -12px color-mix(in oklch, var(--brand) 35%, transparent);
+  }
+  .vc-btn3d-dark:active {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 2px 5px oklch(0 0 0 / 40%),
+      0 1px 0 oklch(0 0 0 / 45%);
+  }
 }
 
+@property --vc-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes vc-spin-angle {
+  to {
+    --vc-angle: 360deg;
+  }
+}
+@keyframes vc-grad-slide {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+@keyframes vc-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6vw, 5vh, 0) scale(1.12);
+  }
+}
+@keyframes vc-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  50% {
+    transform: translate3d(-7vw, 7vh, 0) scale(0.92);
+  }
+}
+@keyframes vc-drift-c {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  50% {
+    transform: translate3d(5vw, -6vh, 0) scale(1.1);
+  }
+}
 @keyframes vc-rise {
   from {
     opacity: 0;
@@ -494,6 +834,14 @@
   }
 }
 
+/* View Transitions — circular theme reveal driven by theme-switch.tsx.
+   Kill the default cross-fade so the animated clip-path is the only effect. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vc-bob,
   .vc-orbit,
@@ -507,6 +855,14 @@
   }
   .vc-hero-in {
     opacity: 1;
+  }
+  .vc-aurora > span,
+  .vc-grad-text,
+  .vc-grad-ring::before {
+    animation: none !important;
+  }
+  .vc-grad-text {
+    color: var(--brand);
   }
   .vc-reveal {
     opacity: 1;

@@ -69,7 +69,7 @@ export default function BuildPathPage() {
                   {i < STEPS.length - 1 && (
                     <span
                       className={cn(
-                        "absolute top-7 left-[11px] h-[calc(100%-1.9rem)] w-px",
+                        "absolute top-7 left-2.75 h-[calc(100%-1.9rem)] w-px",
                         step.status === "done" ? "bg-brand-strong/40 dark:bg-brand/35" : "bg-border"
                       )}
                     />

@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Vibe Coding Guide — ship real products with an AI CTO",
-    template: "%s · Vibe Coding Guide",
+    default: "Your AI CTO — ship real products without writing code",
+    template: "%s · Your AI CTO",
   },
   description:
     "The build manual for non-technical founders. Pick a tier, brief your AI CTO, and ship production-grade software — auth, payments, database, deploys — in days, not months.",

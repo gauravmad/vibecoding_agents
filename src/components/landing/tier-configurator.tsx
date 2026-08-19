@@ -16,7 +16,7 @@ export function TierConfigurator() {
   const tier = TIERS[active];
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-border bg-card/60 backdrop-blur-sm">
+    <div className="vc-card overflow-hidden rounded-3xl border border-border bg-card">
       {/* segmented control */}
       <div className="grid grid-cols-2 border-b border-border md:grid-cols-4">
         {TIERS.map((t) => (
@@ -27,10 +27,10 @@ export function TierConfigurator() {
             aria-pressed={active === t.id}
             className={cn(
               "group relative flex flex-col gap-1 px-5 py-4 text-left transition-colors md:px-6 md:py-5",
-              "not-last:border-r border-border max-md:[&:nth-child(-n+2)]:border-b",
+              "not-last:border-r border-border max-md:nth-[-n+2]:border-b",
               active === t.id
                 ? "bg-brand/[0.07]"
-                : "hover:bg-foreground/[0.03]"
+                : "hover:bg-foreground/3"
             )}
           >
             <span
@@ -81,12 +81,11 @@ export function TierConfigurator() {
           >
             {[
               ["USERS", tier.users],
-              ["TIME", tier.time],
               ["RUNS AT", tier.cost],
             ].map(([k, v]) => (
               <span
                 key={k}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3.5 py-1.5"
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5"
               >
                 <span className="font-mono text-[9px] tracking-[0.2em] text-muted-foreground">
                   {k}
@@ -94,6 +93,27 @@ export function TierConfigurator() {
                 <span className="text-[13px] font-medium">{v}</span>
               </span>
             ))}
+          </div>
+
+          <div
+            className="vc-hero-in mt-3 flex flex-wrap items-center gap-2.5"
+            style={{ "--vc-delay": "150ms" } as React.CSSProperties}
+          >
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5">
+              <span className="font-mono text-[9px] tracking-[0.2em] text-muted-foreground">
+                THE USUAL WAY
+              </span>
+              <span className="text-[13px] font-medium text-muted-foreground line-through decoration-destructive/50">
+                {tier.usual}
+              </span>
+            </span>
+            <span className="font-mono text-[10px] text-muted-foreground">→</span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand/45 bg-[color-mix(in_oklch,var(--brand)_14%,var(--card))] px-3.5 py-1.5 shadow-[0_0_18px_color-mix(in_oklch,var(--brand)_25%,transparent)]">
+              <span className="font-mono text-[9px] tracking-[0.2em] text-brand">
+                WITH THE PLAYBOOK
+              </span>
+              <span className="text-[13px] font-semibold text-brand">{tier.fast}</span>
+            </span>
           </div>
 
           <ul className="mt-8 divide-y divide-border border-y border-border">
@@ -116,7 +136,7 @@ export function TierConfigurator() {
 
         <div className="flex flex-col">
           <div
-            className="vc-hero-in rounded-2xl border border-border bg-background/50 p-5"
+            className="vc-hero-in rounded-2xl border border-border bg-background p-5"
             style={{ "--vc-delay": "180ms" } as React.CSSProperties}
           >
             <p className="font-mono text-[10px] tracking-[0.22em] text-muted-foreground">
@@ -137,7 +157,7 @@ export function TierConfigurator() {
           </div>
 
           <div
-            className="vc-hero-in mt-4 rounded-2xl border border-brand/25 bg-brand/[0.06] p-5"
+            className="vc-hero-in mt-4 rounded-2xl border border-brand/25 bg-[color-mix(in_oklch,var(--brand)_14%,var(--card))] p-5"
             style={{ "--vc-delay": "240ms" } as React.CSSProperties}
           >
             <p className="font-mono text-[10px] tracking-[0.22em] text-muted-foreground">

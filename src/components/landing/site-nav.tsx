@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
 import { Wordmark } from "@/components/shared/logo";
 
 const LINKS = [
@@ -54,13 +53,11 @@ export function SiteNav() {
 
         <Link
           href="/dashboard"
-          className={cn(
-            buttonVariants({ size: "default" }),
-            "rounded-full px-4 font-medium"
-          )}
+          className="vc-btn3d inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap sm:px-4.5 sm:text-[13.5px] [&_svg]:size-3.5"
         >
-          Open the playbook
-          <ArrowRightIcon data-icon="inline-end" />
+          <span className="sm:hidden">Playbook</span>
+          <span className="hidden sm:inline">Open the playbook</span>
+          <ArrowRightIcon />
         </Link>
       </div>
     </header>

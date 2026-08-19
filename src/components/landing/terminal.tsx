@@ -82,7 +82,7 @@ export function Terminal({ className }: { className?: string }) {
     <div
       ref={rootRef}
       className={cn(
-        "overflow-hidden rounded-2xl border border-border bg-[oklch(0.08_0.004_50)] shadow-[0_30px_80px_-30px_oklch(0_0_0/60%)]",
+        "overflow-hidden rounded-2xl border border-border bg-[oklch(0.078_0.006_262)] shadow-[0_30px_80px_-30px_oklch(0_0_0/60%)]",
         className
       )}
     >
@@ -98,7 +98,7 @@ export function Terminal({ className }: { className?: string }) {
         </span>
       </div>
 
-      <div className="min-h-[264px] space-y-1.5 px-5 py-4 font-mono text-[12.5px] leading-relaxed md:text-[13px]">
+      <div className="min-h-66 space-y-1.5 px-5 py-4 font-mono text-[12.5px] leading-relaxed md:text-[13px]">
         {visible.map((line, i) => {
           const isCurrent = i === count;
           const text =
