@@ -1,14 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { ArrowUpIcon } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import type { ChatMessage, ChatSessionDetail } from "@/lib/chat/api";
-import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import { Button } from "@/components/ui/button";
-import { Message, MessageAvatar, MessageContent } from "@/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -17,10 +13,10 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
-import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
-import { LogoGlyph } from "@/components/shared/logo";
 import { StageProgress } from "@/components/chat/stage-progress";
+import { ChatComposer } from "@/components/chat/chat-composer";
+import { ChatEmptyState } from "@/components/chat/chat-empty-state";
+import { ChatMark } from "@/components/chat/chat-mark";
 import { readSseStream, type ChatEvent } from "@/lib/chat/sse";
 import { createSmoothStream, type SmoothStream } from "@/lib/chat/smooth";
 
@@ -40,15 +36,9 @@ type Turn = {
   streaming?: boolean;
 };
 
-/** The opening prompts, shown only on an empty session. */
-const OPENERS = [
-  "I want to build a marketplace connecting two sides of a market.",
-  "I have an idea for a SaaS tool but I'm not sure where to start.",
-  "I run a business manually and I think I need an app now.",
-];
-
 export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [turns, setTurns] = React.useState<Turn[]>(() =>
     session.messages
@@ -57,13 +47,16 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
   );
   const [stage, setStage] = React.useState(session.stage);
   const [progress, setProgress] = React.useState(session.progress);
+  const [tier, setTier] = React.useState(session.tier);
+  const [stack, setStack] = React.useState(session.stack);
   const [input, setInput] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   const abortRef = React.useRef<AbortController | null>(null);
   const smoothRef = React.useRef<SmoothStream | null>(null);
-  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+  /** Guards the opening question against React's double-effect in development. */
+  const openedRef = React.useRef(false);
 
   // Leaving the page must not leave a model stream running and billing, nor an animation frame
   // scheduled against a component that no longer exists.
@@ -75,8 +68,53 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     [],
   );
 
+  /**
+   * The opening question, carried from the workspace home as `?q=`.
+   *
+   * Sent from here rather than at creation time so it goes through the ordinary send path — the
+   * one that persists the message, streams the reply and titles the session from it.
+   *
+   * `openedRef` is load-bearing: React runs effects twice in development, and without the guard
+   * the founder's first question is asked, answered, and billed twice.
+   *
+   * The `?q=` is stripped with `history.replaceState`, NOT `router.replace`. A router navigation
+   * re-renders this route, React remounts this component, and the unmount cleanup aborts the
+   * fetch that was just started — the reply dies mid-flight, and because the catch ignores
+   * AbortError it dies SILENTLY: the founder's question sits there with no answer and no error.
+   * A history swap changes the address bar without telling the router anything.
+   */
+  React.useEffect(() => {
+    const opening = searchParams.get("q");
+    if (!opening || openedRef.current || turns.length > 0) return;
+
+    /*
+     * Deferred by a tick, and the cleanup cancels the SCHEDULE rather than the request.
+     *
+     * React runs effects twice in development — mount, unmount, mount. Starting the fetch
+     * synchronously means the intermediate unmount runs this component's cleanup, which aborts
+     * the in-flight stream; the second effect run then finds `openedRef` already set and skips.
+     * The founder's question is left sitting there with no answer and, because the catch
+     * ignores AbortError, no error either.
+     *
+     * A timeout inverts that: the fake unmount clears a pending timer instead of killing a
+     * live request, and the real mount schedules it again.
+     */
+    const timer = window.setTimeout(() => {
+      openedRef.current = true;
+      // `history.replaceState`, not `router.replace`: a router navigation re-renders this
+      // route and remounts this component, which aborts the request for the same reason.
+      window.history.replaceState(null, "", `/dashboard/chat/${session.id}`);
+      void send(opening);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+    // Deliberately runs once, on mount: this is an arrival action, not a reaction to state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const busy = sending;
   const isComplete = stage === "COMPLETE";
+  const empty = turns.length === 0;
 
   async function send(content: string) {
     const text = content.trim();
@@ -94,7 +132,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     const controller = new AbortController();
     abortRef.current = controller;
 
-    // One stable id for the whole reply, so React reconciles a growing bubble instead of
+    // One stable id for the whole reply, so React reconciles a growing bubble rather than
     // remounting it on every chunk.
     const assistantId = `assistant-${Date.now()}`;
 
@@ -184,6 +222,8 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
         case "session":
           setStage(event.session.stage);
           setProgress(event.session.progress);
+          setTier(event.session.tier);
+          setStack(event.session.stack);
           break;
 
         case "error":
@@ -193,76 +233,32 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     }
   }
 
-  function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    // Enter sends; Shift+Enter is a newline. Standard for a chat composer.
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      void send(input);
-    }
-  }
-
-  const empty = turns.length === 0;
+  const composer = (
+    <ChatComposer
+      value={input}
+      onChange={setInput}
+      onSend={() => void send(input)}
+      onStop={() => abortRef.current?.abort()}
+      busy={busy}
+      variant={empty ? "hero" : "docked"}
+      autoFocus={empty}
+    />
+  );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <StageProgress stage={stage} progress={progress} tier={session.tier} stack={session.stack} />
+    <div className="relative flex h-full min-h-0 flex-col">
+      <StageProgress stage={stage} progress={progress} tier={tier} stack={stack} />
 
       {empty ? (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 text-center">
-          <LogoGlyph className="size-9" />
-          <h2 className="mt-4 font-heading text-xl font-semibold tracking-tight">
-            Tell me about your business
-          </h2>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-            Not what you want to build — what the business is, and who it&apos;s for. We&apos;ll
-            work out what to build, and whether you need to build anything at all.
-          </p>
-          <div className="mt-6 flex w-full max-w-lg flex-col gap-2">
-            {OPENERS.map((opener) => (
-              <button
-                key={opener}
-                type="button"
-                onClick={() => void send(opener)}
-                disabled={busy}
-                className="rounded-lg border bg-card px-3.5 py-2.5 text-left text-[13px] text-foreground/85 transition-colors hover:border-brand-strong/40 hover:bg-brand/5 disabled:opacity-50"
-              >
-                {opener}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ChatEmptyState composer={composer} onPick={(prompt) => void send(prompt)} disabled={busy} />
       ) : (
         <MessageScrollerProvider>
           <MessageScroller className="min-h-0 flex-1">
             <MessageScrollerViewport>
-              <MessageScrollerContent className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6">
+              <MessageScrollerContent className="mx-auto w-full max-w-3xl px-4 py-8 md:px-6">
                 {turns.map((turn, i) => (
                   <MessageScrollerItem key={turn.id} scrollAnchor={i === turns.length - 1}>
-                    {turn.role === "USER" ? (
-                      <Message align="end">
-                        <MessageContent>
-                          <Bubble align="end">
-                            <BubbleContent className="rounded-2xl px-4 py-2.5 whitespace-pre-wrap">
-                              {turn.content}
-                            </BubbleContent>
-                          </Bubble>
-                        </MessageContent>
-                      </Message>
-                    ) : (
-                      <Message>
-                        <MessageAvatar className="size-8 self-start border bg-background">
-                          <LogoGlyph className="size-4" />
-                        </MessageAvatar>
-                        <MessageContent>
-                          <Bubble variant="ghost">
-                            <BubbleContent className="text-[14px] leading-relaxed whitespace-pre-wrap">
-                              {turn.content}
-                              {turn.streaming && <span className="vc-caret" />}
-                            </BubbleContent>
-                          </Bubble>
-                        </MessageContent>
-                      </Message>
-                    )}
+                    <TurnBubble turn={turn} />
                   </MessageScrollerItem>
                 ))}
 
@@ -270,17 +266,12 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
                     growing bubble is its own progress indicator. */}
                 {busy && !turns.some((t) => t.streaming) && (
                   <MessageScrollerItem scrollAnchor>
-                    <Message>
-                      <MessageAvatar className="size-8 self-start border bg-background">
-                        <LogoGlyph className="size-4" />
-                      </MessageAvatar>
-                      <MessageContent>
-                        <span className="inline-flex items-center gap-2 py-1.5 text-[13px] text-muted-foreground">
-                          <Spinner className="size-3.5" />
-                          thinking…
-                        </span>
-                      </MessageContent>
-                    </Message>
+                    <div className="flex gap-3 py-1">
+                      <ChatMark thinking />
+                      <span className="self-center font-mono text-[11px] tracking-[0.16em] text-muted-foreground">
+                        THINKING…
+                      </span>
+                    </div>
                   </MessageScrollerItem>
                 )}
               </MessageScrollerContent>
@@ -290,53 +281,75 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
         </MessageScrollerProvider>
       )}
 
-      <div className="shrink-0 border-t bg-background/80 px-4 py-3 backdrop-blur md:px-6">
-        <div className="mx-auto w-full max-w-3xl">
-          {error && (
-            <p
-              role="alert"
-              className="mb-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-[12.5px] text-destructive"
-            >
-              {error}
-            </p>
-          )}
-
-          {isComplete ? (
-            <p className="rounded-lg border border-brand-strong/25 bg-brand/6 px-3.5 py-3 text-center text-[13px] text-foreground/85">
-              This session has everything it needs for a build plan.
-            </p>
-          ) : (
-            <div className="relative">
-              <Textarea
-                ref={textareaRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={onKeyDown}
-                disabled={busy}
-                rows={1}
-                placeholder="Answer in your own words…"
-                className={cn(
-                  "max-h-40 min-h-11 resize-none rounded-xl py-3 pr-12 pl-4 text-[14px]",
-                  "field-sizing-content",
-                )}
-              />
-              <Button
-                type="button"
-                size="icon-sm"
-                onClick={() => void send(input)}
-                disabled={busy || input.trim().length === 0}
-                className="absolute right-2 bottom-2 rounded-lg"
-                aria-label="Send"
+      {!empty && (
+        <div className="shrink-0 border-t border-border/70 bg-background/70 px-4 py-3 backdrop-blur md:px-6">
+          <div className="mx-auto w-full max-w-3xl">
+            {error && (
+              <p
+                role="alert"
+                className="mb-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-[12.5px] text-destructive"
               >
-                {busy ? <Spinner className="size-3.5" /> : <ArrowUpIcon className="size-4" />}
-              </Button>
-            </div>
-          )}
+                {error}
+              </p>
+            )}
 
-          <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
-            One question at a time. Answer honestly — a wrong answer here becomes wrong code later.
+            {isComplete ? (
+              <div className="nexus-btn-glass rounded-xl border border-primary/30 bg-[color-mix(in_oklab,var(--nexus-accent)_10%,transparent)] px-4 py-3 text-center">
+                <p className="text-[13.5px] text-foreground/90">
+                  This session has everything it needs for a build plan.
+                </p>
+              </div>
+            ) : (
+              composer
+            )}
+          </div>
+        </div>
+      )}
+
+      {empty && error && (
+        <div className="shrink-0 px-4 pb-4 md:px-6">
+          <p
+            role="alert"
+            className="mx-auto max-w-2xl rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-[12.5px] text-destructive"
+          >
+            {error}
           </p>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * One turn.
+ *
+ * The two roles are deliberately asymmetric. The founder gets a contained, accent-tinted bubble
+ * — their words, bounded. The advisor gets no bubble at all, just the mark and the text running
+ * at full measure, because an advisor speaking should read as the page talking to you rather
+ * than as a card being handed over.
+ */
+function TurnBubble({ turn }: { turn: Turn }) {
+  if (turn.role === "USER") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[85%] rounded-2xl rounded-br-md border border-primary/25 bg-[color-mix(in_oklab,var(--nexus-accent)_12%,var(--card))] px-4 py-2.5 text-[14.5px] leading-relaxed whitespace-pre-wrap">
+          {turn.content}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex gap-3">
+      <ChatMark className="mt-0.5" />
+      <div
+        className={cn(
+          "min-w-0 flex-1 pt-1 text-[14.5px] leading-[1.72] whitespace-pre-wrap",
+          "text-foreground/90",
+        )}
+      >
+        {turn.content}
+        {turn.streaming && <span className="vc-caret" />}
       </div>
     </div>
   );

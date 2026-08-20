@@ -873,3 +873,267 @@
     opacity: 0;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * NEXUS AI WORKSPACE THEME
+ *
+ * A verbatim port of the Nexus AI surface from Mesa-LMS
+ * (mesa-lms-frontend/src/app/globals.css). Class names are kept EXACTLY as they
+ * are there — `.theme-nexus`, `.nexus-btn-3d`, `.nexus-animated-border` — so the
+ * two can be diffed and kept in sync. Renaming them would make every future
+ * update a manual translation.
+ *
+ * Everything is scoped under `.theme-nexus`, which is applied to <html> only
+ * while a workspace route is mounted (see components/chat/workspace-theme.tsx).
+ * That scoping is what lets this coexist with the landing page: the marketing
+ * site keeps AI CTO's own --brand indigo and its vc-* system, untouched.
+ *
+ * The one substitution: Mesa's `--ink-700/900` neutrals do not exist here, so
+ * the sidebar text tokens fall back to `--foreground`.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+/* Nexus AI — the conversational SQL workspace at /nexus-ai.
+ *
+ * Mesa green throughout: the same brand lime the admin workspace uses, so the
+ * AI surface reads as part of the product rather than as a bolted-on tool. The
+ * --nexus-grad-* trio is the gradient ramp (lime -> clean green -> mint) used by
+ * the animated composer border and the hero glow; keeping it as tokens means
+ * those effects re-theme with everything else instead of hardcoding hexes. */
+.theme-nexus {
+  /* Neon green, not the brand lime. --brand-lime-500 is oklch(0.895 0.105 112)
+     — a pale yellow-green that reads as washed out on a dark chat canvas. These
+     sit at roughly twice the chroma and swing the hue off yellow into true
+     green, which is what makes them read as neon rather than pastel.
+
+     Deliberately NOT applied to --brand-lime-* itself: that token is the admin
+     workspace's accent, and this override is scoped to .theme-nexus so only the
+     AI surface changes. */
+  /* One colour: electric blue.
+   *
+   * Two tones, because "neon" and "readable fill" are different jobs. --accent
+   * is deep enough that white text on it passes contrast; --accent-bright is
+   * the luminous tone, used only for glow, borders and gradient stops where
+   * nothing has to be read on top of it. Using the bright tone as a fill is
+   * exactly what made the green version look like a highlighter. */
+  --nexus-accent: oklch(0.6 0.19 256);
+  --nexus-accent-bright: oklch(0.76 0.16 238);
+  --nexus-accent-deep: oklch(0.48 0.17 262);
+
+  --primary: var(--nexus-accent);
+  --primary-foreground: oklch(0.99 0.01 250);
+  --ring: var(--nexus-accent-bright);
+  --sidebar-primary: var(--nexus-accent);
+  --sidebar-primary-foreground: oklch(0.99 0.01 250);
+  --sidebar-ring: var(--nexus-accent-bright);
+  /* Charts sit on white, so the readable deep tone — never the bright one. */
+  --chart-1: var(--nexus-accent-deep);
+
+  /* Cyan-blue -> blue -> indigo. One hue family, ~35deg of arc: enough shift to
+     read as a gradient, never enough to read as a rainbow. */
+  --nexus-grad-from: oklch(0.72 0.16 238);
+  --nexus-grad-via: oklch(0.62 0.19 256);
+  --nexus-grad-to: oklch(0.54 0.2 272);
+
+  /* Tinted sidebar canvas — barely-there wash. */
+  --sidebar: color-mix(in oklab, var(--nexus-accent) 5%, white);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: color-mix(in oklab, var(--nexus-accent) 11%, white);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: color-mix(in oklab, var(--nexus-accent) 15%, white);
+}
+
+/* Dark mode keeps the sidebar neutral rather than a muddy tinted-on-near-black wash.
+ *
+ * BOTH selectors, and the second one is the load-bearing one HERE. Mesa-LMS applies
+ * `.theme-nexus` to a wrapper INSIDE `<html class="dark">`, so a descendant selector matches.
+ * This app applies it to `<html>` itself — the same element that carries `dark` — where
+ * `.dark .theme-nexus` never matches at all. Without `.dark.theme-nexus` the sidebar keeps its
+ * light-mode tokens and renders as a white rail beside a black panel. */
+.dark .theme-nexus,
+.dark.theme-nexus {
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+}
+
+/* ---- Animated gradient border (the chat composer) -------------------------
+ * A conic gradient rotated by an animated custom property, masked to a 1px
+ * ring so only the border shows. @property is what makes the angle animatable —
+ * a plain --var cannot be interpolated, so without the registration the
+ * gradient would jump from 0deg to 360deg instead of sweeping.
+ *
+ * Compositor-only (no layout, no paint of the element itself), so it stays
+ * smooth next to a scrolling transcript. */
+@property --nexus-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes nexus-border-spin {
+  to {
+    --nexus-angle: 360deg;
+  }
+}
+
+.nexus-animated-border {
+  position: relative;
+  isolation: isolate;
+}
+
+.nexus-animated-border::before {
+  content: "";
+  position: absolute;
+  /* 1px hairline — the one px value the rem-only rule exempts. */
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--nexus-angle),
+    transparent 0deg,
+    var(--nexus-grad-from) 40deg,
+    var(--nexus-grad-via) 90deg,
+    var(--nexus-grad-to) 140deg,
+    transparent 200deg,
+    transparent 360deg
+  );
+  /* Punch out the middle so the gradient survives only as a ring. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: nexus-border-spin 5s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Focus makes the sweep tighter and quicker — a small "it heard you" signal. */
+.nexus-animated-border:focus-within::before {
+  animation-duration: 2.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-animated-border::before {
+    animation: none;
+    background: linear-gradient(
+      90deg,
+      var(--nexus-grad-from),
+      var(--nexus-grad-to)
+    );
+  }
+}
+
+/* ---- 3D / shiny buttons -------------------------------------------------
+ *
+ * A flat gradient does not read as a button. What sells a raised surface is
+ * three things at once, none of which is the fill:
+ *
+ *   1. a bright inset line along the TOP edge  — the lit bevel
+ *   2. a dark inset line along the BOTTOM edge — the shadowed underside
+ *   3. a coloured drop shadow beneath          — the neon spilling onto the page
+ *
+ * Pressing then moves the element down 1px and collapses the outer shadow, so
+ * the surface appears to sink rather than just change colour.
+ */
+.nexus-btn-3d {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--nexus-grad-from) 88%, white) 0%,
+    var(--nexus-grad-via) 48%,
+    var(--nexus-grad-to) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.28),
+    0 1px 2px rgb(0 0 0 / 0.22),
+    0 8px 20px -6px color-mix(in oklab, var(--nexus-accent-bright) 55%, transparent);
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.12s ease,
+    filter 0.2s ease;
+}
+
+.nexus-btn-3d:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 rgb(0 0 0 / 0.28),
+    0 2px 4px rgb(0 0 0 / 0.22),
+    0 12px 30px -6px color-mix(in oklab, var(--nexus-accent-bright) 70%, transparent);
+}
+
+.nexus-btn-3d:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.15),
+    0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+.nexus-btn-3d:disabled {
+  filter: grayscale(0.4) brightness(0.85);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2);
+}
+
+/* Glass variant — for secondary actions that should not compete with the
+ * primary. Translucent surface, hairline border, no coloured spill. */
+.nexus-btn-glass {
+  background: color-mix(in oklab, var(--card) 60%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 1px 2px rgb(0 0 0 / 0.12);
+  transition:
+    box-shadow 0.2s ease,
+    background 0.2s ease,
+    transform 0.12s ease;
+}
+
+.nexus-btn-glass:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--card) 85%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 2px 8px -2px color-mix(in oklab, var(--nexus-accent-bright) 35%, transparent);
+}
+
+.nexus-btn-glass:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.nexus-rise {
+  background: radial-gradient(
+    62% 78% at 50% 100%,
+    color-mix(in oklab, var(--nexus-accent-bright) 42%, transparent) 0%,
+    color-mix(in oklab, var(--nexus-grad-to) 20%, transparent) 38%,
+    transparent 72%
+  );
+  animation: nexus-rise 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+
+
+@keyframes nexus-rise {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateY(-2.5%) scale(1.07);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-rise {
+    animation: none;
+  }
+}

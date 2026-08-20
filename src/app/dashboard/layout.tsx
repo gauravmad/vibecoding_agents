@@ -6,6 +6,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppSidebar } from "@/components/playbook/app-sidebar";
 import { Topbar } from "@/components/playbook/topbar";
+import { WorkspaceTheme } from "@/components/chat/workspace-theme";
 
 /**
  * The playbook shell, for signed-in users only.
@@ -34,6 +35,9 @@ export default async function DashboardLayout({
 
   return (
     <TooltipProvider>
+      {/* Applies the workspace palette to <html> for as long as this shell is mounted, so
+          portalled popovers inherit it too. Removed on unmount, restoring the landing page. */}
+      <WorkspaceTheme />
       <SidebarProvider className="h-svh overflow-hidden">
         <AppSidebar sessions={sessions} />
         <SidebarInset className="min-h-0 overflow-hidden">

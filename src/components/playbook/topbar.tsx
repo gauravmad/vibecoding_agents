@@ -2,69 +2,52 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageCircleIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import { buttonVariants } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
-import { UserMenu } from "@/components/auth/user-menu";
-import { cn } from "@/lib/utils";
+
+/**
+ * The workspace topbar, ported from Mesa-LMS's Nexus AI.
+ *
+ * Sticky, one line, and deliberately quiet: a trigger, the title, and the way out. The route
+ * name comes from the path rather than being threaded down as a prop, so a new page cannot ship
+ * with a stale heading.
+ *
+ * "View site" sits top-right rather than in the sidebar footer, because leaving is a
+ * destination, not a session — and the footer belongs to the signed-in user. Glass rather than
+ * the 3D fill, so it never competes with the composer's send button for attention.
+ */
 
 const SECTION_LABELS: [string, string][] = [
   ["/dashboard/chat", "Sessions"],
   ["/dashboard/settings", "Profile & settings"],
 ];
 
-function sectionLabel(pathname: string) {
+function sectionLabel(pathname: string): string {
   const match = SECTION_LABELS.find(([prefix]) => pathname.startsWith(prefix));
-  return match ? match[1] : "Dashboard";
+  return match ? match[1] : "AI CTO";
 }
 
 export function Topbar() {
   const pathname = usePathname();
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 md:px-4">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur">
       <SidebarTrigger />
-      <Separator orientation="vertical" className="mr-1 data-vertical:h-4" />
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem className="hidden sm:inline-flex">
-            <span className="text-muted-foreground">Playbook</span>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator className="hidden sm:block" />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-medium">
-              {sectionLabel(pathname)}
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      <h1 className="min-w-0 flex-1 truncate font-heading text-sm font-semibold tracking-tight">
+        {sectionLabel(pathname)}
+      </h1>
 
-      <div className="ml-auto flex items-center gap-1.5">
-        {!pathname.startsWith("/dashboard/chat") && (
-          <Link
-            href="/dashboard/chat"
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "hidden md:inline-flex"
-            )}
-          >
-            <MessageCircleIcon data-icon="inline-start" />
-            Sessions
-          </Link>
-        )}
-        <ThemeSwitch />
-        <UserMenu />
-      </div>
+      <ThemeSwitch />
+
+      <Link
+        href="/"
+        className="nexus-btn-glass flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <ArrowLeftIcon className="size-3.5" />
+        <span className="hidden sm:inline">View site</span>
+      </Link>
     </header>
   );
 }

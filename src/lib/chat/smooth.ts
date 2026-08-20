@@ -74,12 +74,30 @@ export function createSmoothStream(
       full += text
       ensureRunning()
     },
+    /**
+     * Settle NOW, synchronously, and stop.
+     *
+     * Deliberately not "schedule one more frame". The caller renames the turn to its persisted
+     * id immediately after calling this, so any callback that fires afterwards looks for an id
+     * that no longer exists — and, finding nothing to update, appends the whole reply a SECOND
+     * time. That is exactly the bug this replaced: the same answer rendered twice, the copy
+     * still wearing a streaming caret.
+     *
+     * Nothing is lost by being synchronous. The reply is complete, so there is no reason to
+     * animate the remainder, and the previous implementation revealed the tail in one jump
+     * anyway once `finishing` was set.
+     */
     finish(fullText) {
       // The completion event carries the authoritative text — prefer it over the concatenated
       // deltas, which can differ if a chunk was dropped.
       if (typeof fullText === "string") full = fullText
       finishing = true
-      ensureRunning()
+      if (frame !== null) {
+        unschedule(frame)
+        frame = null
+      }
+      revealed = full.length
+      onReveal(full)
     },
     cancel() {
       if (frame !== null) unschedule(frame)

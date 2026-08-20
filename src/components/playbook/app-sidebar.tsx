@@ -7,18 +7,19 @@ import { useSession } from "next-auth/react";
 import {
   ChevronsUpDownIcon,
   ExternalLinkIcon,
-  LayoutDashboardIcon,
+  Loader2Icon,
   LogOutIcon,
-  MessageCircleIcon,
+  MessageSquareIcon,
   PlusIcon,
   SettingsIcon,
 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { logoutAction } from "@/lib/auth/actions";
+import { startSession } from "@/lib/chat/actions";
 import { initialsOf } from "@/lib/initials";
+import type { ChatSession } from "@/lib/chat/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,96 +38,98 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { LogoGlyph } from "@/components/shared/logo";
-import { startSession } from "@/lib/chat/actions";
-import type { ChatSession } from "@/lib/chat/api";
+import { Skeleton } from "@/components/ui/skeleton";
+import { WorkspaceBrand, WorkspaceMark } from "@/components/chat/workspace-brand";
 
-const MAIN_NAV = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon, exact: true },
-  { label: "Sessions", href: "/dashboard/chat", icon: MessageCircleIcon, exact: true },
-];
-
+/**
+ * The workspace sidebar, ported from Mesa-LMS's Nexus AI.
+ *
+ * Same structure: the brand lockup, a 3D "New session" button, then the sessions themselves as
+ * two-line rows — title over a "when · how many messages" line. The chat list IS the navigation
+ * here, so there is no separate nav section competing with it.
+ *
+ * `collapsible="icon"` keeps an icon rail when collapsed. The default ("offcanvas") slides the
+ * whole sidebar away, which loses the session list entirely and leaves nothing to navigate with.
+ */
 export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
   const pathname = usePathname();
 
-  const isActive = (href: string, exact?: boolean) =>
-    exact ? pathname === href : pathname.startsWith(href);
-
   return (
-    <Sidebar variant="inset" collapsible="icon">
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              render={<Link href="/" />}
-              className="group-data-[collapsible=icon]:justify-center"
-            >
-              <LogoGlyph className="size-6 shrink-0" />
-              <span className="grid leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="font-heading text-sm font-semibold tracking-tight">
-                  your AI CTO
-                </span>
-                <span className="font-mono text-[9px] tracking-[0.22em] text-muted-foreground">
-                  THE PLAYBOOK
-                </span>
-              </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+    <Sidebar collapsible="icon" variant="inset">
+      <SidebarHeader className="gap-3">
+        <WorkspaceBrand className="px-1 pt-1 group-data-[collapsible=icon]:hidden" />
+        <WorkspaceMark className="mx-auto hidden size-8 group-data-[collapsible=icon]:block" />
+        <NewSessionButton />
       </SidebarHeader>
 
-      <SidebarContent>
+      {/* No nested ScrollArea: SidebarContent already scrolls, and a scroll-area viewport sizes
+          itself to its content — which stops long titles truncating. */}
+      <SidebarContent className="min-h-0">
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <NewSessionItem />
+                <SidebarMenuButton
+                  tooltip="All sessions"
+                  isActive={pathname === "/dashboard/chat"}
+                  render={<Link href="/dashboard/chat" />}
+                >
+                  <MessageSquareIcon />
+                  <span>All sessions</span>
+                </SidebarMenuButton>
               </SidebarMenuItem>
-
-              {MAIN_NAV.map((item) => (
-                <SidebarMenuItem key={item.label}>
-                  <SidebarMenuButton
-                    tooltip={item.label}
-                    isActive={isActive(item.href, item.exact)}
-                    render={<Link href={item.href} />}
-                  >
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {sessions.length > 0 && (
-          <SidebarGroup className="min-h-0 group-data-[collapsible=icon]:hidden">
+        {sessions.length === 0 ? (
+          <p className="px-4 py-3 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+            No sessions yet. Start one to begin.
+          </p>
+        ) : (
+          <SidebarGroup>
             <SidebarGroupLabel>Recent</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {sessions.map((session) => (
-                  <SidebarMenuItem key={session.id}>
-                    <SidebarMenuButton
-                      tooltip={session.title}
-                      isActive={pathname === `/dashboard/chat/${session.id}`}
-                      render={<Link href={`/dashboard/chat/${session.id}`} />}
-                    >
-                      {/* No icon: a column of identical chat bubbles is noise, and the title
-                          is the only thing that distinguishes one session from another. */}
-                      <span className="truncate">{session.title}</span>
-                    </SidebarMenuButton>
-                    {session.tier !== null && (
-                      <SidebarMenuBadge className="font-mono text-[9px]">
-                        T{session.tier}
-                      </SidebarMenuBadge>
-                    )}
-                  </SidebarMenuItem>
-                ))}
+                {sessions.map((session) => {
+                  const href = `/dashboard/chat/${session.id}`;
+                  const active = pathname === href;
+                  return (
+                    <SidebarMenuItem key={session.id}>
+                      <SidebarMenuButton
+                        // The tooltip is what makes the collapsed rail usable — an icon alone
+                        // cannot distinguish one session from another.
+                        tooltip={session.title}
+                        isActive={active}
+                        className={cn(
+                          "relative h-auto min-w-0 py-2",
+                          active &&
+                            "bg-sidebar-primary/10 text-sidebar-primary before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary",
+                        )}
+                        render={<Link href={href} />}
+                      >
+                        <MessageSquareIcon className="size-4 shrink-0" />
+                        {/*
+                          The two-line label needs its own min-w-0 chain. SidebarMenuButton
+                          truncates its last child, which here is the flex COLUMN — and
+                          `truncate` on a flex column does nothing for its children.
+                        */}
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden group-data-[collapsible=icon]:hidden">
+                          <span className="truncate text-sm leading-tight">{session.title}</span>
+                          <span className="truncate text-[0.6875rem] leading-tight text-muted-foreground">
+                            {relativeDay(session.lastMessageAt ?? session.createdAt)} ·{" "}
+                            {session.messageCount} message
+                            {session.messageCount === 1 ? "" : "s"}
+                            {session.tier !== null ? ` · Tier ${session.tier}` : ""}
+                          </span>
+                        </span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -144,14 +147,14 @@ export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
   );
 }
 
-
 /**
  * "New session" as a sidebar row.
  *
- * Deliberately not the shared NewSessionButton: this has to inherit SidebarMenuButton's
- * collapsed-rail behaviour (icon-only, with a tooltip) which a plain Button does not do.
+ * Deliberately not a shared Button: this has to inherit the collapsed-rail behaviour (shrinking
+ * to an icon square) which a plain Button does not do, and it carries `nexus-btn-3d` — the
+ * bevelled, coloured-spill surface that no cva variant here expresses.
  */
-function NewSessionItem() {
+function NewSessionButton() {
   const [pending, setPending] = React.useState(false);
 
   async function onClick() {
@@ -162,15 +165,26 @@ function NewSessionItem() {
   }
 
   return (
-    <SidebarMenuButton
-      tooltip="New session"
+    <button
+      type="button"
       onClick={onClick}
       disabled={pending}
-      className="bg-brand/12 font-medium text-brand-strong hover:bg-brand/20 dark:text-brand"
+      className={cn(
+        "nexus-btn-3d relative flex w-full items-center justify-start gap-2 overflow-hidden rounded-xl px-3 py-2 text-sm font-medium",
+        "text-primary-foreground disabled:opacity-70",
+        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0",
+      )}
     >
-      {pending ? <Spinner className="size-4" /> : <PlusIcon />}
-      <span>{pending ? "Starting…" : "New session"}</span>
-    </SidebarMenuButton>
+      {pending ? (
+        <Loader2Icon className="relative size-4 animate-spin" />
+      ) : (
+        <PlusIcon className="relative size-4" />
+      )}
+      <span className="relative group-data-[collapsible=icon]:hidden">
+        {pending ? "Starting…" : "New session"}
+      </span>
+    </button>
   );
 }
 
@@ -184,9 +198,9 @@ const ROLE_LABELS: Record<string, string> = {
 /**
  * The sidebar account control.
  *
- * Previously every value here was hardcoded — one founder's name, initials and email were
- * baked into the component, and "Log out" was a menu item with no handler at all. It now reads
- * the real session, renders the actual avatar, and signs the user out for real.
+ * Reads the real session, renders the actual avatar — a short-lived signed URL for an object in
+ * our own private bucket, re-minted by the backend on every session read — and signs the user
+ * out for real.
  */
 function SidebarUserMenu() {
   const router = useRouter();
@@ -218,15 +232,10 @@ function SidebarUserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md p-2 text-left text-sm outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1">
+      <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md p-2 text-left text-sm transition-colors outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1">
         <Avatar size="sm">
-          {/*
-            The missing piece: there was no AvatarImage here at all, so the picture could never
-            render whatever the URL was. `avatarUrl` is a short-lived signed URL for an object
-            in our own private bucket, re-minted by the backend on every session read.
-          */}
           {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-          <AvatarFallback className="bg-brand/20 font-heading text-[10px] font-semibold text-brand-strong dark:text-brand">
+          <AvatarFallback className="bg-primary/20 font-heading text-[10px] font-semibold text-primary">
             {initialsOf(name)}
           </AvatarFallback>
         </Avatar>
@@ -240,9 +249,9 @@ function SidebarUserMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-56">
         {/*
-          Wrapped in a group because DropdownMenuLabel is Base UI's Menu.GroupLabel,
-          which throws "MenuGroupContext is missing" outside one — that error was
-          taking this whole menu down when it opened.
+          Wrapped in a group because DropdownMenuLabel is Base UI's Menu.GroupLabel, which throws
+          "MenuGroupContext is missing" outside one — that error was taking this whole menu down
+          when it opened.
         */}
         <DropdownMenuGroup>
           <DropdownMenuLabel className="truncate">{email}</DropdownMenuLabel>
@@ -264,4 +273,12 @@ function SidebarUserMenu() {
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+function relativeDay(iso: string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }

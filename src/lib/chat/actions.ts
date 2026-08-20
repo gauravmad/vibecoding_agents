@@ -24,10 +24,19 @@ function messageFor(error: unknown, fallback: string): string {
  * The redirect is thrown by Next, so it must sit OUTSIDE the try — catching it would swallow
  * the navigation and leave the founder on the dashboard staring at a button that did nothing.
  */
-export async function startSession(message?: string): Promise<{ ok: false; message: string } | never> {
+export async function startSession(question?: string): Promise<{ ok: false; message: string } | never> {
   let sessionId: string;
   try {
-    const session = await api.createSession(message);
+    /*
+     * Created EMPTY, even when the founder arrived by clicking a starter.
+     *
+     * The opening question is carried to the session as `?q=` and sent from there, rather than
+     * handed to the create call. Two reasons: the session's own send path is what persists the
+     * message, streams the reply and titles the session from it — passing the text to `create`
+     * would title the session without ever asking the question — and the founder lands on a
+     * conversation that is already answering, instead of on an empty transcript.
+     */
+    const session = await api.createSession();
     sessionId = session.id;
   } catch (error) {
     return { ok: false, message: messageFor(error, "Could not start a session. Please try again.") };
@@ -35,7 +44,13 @@ export async function startSession(message?: string): Promise<{ ok: false; messa
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/chat");
-  redirect(`/dashboard/chat/${sessionId}`);
+
+  const opening = question?.trim();
+  redirect(
+    opening
+      ? `/dashboard/chat/${sessionId}?q=${encodeURIComponent(opening)}`
+      : `/dashboard/chat/${sessionId}`,
+  );
 }
 
 export async function renameSessionAction(id: string, title: string): Promise<ChatActionResult> {
