@@ -6,7 +6,14 @@ import { unstable_rethrow } from "next/navigation";
 import { auth, signIn, signOut, refreshSession } from "@/auth";
 import * as api from "@/lib/auth/api";
 import { ApiError } from "@/lib/auth/api";
-import { completeProfileSchema, loginSchema, registerSchema } from "@/lib/auth/schemas";
+import {
+  AVATAR_ACCEPT,
+  AVATAR_MAX_BYTES,
+  completeProfileSchema,
+  loginSchema,
+  registerSchema,
+  updateProfileSchema,
+} from "@/lib/auth/schemas";
 
 /**
  * The server actions the auth forms call. Each returns a result object rather than throwing, so
@@ -20,6 +27,15 @@ export type AuthField = "name" | "email" | "password" | "phone" | "linkedinUrl";
 
 export type ActionResult =
   | { ok: true; redirectTo: string }
+  | { ok: false; message: string; field?: AuthField };
+
+/**
+ * Settings saves in place — there is nowhere to redirect to, so success carries no
+ * destination. Kept separate from `ActionResult` so a caller cannot read a `redirectTo` that
+ * was never going to be there.
+ */
+export type ProfileResult =
+  | { ok: true }
   | { ok: false; message: string; field?: AuthField };
 
 const FIELDS = new Set<string>(["name", "email", "password", "phone", "linkedinUrl"]);
@@ -149,6 +165,96 @@ export async function completeProfileAction(values: unknown): Promise<ActionResu
   await refreshSession();
 
   return { ok: true, redirectTo: "/dashboard" };
+}
+
+/**
+ * Save the settings page.
+ *
+ * Ends with `refreshSession()` for the same reason profile completion does: the NextAuth cookie
+ * holds a SNAPSHOT of the user, so without rewriting it the sidebar and menus would go on
+ * showing the old name until the access token happened to rotate.
+ */
+export async function updateProfileAction(values: unknown): Promise<ProfileResult> {
+  const session = await auth();
+  if (!session?.accessToken) {
+    return { ok: false, message: "Your session expired. Please sign in again." };
+  }
+
+  const parsed = updateProfileSchema.safeParse(values);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    return {
+      ok: false,
+      message: first?.message ?? "Check the details you entered and try again.",
+      field: fieldOf(first?.path[0]),
+    };
+  }
+
+  try {
+    await api.updateProfile(session.accessToken, parsed.data);
+  } catch (error) {
+    if (error instanceof ApiError) return { ok: false, message: error.message };
+    return { ok: false, message: "Could not save your details. Please try again." };
+  }
+
+  await refreshSession();
+  return { ok: true };
+}
+
+/**
+ * Upload a new profile picture.
+ *
+ * The file crosses as FormData because that is the only way a File reaches a server action;
+ * it is then unwrapped to raw bytes, since the backend parses the body with `express.raw`
+ * rather than a multipart parser. Note `next.config.ts` raises the server-action body limit to
+ * match — the 1MB default would reject most phone photos before this function ever ran.
+ */
+export async function uploadAvatarAction(formData: FormData): Promise<ProfileResult> {
+  const session = await auth();
+  if (!session?.accessToken) {
+    return { ok: false, message: "Your session expired. Please sign in again." };
+  }
+
+  const file = formData.get("avatar");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, message: "Choose an image to upload." };
+  }
+  // Checked again here rather than trusting the file picker: `accept` on an input is a filter
+  // for the dialog, not a constraint — a caller can post anything to a server action.
+  if (!(AVATAR_ACCEPT as readonly string[]).includes(file.type)) {
+    return { ok: false, message: "Use a JPEG, PNG or WebP image." };
+  }
+  if (file.size > AVATAR_MAX_BYTES) {
+    return { ok: false, message: "That image is larger than 5MB. Please choose a smaller one." };
+  }
+
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    await api.uploadAvatar(session.accessToken, bytes, file.type);
+  } catch (error) {
+    if (error instanceof ApiError) return { ok: false, message: error.message };
+    return { ok: false, message: "Could not upload that image. Please try again." };
+  }
+
+  await refreshSession();
+  return { ok: true };
+}
+
+export async function removeAvatarAction(): Promise<ProfileResult> {
+  const session = await auth();
+  if (!session?.accessToken) {
+    return { ok: false, message: "Your session expired. Please sign in again." };
+  }
+
+  try {
+    await api.removeAvatar(session.accessToken);
+  } catch (error) {
+    if (error instanceof ApiError) return { ok: false, message: error.message };
+    return { ok: false, message: "Could not remove your picture. Please try again." };
+  }
+
+  await refreshSession();
+  return { ok: true };
 }
 
 export async function logoutAction(): Promise<void> {

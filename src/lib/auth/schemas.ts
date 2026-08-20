@@ -98,6 +98,24 @@ export const completeProfileSchema = z.object({
 });
 
 /**
+ * The settings page. Same three editable fields as the completion step — email and role are
+ * not here because neither is user-editable: the email is the account key Google verified,
+ * and the role is an authorisation decision, not a preference.
+ */
+export const updateProfileSchema = z.object({
+  name: nameSchema,
+  phone: phoneSchema,
+  linkedinUrl: linkedinSchema,
+});
+
+/**
+ * What the avatar picker accepts, mirroring the backend allowlist. SVG is deliberately absent
+ * on both sides — it can carry script, and the bucket serves what it is given.
+ */
+export const AVATAR_ACCEPT = ["image/jpeg", "image/png", "image/webp"] as const;
+export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+
+/**
  * `z.input` not `z.infer`: react-hook-form holds what the user typed (a raw string), while
  * `z.infer` describes the parsed output. Typing the form with the output makes `""` an error
  * on a field that is genuinely optional.
@@ -105,6 +123,7 @@ export const completeProfileSchema = z.object({
 export type LoginValues = z.input<typeof loginSchema>;
 export type RegisterValues = z.input<typeof registerSchema>;
 export type CompleteProfileValues = z.input<typeof completeProfileSchema>;
+export type UpdateProfileValues = z.input<typeof updateProfileSchema>;
 
 /**
  * The parsed side of the same schemas — phone normalised, LinkedIn narrowed to `string | null`.
@@ -114,3 +133,4 @@ export type CompleteProfileValues = z.input<typeof completeProfileSchema>;
 export type LoginPayload = z.output<typeof loginSchema>;
 export type RegisterPayload = z.output<typeof registerSchema>;
 export type CompleteProfilePayload = z.output<typeof completeProfileSchema>;
+export type UpdateProfilePayload = z.output<typeof updateProfileSchema>;

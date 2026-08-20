@@ -20,6 +20,12 @@ export type ApiUser = {
   name: string;
   phone: string | null;
   linkedinUrl: string | null;
+  /**
+   * A SIGNED, EXPIRING URL — the avatar lives in a private GCS bucket and the backend mints
+   * this fresh on every read. Render it; never cache or persist it anywhere with a lifetime
+   * longer than the session, or it will 403 once the signature lapses. The NextAuth token
+   * rotation re-reads the user every ~15 minutes, which is what keeps it valid.
+   */
   avatarUrl: string | null;
   role: "USER" | "MANAGER" | "ADMIN";
   /** False until a phone number is on file — the gate in front of the dashboard. */
@@ -55,19 +61,28 @@ type Envelope<T> = { data: T } | { error: { code: string; message: string } };
 
 async function call<T>(
   path: string,
-  init: RequestInit & { accessToken?: string } = {},
+  init: RequestInit & { accessToken?: string; contentType?: string | null } = {},
 ): Promise<T> {
-  const { accessToken, ...rest } = init;
+  const { accessToken, contentType, ...rest } = init;
+
+  /**
+   * Built as one explicit record rather than a spread of conditionals: `HeadersInit` also
+   * admits an array and a `Headers`, and spreading those into an object literal produces a
+   * type TypeScript cannot reconcile back to `HeadersInit`.
+   *
+   * `contentType: null` means "the caller sets it" — the avatar upload sends raw image bytes,
+   * and defaulting to JSON there would make the backend's raw parser skip the body entirely.
+   */
+  const headers: Record<string, string> = {};
+  if (contentType !== null) headers["content-type"] = contentType ?? "application/json";
+  if (accessToken) headers.authorization = `Bearer ${accessToken}`;
+  Object.assign(headers, rest.headers);
 
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...rest,
-      headers: {
-        "content-type": "application/json",
-        ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
-        ...rest.headers,
-      },
+      headers,
       // Auth responses are per-user and must never land in the Next.js data cache.
       cache: "no-store",
     });
@@ -157,4 +172,44 @@ export function completeProfile(
     accessToken,
     body: JSON.stringify(payload),
   });
+}
+
+export type UpdateProfilePayload = {
+  name?: string;
+  phone?: string;
+  linkedinUrl?: string | null;
+};
+
+export function updateProfile(
+  accessToken: string,
+  payload: UpdateProfilePayload,
+): Promise<ApiUser> {
+  return call<ApiUser>("/auth/me", {
+    method: "PATCH",
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
+ * The image goes up as a RAW body with its own image content-type — the backend parses it with
+ * `express.raw`, not a multipart parser, so wrapping it in FormData here would be rejected.
+ */
+export function uploadAvatar(
+  accessToken: string,
+  bytes: Uint8Array,
+  contentType: string,
+): Promise<ApiUser> {
+  return call<ApiUser>("/auth/me/avatar", {
+    method: "PUT",
+    accessToken,
+    contentType,
+    // Cast: `fetch` accepts a Uint8Array body, but TS's BodyInit does not name it directly
+    // once the buffer is generic over ArrayBufferLike.
+    body: bytes as unknown as BodyInit,
+  });
+}
+
+export function removeAvatar(accessToken: string): Promise<ApiUser> {
+  return call<ApiUser>("/auth/me/avatar", { method: "DELETE", accessToken });
 }

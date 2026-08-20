@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { LogOutIcon, PhoneIcon, UserRoundIcon } from "lucide-react";
+import Link from "next/link";
+import { LogOutIcon, PhoneIcon, SettingsIcon, UserRoundIcon } from "lucide-react";
 
 import { logoutAction } from "@/lib/auth/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,15 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-
-/** Two initials from a full name, so the fallback avatar reads as a person, not a placeholder. */
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  const first = parts[0]?.[0] ?? "";
-  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
-  return (first + last).toUpperCase();
-}
+import { initialsOf } from "@/lib/initials";
 
 export function UserMenu() {
   const router = useRouter();
@@ -87,6 +80,13 @@ export function UserMenu() {
             </span>
           ) : null}
         </div>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem render={<Link href="/dashboard/settings" />}>
+          <SettingsIcon />
+          Profile & settings
+        </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 
