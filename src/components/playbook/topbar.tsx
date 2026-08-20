@@ -19,15 +19,13 @@ import { UserMenu } from "@/components/auth/user-menu";
 import { cn } from "@/lib/utils";
 
 const SECTION_LABELS: [string, string][] = [
-  ["/dashboard/tiers", "Choose your tier"],
-  ["/dashboard/modules", "Modules"],
-  ["/dashboard/gates", "Launch gates"],
-  ["/dashboard/chat", "Chat playground"],
+  ["/dashboard/chat", "Sessions"],
+  ["/dashboard/settings", "Profile & settings"],
 ];
 
 function sectionLabel(pathname: string) {
   const match = SECTION_LABELS.find(([prefix]) => pathname.startsWith(prefix));
-  return match ? match[1] : "Build path";
+  return match ? match[1] : "Dashboard";
 }
 
 export function Topbar() {
@@ -61,7 +59,7 @@ export function Topbar() {
             )}
           >
             <MessageCircleIcon data-icon="inline-start" />
-            Ask the playbook
+            Sessions
           </Link>
         )}
         <ThemeSwitch />

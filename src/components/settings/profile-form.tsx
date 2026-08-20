@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon } from "lucide-react";
@@ -34,6 +35,7 @@ export function ProfileForm({
   defaultLinkedin: string;
 }) {
   const router = useRouter();
+  const { update: updateSession } = useSession();
   const [formError, setFormError] = React.useState<string | null>(null);
   const [saved, setSaved] = React.useState(false);
 
@@ -78,8 +80,14 @@ export function ProfileForm({
     });
     setSaved(true);
 
-    // The action rewrote the session cookie; this is what makes the sidebar and topbar pick up
-    // the new name without a hard reload.
+    /**
+     * Both calls are needed, and they do different jobs. The action rewrote the session cookie
+     * server-side; `updateSession()` re-reads it and broadcasts to every `useSession()` consumer
+     * — the sidebar footer and the topbar avatar are client components, so a server re-render
+     * alone would leave them showing the old name. `router.refresh()` then updates the server
+     * components on this page.
+     */
+    await updateSession();
     router.refresh();
   }
 

@@ -1,200 +1,181 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRightIcon,
-  CircleCheckIcon,
-  CircleDashedIcon,
-  MessageCircleIcon,
-  TerminalIcon,
-} from "lucide-react";
+import { ArrowRightIcon, LayersIcon, MessageCircleIcon, FileTextIcon, SparklesIcon } from "lucide-react";
 
-import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { auth } from "@/auth";
+import { getStats, listSessions } from "@/lib/chat/api";
+import { ScrollablePage } from "@/components/playbook/scrollable-page";
+import { SessionList } from "@/components/chat/session-list";
+import { NewSessionButton } from "@/components/chat/new-session-button";
+import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { CURRENT_TIER, STEPS, stepProgress } from "@/lib/guide/steps";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Build path",
+  title: "Dashboard",
 };
 
+/** The three rules the playbook is built on. Short enough to actually be read. */
 const RULES = [
   "Build one tier below where your ego says.",
-  "Read a module card the day you need it — not before.",
-  "Move up only when a graduation checkbox forces you.",
+  "Prove it manually before you build it.",
+  "Ship the core outcome. Everything else is version two.",
 ];
 
-export default function BuildPathPage() {
-  const progress = stepProgress();
+export default async function DashboardPage() {
+  const session = await auth();
+  const firstName = (session?.user?.name ?? "").trim().split(/\s+/)[0] || "founder";
+
+  // Both in parallel — the tiles and the recent list are independent reads and there is no
+  // reason for the page to wait for one before starting the other.
+  const [stats, sessions] = await Promise.all([
+    getStats().catch(() => null),
+    listSessions(5).catch(() => []),
+  ]);
+
+  const tiles = [
+    { label: "Sessions", value: stats?.sessions ?? 0, icon: MessageCircleIcon },
+    { label: "Plans ready", value: stats?.plansReady ?? 0, icon: FileTextIcon },
+    { label: "Messages", value: stats?.messages ?? 0, icon: SparklesIcon },
+    {
+      label: "Current tier",
+      value: stats?.currentTier ? `Tier ${stats.currentTier}` : "—",
+      hint: stats?.currentStack ?? "not decided yet",
+      icon: LayersIcon,
+    },
+  ];
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">
-              Your build path
-            </h1>
-            <Badge variant="outline" className="font-mono text-[10px] tracking-[0.16em]">
-              {CURRENT_TIER.code} · {CURRENT_TIER.name.toUpperCase()}
-            </Badge>
-          </div>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            Seven steps, top to bottom. The playbook holds your place.
-          </p>
-        </div>
-        <div className="flex w-full max-w-55 items-center gap-3">
-          <Progress value={progress.pct} className="flex-1" />
-          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-            {progress.done}/{progress.total} DONE
-          </span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 @4xl/main:grid-cols-[1.55fr_1fr]">
-        {/* the stepper */}
-        <Card>
-          <CardContent>
-            <ol>
-              {STEPS.map((step, i) => (
-                <li key={step.num} className="relative flex gap-4 pb-7 last:pb-0">
-                  {i < STEPS.length - 1 && (
-                    <span
-                      className={cn(
-                        "absolute top-7 left-2.75 h-[calc(100%-1.9rem)] w-px",
-                        step.status === "done" ? "bg-brand-strong/40 dark:bg-brand/35" : "bg-border"
-                      )}
-                    />
-                  )}
-
-                  <span className="relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center">
-                    {step.status === "done" ? (
-                      <CircleCheckIcon className="size-5.5 text-brand-strong dark:text-brand" />
-                    ) : step.status === "current" ? (
-                      <span className="flex size-5.5 items-center justify-center rounded-full border-2 border-brand-strong dark:border-brand">
-                        <span className="vc-live-dot" />
-                      </span>
-                    ) : (
-                      <CircleDashedIcon className="size-5.5 text-muted-foreground/50" />
-                    )}
-                  </span>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="font-mono text-[10.5px] tracking-[0.18em] text-muted-foreground">
-                        STEP {step.num}
-                      </span>
-                      <span className="font-mono text-[9.5px] tracking-wide text-muted-foreground/70">
-                        {step.time}
-                      </span>
-                      {step.status === "current" && (
-                        <Badge className="h-4.5 px-1.5 font-mono text-[9px] tracking-[0.14em]">
-                          YOU ARE HERE
-                        </Badge>
-                      )}
-                    </div>
-                    <h2
-                      className={cn(
-                        "mt-0.5 font-heading text-[15.5px] font-semibold tracking-tight",
-                        step.status === "todo" && "text-foreground/75"
-                      )}
-                    >
-                      {step.title}
-                    </h2>
-                    <p className="mt-1 max-w-lg text-[13px] leading-relaxed text-muted-foreground">
-                      {step.desc}
-                    </p>
-
-                    {step.command && step.status === "current" && (
-                      <div className="mt-3 flex items-center gap-2.5 rounded-lg border border-brand-strong/25 bg-brand/8 px-3.5 py-2.5">
-                        <TerminalIcon className="size-3.5 shrink-0 text-brand-strong dark:text-brand" />
-                        <code className="font-mono text-[12.5px]">
-                          <span className="mr-1.5 text-brand-strong dark:text-brand">$</span>
-                          {step.command}
-                        </code>
-                      </div>
-                    )}
-
-                    {step.href && (
-                      <Link
-                        href={step.href}
-                        className="group mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-brand-strong transition-opacity hover:opacity-75 dark:text-brand"
-                      >
-                        Open this step
-                        <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-                      </Link>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
+    <ScrollablePage>
+      <div className="flex flex-col gap-6">
+        {/* welcome + primary action */}
+        <Card className="border-brand-strong/25 bg-brand/6">
+          <CardContent className="flex flex-wrap items-center justify-between gap-5 py-1">
+            <div className="min-w-0">
+              <p className="font-mono text-[10.5px] tracking-[0.24em] text-brand-strong dark:text-brand">
+                WELCOME BACK
+              </p>
+              <h1 className="mt-2 font-heading text-2xl font-semibold tracking-tight md:text-3xl">
+                Hello, {firstName}
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                Start a session and talk through the business. We&apos;ll work out what to build,
+                what to cut, and which tier to build it on — before you write a line of code.
+              </p>
+            </div>
+            <NewSessionButton size="lg" />
           </CardContent>
         </Card>
 
-        {/* right rail */}
-        <div className="flex flex-col gap-5 @4xl/main:sticky @4xl/main:top-0 @4xl/main:self-start">
-          <Card>
-            <CardHeader>
-              <CardTitle>Resume where you left off</CardTitle>
-              <CardDescription>Step 03 — scaffold the boilerplate</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <div className="rounded-lg border bg-muted/40 px-3.5 py-2.5 font-mono text-[12.5px]">
-                <span className="mr-1.5 text-brand-strong dark:text-brand">$</span>
-                npx create-vibe-app --tier 1
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Installs the Tier 1 codebase, all 14 module cards, and the
-                AGENTS.md brief for your coding agent.
-              </p>
-            </CardContent>
-          </Card>
+        {/* the numbers */}
+        <div className="grid grid-cols-2 gap-4 @3xl/main:grid-cols-4">
+          {tiles.map((tile) => (
+            <Card key={tile.label}>
+              <CardContent className="py-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[9.5px] tracking-[0.18em] text-muted-foreground">
+                    {tile.label.toUpperCase()}
+                  </span>
+                  <tile.icon className="size-3.5 shrink-0 text-muted-foreground/70" />
+                </div>
+                <p className="mt-2 font-heading text-2xl font-semibold tracking-tight tabular-nums">
+                  {tile.value}
+                </p>
+                {tile.hint && (
+                  <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">{tile.hint}</p>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
 
-          <Card className="border-brand-strong/25 bg-brand/6">
-            <CardHeader>
-              <CardTitle>Not sure about something?</CardTitle>
-              <CardDescription>
-                Research it before you build it.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link
-                href="/dashboard/chat"
-                className={cn(buttonVariants({ size: "default" }), "w-full")}
-              >
-                <MessageCircleIcon data-icon="inline-start" />
-                Ask the playbook
-              </Link>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-1 gap-5 @4xl/main:grid-cols-[1.6fr_1fr]">
+          {/* recent sessions */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-sm font-semibold tracking-tight">Recent sessions</h2>
+              {sessions.length > 0 && (
+                <Link
+                  href="/dashboard/chat"
+                  className="group inline-flex items-center gap-1 text-[13px] font-medium text-brand-strong transition-opacity hover:opacity-75 dark:text-brand"
+                >
+                  See all
+                  <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              )}
+            </div>
+            <SessionList sessions={sessions} />
+          </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>The three rules</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-2.5">
-                {RULES.map((rule, i) => (
-                  <li key={rule} className="flex items-start gap-2.5 text-[13px] leading-snug">
-                    <span className="font-mono text-[10.5px] text-brand-strong dark:text-brand">
-                      0{i + 1}
-                    </span>
-                    <span className="text-foreground/85">{rule}</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+          {/* right rail */}
+          <div className="flex flex-col gap-5">
+            <Card>
+              <CardContent className="py-1">
+                <h2 className="font-heading text-sm font-semibold tracking-tight">
+                  How this works
+                </h2>
+                <ol className="mt-3 space-y-2.5">
+                  {[
+                    "Talk through the business — what it is, who it's for.",
+                    "Dump every feature you imagine. We cut it to a P0.",
+                    "Get a tier, a stack, and a plan you can install.",
+                  ].map((step, i) => (
+                    <li key={step} className="flex items-start gap-2.5 text-[13px] leading-snug">
+                      <span className="font-mono text-[10.5px] text-brand-strong dark:text-brand">
+                        0{i + 1}
+                      </span>
+                      <span className="text-foreground/85">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="py-1">
+                <h2 className="font-heading text-sm font-semibold tracking-tight">
+                  The three rules
+                </h2>
+                <ul className="mt-3 space-y-2.5">
+                  {RULES.map((rule, i) => (
+                    <li key={rule} className="flex items-start gap-2.5 text-[13px] leading-snug">
+                      <span className="font-mono text-[10.5px] text-brand-strong dark:text-brand">
+                        0{i + 1}
+                      </span>
+                      <span className="text-foreground/85">{rule}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            {stats?.currentTier && (
+              <Card>
+                <CardContent className="py-1">
+                  <h2 className="font-heading text-sm font-semibold tracking-tight">
+                    Install your kit
+                  </h2>
+                  <p className="mt-1 text-[12.5px] text-muted-foreground">
+                    Once a plan is ready, this is the one command that scaffolds it.
+                  </p>
+                  <div className="mt-3 overflow-x-auto rounded-lg border bg-muted/40 px-3.5 py-2.5 font-mono text-[12.5px]">
+                    <span className="mr-1.5 text-brand-strong dark:text-brand">$</span>
+                    npx mesa-ai-cto --tier{stats.currentTier}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            <Link
+              href="/dashboard/chat"
+              className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+            >
+              <MessageCircleIcon data-icon="inline-start" />
+              All sessions
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
+    </ScrollablePage>
   );
 }

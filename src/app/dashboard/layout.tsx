@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { listSessions } from "@/lib/chat/api";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppSidebar } from "@/components/playbook/app-sidebar";
@@ -13,6 +13,10 @@ import { Topbar } from "@/components/playbook/topbar";
  * The proxy already redirects an anonymous request, so this check is belt-and-braces — but a
  * proxy matcher is one edit away from no longer covering a route, and the layout that renders
  * the private shell is the right place for the guarantee to also live.
+ *
+ * NOTE: children are rendered directly, without a scroll container. Pages opt into one with
+ * `<ScrollablePage>`; the chat deliberately does not, because it pins its own scroller between
+ * a fixed stage header and a fixed composer.
  */
 export default async function DashboardLayout({
   children,
@@ -23,17 +27,18 @@ export default async function DashboardLayout({
   if (!session?.user) redirect("/?auth=signin&next=/dashboard");
   if (!session.user.profileComplete) redirect("/register/complete");
 
+  // Fetched here so the sidebar's session list is present on first paint on every route.
+  // A failure must not take the whole shell down — an empty list is a survivable degradation,
+  // an error boundary over the entire dashboard is not.
+  const sessions = await listSessions(12).catch(() => []);
+
   return (
     <TooltipProvider>
       <SidebarProvider className="h-svh overflow-hidden">
-        <AppSidebar />
+        <AppSidebar sessions={sessions} />
         <SidebarInset className="min-h-0 overflow-hidden">
           <Topbar />
-          <ScrollArea className="min-h-0 flex-1">
-            <div className="@container/main mx-auto w-full max-w-350 p-4 md:p-6">
-              {children}
-            </div>
-          </ScrollArea>
+          {children}
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

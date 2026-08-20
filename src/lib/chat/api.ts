@@ -1,0 +1,153 @@
+import "server-only";
+
+import { auth } from "@/auth";
+import { ApiError } from "@/lib/auth/api";
+
+/**
+ * The typed edge of the backend's chat slice.
+ *
+ * `server-only` for the same reason the auth client is: every call carries the user's access
+ * token, and a stray client import would ship that token to the browser.
+ */
+
+const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000/api/v1";
+
+export type ChatStage = "BUSINESS" | "PRODUCT" | "TECH" | "COMPLETE";
+export type ChatSessionStatus = "ACTIVE" | "PLANNED" | "ARCHIVED";
+export type ChatRole = "USER" | "ASSISTANT" | "SYSTEM";
+
+export type ChatSession = {
+  id: string;
+  title: string;
+  status: ChatSessionStatus;
+  stage: ChatStage;
+  stageQuestionCount: number;
+  /** 0–100, derived server-side from the stage and turn count. */
+  progress: number;
+  tier: number | null;
+  stack: string | null;
+  /** Accumulated structured output of every closed stage, keyed by stage name. */
+  brief: Record<string, unknown> | null;
+  messageCount: number;
+  createdAt: string;
+  lastMessageAt: string | null;
+};
+
+export type ChatMessage = {
+  id: string;
+  role: ChatRole;
+  content: string;
+  stage: ChatStage;
+  createdAt: string;
+};
+
+export type ChatSessionDetail = ChatSession & { messages: ChatMessage[] };
+
+export type ChatStats = {
+  sessions: number;
+  plansReady: number;
+  messages: number;
+  currentTier: number | null;
+  currentStack: string | null;
+};
+
+type Envelope<T> = { data: T } | { error: { code: string; message: string } };
+
+/** Every call needs the signed-in user's token; there is no anonymous chat. */
+async function accessToken(): Promise<string> {
+  const session = await auth();
+  if (!session?.accessToken) {
+    throw new ApiError("UNAUTHENTICATED", "Your session expired. Please sign in again.", 401);
+  }
+  return session.accessToken;
+}
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = await accessToken();
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+        ...init.headers,
+      },
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(
+      "NETWORK_ERROR",
+      "Could not reach the server. Check that the API is running and try again.",
+      0,
+    );
+  }
+
+  // 204 has no body to parse — archiving returns one.
+  if (response.status === 204) return undefined as T;
+
+  const body = (await response.json().catch(() => null)) as Envelope<T> | null;
+
+  if (!response.ok || body === null || "error" in body) {
+    const error = body && "error" in body ? body.error : null;
+    throw new ApiError(
+      error?.code ?? "UNKNOWN",
+      error?.message ?? "Something went wrong. Please try again.",
+      response.status,
+    );
+  }
+
+  return body.data;
+}
+
+export function createSession(message?: string): Promise<ChatSession> {
+  return call<ChatSession>("/chat/sessions", {
+    method: "POST",
+    body: JSON.stringify(message ? { message } : {}),
+  });
+}
+
+export function listSessions(limit = 30): Promise<ChatSession[]> {
+  return call<ChatSession[]>(`/chat/sessions?limit=${limit}`);
+}
+
+export function getSession(id: string): Promise<ChatSessionDetail> {
+  return call<ChatSessionDetail>(`/chat/sessions/${id}`);
+}
+
+export function renameSession(id: string, title: string): Promise<ChatSession> {
+  return call<ChatSession>(`/chat/sessions/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ title }),
+  });
+}
+
+export function archiveSession(id: string): Promise<void> {
+  return call<void>(`/chat/sessions/${id}`, { method: "DELETE" });
+}
+
+export function getStats(): Promise<ChatStats> {
+  return call<ChatStats>("/chat/stats");
+}
+
+/**
+ * Open the reply stream.
+ *
+ * Returns the raw `Response` rather than parsed data, because the caller is a route handler
+ * that pipes the body straight through to the browser. Parsing here would buffer the whole
+ * reply and defeat the point of streaming it.
+ */
+export async function openMessageStream(sessionId: string, content: string): Promise<Response> {
+  const token = await accessToken();
+  return fetch(`${API_BASE_URL}/chat/sessions/${sessionId}/messages`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+      accept: "text/event-stream",
+    },
+    body: JSON.stringify({ content }),
+    cache: "no-store",
+  });
+}

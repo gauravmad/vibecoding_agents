@@ -5,21 +5,20 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
-  BlocksIcon,
   ChevronsUpDownIcon,
-  CompassIcon,
   ExternalLinkIcon,
+  LayoutDashboardIcon,
   LogOutIcon,
   MessageCircleIcon,
-  RouteIcon,
+  PlusIcon,
   SettingsIcon,
-  ShieldCheckIcon,
 } from "lucide-react";
 
 import { logoutAction } from "@/lib/auth/actions";
 import { initialsOf } from "@/lib/initials";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +28,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Progress } from "@/components/ui/progress";
 import {
   Sidebar,
   SidebarContent,
@@ -44,22 +42,16 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { LogoGlyph } from "@/components/shared/logo";
-import { CURRENT_TIER, stepProgress } from "@/lib/guide/steps";
+import { startSession } from "@/lib/chat/actions";
+import type { ChatSession } from "@/lib/chat/api";
 
-const PLAYBOOK_NAV = [
-  { label: "Build path", href: "/dashboard", icon: RouteIcon, exact: true },
-  { label: "Choose your tier", href: "/dashboard/tiers", icon: CompassIcon },
-  { label: "Modules", href: "/dashboard/modules", icon: BlocksIcon, badge: "14" },
-  { label: "Launch gates", href: "/dashboard/gates", icon: ShieldCheckIcon, badge: "3" },
+const MAIN_NAV = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon, exact: true },
+  { label: "Sessions", href: "/dashboard/chat", icon: MessageCircleIcon, exact: true },
 ];
 
-const RESEARCH_NAV = [
-  { label: "Chat playground", href: "/dashboard/chat", icon: MessageCircleIcon },
-];
-
-export function AppSidebar() {
+export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
   const pathname = usePathname();
-  const progress = stepProgress();
 
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname.startsWith(href);
@@ -90,10 +82,13 @@ export function AppSidebar() {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Playbook</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {PLAYBOOK_NAV.map((item) => (
+              <SidebarMenuItem>
+                <NewSessionItem />
+              </SidebarMenuItem>
+
+              {MAIN_NAV.map((item) => (
                 <SidebarMenuItem key={item.label}>
                   <SidebarMenuButton
                     tooltip={item.label}
@@ -103,50 +98,42 @@ export function AppSidebar() {
                     <item.icon />
                     <span>{item.label}</span>
                   </SidebarMenuButton>
-                  {item.badge && <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Research</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {RESEARCH_NAV.map((item) => (
-                <SidebarMenuItem key={item.label}>
-                  <SidebarMenuButton
-                    tooltip={item.label}
-                    isActive={isActive(item.href)}
-                    render={<Link href={item.href} />}
-                  >
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {sessions.length > 0 && (
+          <SidebarGroup className="min-h-0 group-data-[collapsible=icon]:hidden">
+            <SidebarGroupLabel>Recent</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {sessions.map((session) => (
+                  <SidebarMenuItem key={session.id}>
+                    <SidebarMenuButton
+                      tooltip={session.title}
+                      isActive={pathname === `/dashboard/chat/${session.id}`}
+                      render={<Link href={`/dashboard/chat/${session.id}`} />}
+                    >
+                      {/* No icon: a column of identical chat bubbles is noise, and the title
+                          is the only thing that distinguishes one session from another. */}
+                      <span className="truncate">{session.title}</span>
+                    </SidebarMenuButton>
+                    {session.tier !== null && (
+                      <SidebarMenuBadge className="font-mono text-[9px]">
+                        T{session.tier}
+                      </SidebarMenuBadge>
+                    )}
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
       <SidebarFooter>
-        <div className="rounded-lg border border-sidebar-border bg-sidebar-accent/60 p-3 group-data-[collapsible=icon]:hidden">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] tracking-[0.2em] text-muted-foreground">
-              {CURRENT_TIER.code} · {CURRENT_TIER.name.toUpperCase()}
-            </span>
-            <span className="font-mono text-[10px] text-brand-strong dark:text-brand">
-              {progress.done}/{progress.total}
-            </span>
-          </div>
-          <Progress value={progress.pct} className="mt-2 gap-1.5" />
-          <p className="mt-1.5 text-[11px] text-muted-foreground">
-            steps done — next: scaffold the boilerplate
-          </p>
-        </div>
-
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarUserMenu />
@@ -154,6 +141,36 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
+  );
+}
+
+
+/**
+ * "New session" as a sidebar row.
+ *
+ * Deliberately not the shared NewSessionButton: this has to inherit SidebarMenuButton's
+ * collapsed-rail behaviour (icon-only, with a tooltip) which a plain Button does not do.
+ */
+function NewSessionItem() {
+  const [pending, setPending] = React.useState(false);
+
+  async function onClick() {
+    setPending(true);
+    const result = await startSession();
+    // Only reached if the action returned instead of redirecting — i.e. it failed.
+    if (result && !result.ok) setPending(false);
+  }
+
+  return (
+    <SidebarMenuButton
+      tooltip="New session"
+      onClick={onClick}
+      disabled={pending}
+      className="bg-brand/12 font-medium text-brand-strong hover:bg-brand/20 dark:text-brand"
+    >
+      {pending ? <Spinner className="size-4" /> : <PlusIcon />}
+      <span>{pending ? "Starting…" : "New session"}</span>
+    </SidebarMenuButton>
   );
 }
 
@@ -216,7 +233,7 @@ function SidebarUserMenu() {
         <span className="grid flex-1 leading-tight group-data-[collapsible=icon]:hidden">
           <span className="truncate text-[13px] font-medium">{name}</span>
           <span className="truncate text-[10.5px] text-muted-foreground">
-            {ROLE_LABELS[role] ?? role.toLowerCase()} · {CURRENT_TIER.code.toLowerCase()} build
+            {ROLE_LABELS[role] ?? role.toLowerCase()}
           </span>
         </span>
         <ChevronsUpDownIcon className="size-3.5 text-muted-foreground group-data-[collapsible=icon]:hidden" />
