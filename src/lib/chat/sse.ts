@@ -1,4 +1,4 @@
-import type { ChatSession, ChatStage } from "@/lib/chat/api";
+import type { BuildPlan, ChatSession } from "@/lib/chat/api";
 
 /**
  * Reading the reply stream.
@@ -13,7 +13,7 @@ export type ChatEvent =
   | { type: "user-message"; message: { id: string; content: string; createdAt: string } }
   | { type: "delta"; text: string }
   | { type: "message-complete"; id: string; content: string }
-  | { type: "stage"; stage: ChatStage; progress: number; brief: Record<string, unknown> | null }
+  | { type: "plan"; plan: BuildPlan }
   | { type: "session"; session: ChatSession }
   | { type: "error"; message: string };
 

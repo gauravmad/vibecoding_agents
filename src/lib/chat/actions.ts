@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
 import * as api from "@/lib/chat/api";
 import { ApiError } from "@/lib/auth/api";
@@ -16,41 +15,6 @@ export type ChatActionResult = { ok: true } | { ok: false; message: string };
 
 function messageFor(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
-}
-
-/**
- * Create a session and go straight to it.
- *
- * The redirect is thrown by Next, so it must sit OUTSIDE the try — catching it would swallow
- * the navigation and leave the founder on the dashboard staring at a button that did nothing.
- */
-export async function startSession(question?: string): Promise<{ ok: false; message: string } | never> {
-  let sessionId: string;
-  try {
-    /*
-     * Created EMPTY, even when the founder arrived by clicking a starter.
-     *
-     * The opening question is carried to the session as `?q=` and sent from there, rather than
-     * handed to the create call. Two reasons: the session's own send path is what persists the
-     * message, streams the reply and titles the session from it — passing the text to `create`
-     * would title the session without ever asking the question — and the founder lands on a
-     * conversation that is already answering, instead of on an empty transcript.
-     */
-    const session = await api.createSession();
-    sessionId = session.id;
-  } catch (error) {
-    return { ok: false, message: messageFor(error, "Could not start a session. Please try again.") };
-  }
-
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/chat");
-
-  const opening = question?.trim();
-  redirect(
-    opening
-      ? `/dashboard/chat/${sessionId}?q=${encodeURIComponent(opening)}`
-      : `/dashboard/chat/${sessionId}`,
-  );
 }
 
 export async function renameSessionAction(id: string, title: string): Promise<ChatActionResult> {
@@ -76,6 +40,26 @@ export async function archiveSessionAction(id: string): Promise<ChatActionResult
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/chat");
+  return { ok: true };
+}
+
+/**
+ * Delete a session permanently.
+ *
+ * A server action rather than a fetch to the route handler, unlike creation: deleting is rare,
+ * the founder is not waiting on it to start working, and the `revalidatePath` calls are exactly
+ * what makes the row disappear from the sidebar and the list without a manual refetch. The
+ * latency that mattered was on the create path, where it sat between a click and a conversation.
+ */
+export async function deleteSessionAction(id: string): Promise<ChatActionResult> {
+  try {
+    await api.deleteSession(id);
+  } catch (error) {
+    return { ok: false, message: messageFor(error, "Could not delete this session.") };
+  }
+
+  revalidatePath("/dashboard", "layout");
   revalidatePath("/dashboard/chat");
   return { ok: true };
 }

@@ -3,6 +3,7 @@ import { ArrowUpRightIcon, MessageCircleIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { ChatSession } from "@/lib/chat/api";
+import { SessionMenu } from "@/components/chat/session-menu";
 
 /**
  * The list of sessions — used on the dashboard and on the session index.
@@ -14,13 +15,6 @@ import type { ChatSession } from "@/lib/chat/api";
  * the layout. A founder scanning six sessions wants to know which one is furthest along, and a
  * lit edge answers that peripherally, without six progress bars competing for attention.
  */
-
-const STAGE_LABELS: Record<string, string> = {
-  BUSINESS: "Understanding the business",
-  PRODUCT: "Scoping the build",
-  TECH: "Choosing the stack",
-  COMPLETE: "Ready for a plan",
-};
 
 /** "3 hours ago" beats a timestamp for something the user did themselves. */
 function relativeTime(iso: string | null): string {
@@ -60,7 +54,7 @@ export function SessionList({ sessions }: { sessions: ChatSession[] }) {
   return (
     <ul className="flex flex-col gap-2.5">
       {sessions.map((session) => {
-        const ready = session.stage === "COMPLETE";
+        const ready = session.planReady;
         return (
           <li key={session.id}>
             <Link
@@ -83,12 +77,13 @@ export function SessionList({ sessions }: { sessions: ChatSession[] }) {
                     </span>
                   )}
                   <ArrowUpRightIcon className="size-3.5 text-muted-foreground/60 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
+                  <SessionMenu sessionId={session.id} title={session.title} />
                 </span>
               </div>
 
               <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px]">
                 <span className={cn(ready ? "text-primary" : "text-muted-foreground")}>
-                  {STAGE_LABELS[session.stage] ?? session.stage}
+                  {ready ? "Plan ready" : "In progress"}
                 </span>
                 <span className="text-border">·</span>
                 <span className="text-muted-foreground/70">
@@ -99,12 +94,10 @@ export function SessionList({ sessions }: { sessions: ChatSession[] }) {
                 </span>
               </div>
 
-              {/* Progress as a lit bottom edge — peripheral, and it costs no layout. */}
-              <span
-                aria-hidden
-                className="absolute inset-x-0 bottom-0 h-px bg-primary/60 transition-[width] duration-500"
-                style={{ width: `${session.progress}%` }}
-              />
+              {/* A lit bottom edge once the plan exists — peripheral, and it costs no layout. */}
+              {ready && (
+                <span aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-primary/60" />
+              )}
             </Link>
           </li>
         );

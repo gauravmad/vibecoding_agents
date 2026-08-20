@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { cn } from "@/lib/utils";
-import type { ChatMessage, ChatSessionDetail } from "@/lib/chat/api";
+import type { BuildPlan, ChatMessage, ChatSessionDetail } from "@/lib/chat/api";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -13,7 +13,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
-import { StageProgress } from "@/components/chat/stage-progress";
+import { PlanCard, PlanReadyBanner } from "@/components/chat/plan-card";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatEmptyState } from "@/components/chat/chat-empty-state";
 import { ChatMark } from "@/components/chat/chat-mark";
@@ -45,10 +45,9 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
       .filter((m): m is ChatMessage & { role: "USER" | "ASSISTANT" } => m.role !== "SYSTEM")
       .map((m) => ({ id: m.id, role: m.role, content: m.content })),
   );
-  const [stage, setStage] = React.useState(session.stage);
-  const [progress, setProgress] = React.useState(session.progress);
-  const [tier, setTier] = React.useState(session.tier);
-  const [stack, setStack] = React.useState(session.stack);
+  const [plan, setPlan] = React.useState<BuildPlan | null>(session.plan);
+  /** Set only when the plan arrives mid-conversation, so the banner marks the moment. */
+  const [planJustLanded, setPlanJustLanded] = React.useState(false);
   const [input, setInput] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -113,7 +112,6 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
   }, []);
 
   const busy = sending;
-  const isComplete = stage === "COMPLETE";
   const empty = turns.length === 0;
 
   async function send(content: string) {
@@ -214,16 +212,13 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
           );
           break;
 
-        case "stage":
-          setStage(event.stage);
-          setProgress(event.progress);
+        case "plan":
+          setPlan(event.plan);
+          setPlanJustLanded(true);
           break;
 
         case "session":
-          setStage(event.session.stage);
-          setProgress(event.session.progress);
-          setTier(event.session.tier);
-          setStack(event.session.stack);
+          if (event.session.plan) setPlan(event.session.plan);
           break;
 
         case "error":
@@ -247,8 +242,6 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col">
-      <StageProgress stage={stage} progress={progress} tier={tier} stack={stack} />
-
       {empty ? (
         <ChatEmptyState composer={composer} onPick={(prompt) => void send(prompt)} disabled={busy} />
       ) : (
@@ -261,6 +254,22 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
                     <TurnBubble turn={turn} />
                   </MessageScrollerItem>
                 ))}
+
+                {/*
+                  The plan, once it exists.
+
+                  Rendered at the end of the transcript rather than pinned above it: it is the
+                  outcome of the conversation, so it belongs where the conversation arrived, and
+                  a founder scrolling back through their answers should pass the plan last.
+                */}
+                {plan && (
+                  <MessageScrollerItem scrollAnchor={!busy}>
+                    <div className="flex flex-col gap-3 pt-2">
+                      {planJustLanded && <PlanReadyBanner />}
+                      <PlanCard plan={plan} sessionId={session.id} />
+                    </div>
+                  </MessageScrollerItem>
+                )}
 
                 {/* Shown only between sending and the first delta — once text is flowing, the
                     growing bubble is its own progress indicator. */}
@@ -293,15 +302,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
               </p>
             )}
 
-            {isComplete ? (
-              <div className="nexus-btn-glass rounded-xl border border-primary/30 bg-[color-mix(in_oklab,var(--nexus-accent)_10%,transparent)] px-4 py-3 text-center">
-                <p className="text-[13.5px] text-foreground/90">
-                  This session has everything it needs for a build plan.
-                </p>
-              </div>
-            ) : (
-              composer
-            )}
+            {composer}
           </div>
         </div>
       )}

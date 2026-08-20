@@ -16,7 +16,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/lib/auth/actions";
-import { startSession } from "@/lib/chat/actions";
+import { startSession, sessionHref } from "@/lib/chat/start-session";
 import { initialsOf } from "@/lib/initials";
 import type { ChatSession } from "@/lib/chat/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -155,13 +155,17 @@ export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
  * bevelled, coloured-spill surface that no cva variant here expresses.
  */
 function NewSessionButton() {
+  const router = useRouter();
   const [pending, setPending] = React.useState(false);
 
   async function onClick() {
     setPending(true);
     const result = await startSession();
-    // Only reached if the action returned instead of redirecting — i.e. it failed.
-    if (result && !result.ok) setPending(false);
+    if (!result.ok) {
+      setPending(false);
+      return;
+    }
+    router.push(sessionHref(result.id));
   }
 
   return (

@@ -12,22 +12,46 @@ import { ApiError } from "@/lib/auth/api";
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000/api/v1";
 
-export type ChatStage = "BUSINESS" | "PRODUCT" | "TECH" | "COMPLETE";
 export type ChatSessionStatus = "ACTIVE" | "PLANNED" | "ARCHIVED";
 export type ChatRole = "USER" | "ASSISTANT" | "SYSTEM";
+
+/**
+ * The plan, as the advisor extracted it.
+ *
+ * Loosely typed on purpose: the shape lives in the backend's extraction prompt, and pinning it
+ * here would make a prompt tweak a frontend change while discarding otherwise renderable plans
+ * on a mismatch. The card reads defensively and shows only what is present.
+ */
+export type BuildPlan = {
+  title?: string;
+  businessType?: string;
+  businessSummary?: string;
+  coreOutcome?: string;
+  currentStage?: string;
+  techNeededNow?: boolean;
+  techNeededNowReason?: string;
+  whatToSortFirst?: string[];
+  formFactor?: string;
+  p0?: { feature: string; why: string }[];
+  p1?: { feature: string; why: string }[];
+  p2?: { feature: string; why: string }[];
+  buildEstimateDays?: number;
+  tier?: number;
+  stack?: string;
+  stackReason?: string;
+  modules?: string[];
+  firstMilestone?: string;
+};
 
 export type ChatSession = {
   id: string;
   title: string;
   status: ChatSessionStatus;
-  stage: ChatStage;
-  stageQuestionCount: number;
-  /** 0–100, derived server-side from the stage and turn count. */
-  progress: number;
+  /** True once a plan has been extracted. What the UI keys the plan card on. */
+  planReady: boolean;
   tier: number | null;
   stack: string | null;
-  /** Accumulated structured output of every closed stage, keyed by stage name. */
-  brief: Record<string, unknown> | null;
+  plan: BuildPlan | null;
   messageCount: number;
   createdAt: string;
   lastMessageAt: string | null;
@@ -37,7 +61,6 @@ export type ChatMessage = {
   id: string;
   role: ChatRole;
   content: string;
-  stage: ChatStage;
   createdAt: string;
 };
 
@@ -123,7 +146,13 @@ export function renameSession(id: string, title: string): Promise<ChatSession> {
   });
 }
 
+/** Hides a session without destroying the plan behind it. */
 export function archiveSession(id: string): Promise<void> {
+  return call<void>(`/chat/sessions/${id}/archive`, { method: "POST" });
+}
+
+/** Removes the session, its transcript and its memory. Irreversible. */
+export function deleteSession(id: string): Promise<void> {
   return call<void>(`/chat/sessions/${id}`, { method: "DELETE" });
 }
 

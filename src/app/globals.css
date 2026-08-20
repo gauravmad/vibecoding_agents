@@ -1137,3 +1137,141 @@
     animation: none;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * WORKSPACE ATMOSPHERE
+ *
+ * A slow, drifting aurora behind the workspace home, layered over the DarkVeil
+ * shader field. The shader gives fine, high-frequency detail; these give the
+ * broad colour movement that reads as depth from across a room.
+ *
+ * Three blobs on different periods, so the composite never visibly loops — the
+ * shortest common multiple of 19s, 23s and 29s is over three hours. Equal
+ * periods produce a pulse the eye locks onto within a minute.
+ *
+ * Transform and opacity only: both run on the compositor, so this stays smooth
+ * next to a streaming transcript. Animating the gradient stops instead would
+ * repaint a full-screen element every frame.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes wk-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-14%, -8%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(10%, 12%, 0) scale(1.25);
+  }
+}
+@keyframes wk-drift-b {
+  0%,
+  100% {
+    transform: translate3d(16%, 10%, 0) scale(1.15);
+  }
+  50% {
+    transform: translate3d(-12%, -10%, 0) scale(0.9);
+  }
+}
+@keyframes wk-drift-c {
+  0%,
+  100% {
+    transform: translate3d(4%, 16%, 0) scale(0.95);
+  }
+  50% {
+    transform: translate3d(-8%, -14%, 0) scale(1.2);
+  }
+}
+
+.wk-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* One blur on the container rather than per-blob: three stacked filters is
+     three separate offscreen buffers, and on a large viewport that is the
+     difference between a smooth drift and a stuttering one. */
+  filter: blur(72px);
+  opacity: 0.55;
+}
+
+.wk-aurora span {
+  position: absolute;
+  display: block;
+  border-radius: 9999px;
+  will-change: transform;
+}
+
+.wk-aurora span:nth-child(1) {
+  top: -12%;
+  left: 4%;
+  width: 46vw;
+  height: 46vw;
+  background: radial-gradient(circle, var(--nexus-grad-from), transparent 68%);
+  animation: wk-drift-a 19s ease-in-out infinite;
+}
+.wk-aurora span:nth-child(2) {
+  top: 8%;
+  right: -6%;
+  width: 40vw;
+  height: 40vw;
+  background: radial-gradient(circle, var(--nexus-grad-via), transparent 68%);
+  animation: wk-drift-b 23s ease-in-out infinite;
+}
+.wk-aurora span:nth-child(3) {
+  bottom: -16%;
+  left: 26%;
+  width: 52vw;
+  height: 52vw;
+  background: radial-gradient(circle, var(--nexus-grad-to), transparent 70%);
+  animation: wk-drift-c 29s ease-in-out infinite;
+}
+
+/* The mark's own halo, breathing on its own period so it never syncs with the
+   sparkle's pulse — two effects rising together read as one stutter. */
+@keyframes wk-halo {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.18);
+  }
+}
+
+.wk-halo {
+  animation: wk-halo 4.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* A conic sweep for the mark's orbit ring: one rotation, masked to a hairline,
+   so it reads as something scanning rather than something loading. */
+@keyframes wk-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.wk-orbit {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in oklab, var(--nexus-accent-bright) 90%, transparent) 40deg,
+    transparent 120deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.5px));
+  animation: wk-orbit 7s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-aurora span,
+  .wk-halo,
+  .wk-orbit {
+    animation: none;
+  }
+}

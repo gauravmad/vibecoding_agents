@@ -6,6 +6,7 @@ import { ArrowLeftIcon } from "lucide-react";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
+import { SessionMenu } from "@/components/chat/session-menu";
 
 /**
  * The workspace topbar, ported from Mesa-LMS's Nexus AI.
@@ -29,15 +30,28 @@ function sectionLabel(pathname: string): string {
   return match ? match[1] : "AI CTO";
 }
 
-export function Topbar() {
+export function Topbar({ sessionTitle }: { sessionTitle?: string } = {}) {
   const pathname = usePathname();
+
+  // `/dashboard/chat/<uuid>` — the only route with a session to act on.
+  const match = /^\/dashboard\/chat\/([0-9a-f-]{36})$/.exec(pathname);
+  const sessionId = match?.[1];
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur">
       <SidebarTrigger />
       <h1 className="min-w-0 flex-1 truncate font-heading text-sm font-semibold tracking-tight">
-        {sectionLabel(pathname)}
+        {sessionTitle ?? sectionLabel(pathname)}
       </h1>
+
+      {sessionId && (
+        <SessionMenu
+          sessionId={sessionId}
+          title={sessionTitle ?? "this session"}
+          // Nothing to render once it is gone, so leave for the workspace home.
+          redirectTo="/dashboard"
+        />
+      )}
 
       <ThemeSwitch />
 

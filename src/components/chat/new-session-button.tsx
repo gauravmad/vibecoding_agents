@@ -3,7 +3,9 @@
 import * as React from "react";
 import { PlusIcon } from "lucide-react";
 
-import { startSession } from "@/lib/chat/actions";
+import { useRouter } from "next/navigation";
+
+import { startSession, sessionHref } from "@/lib/chat/start-session";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -21,6 +23,7 @@ export function NewSessionButton({
   size?: "default" | "sm" | "lg";
   className?: string;
 }) {
+  const router = useRouter();
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -28,11 +31,12 @@ export function NewSessionButton({
     setError(null);
     setPending(true);
     const result = await startSession();
-    // Only reached when the action returned instead of redirecting — i.e. it failed.
-    if (result && !result.ok) {
+    if (!result.ok) {
       setError(result.message);
       setPending(false);
+      return;
     }
+    router.push(sessionHref(result.id));
   }
 
   return (

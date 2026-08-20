@@ -12,7 +12,9 @@ import {
 
 import { cn } from "@/lib/utils";
 import DarkVeil from "@/components/animated/dark-veil";
-import { startSession } from "@/lib/chat/actions";
+import { useRouter } from "next/navigation";
+
+import { startSession, sessionHref } from "@/lib/chat/start-session";
 import type { ChatStats } from "@/lib/chat/api";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { Sparkle } from "@/components/chat/workspace-brand";
@@ -72,6 +74,7 @@ export function WorkspaceHome({
   firstName: string | null;
   stats: ChatStats | null;
 }) {
+  const router = useRouter();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [input, setInput] = useState("");
@@ -187,22 +190,22 @@ export function WorkspaceHome({
 
     /*
      * Both, not either: awaiting the request alone cuts the transition off mid-flight when the
-     * API answers in 80ms, and awaiting the animation alone would navigate before there is a
+     * API answers in 40ms, and awaiting the animation alone would navigate before there is a
      * session to navigate to.
-     *
-     * `startSession` redirects on success, so the successful path never returns here — the
-     * component unmounts mid-navigation.
      */
-    const [result] = await Promise.all([startSession(text), playLaunch()]);
+    const [result] = await Promise.all([startSession(), playLaunch()]);
 
-    // Only reached when the action returned instead of redirecting, i.e. it failed. Wind the
-    // transition back rather than stranding the founder on a loading state that never resolves.
-    if (result && !result.ok) {
+    if (!result.ok) {
+      // Wind the transition back rather than stranding the founder on a loading state that
+      // will never resolve.
       loopRef.current?.pause(0);
       launchRef.current?.reverse();
       setStarting(false);
       setError(result.message);
+      return;
     }
+
+    router.push(sessionHref(result.id, text));
   }
 
   return (
@@ -219,7 +222,15 @@ export function WorkspaceHome({
       >
         <DarkVeil hueShift={262} speed={0.35} warpAmount={0.7} resolutionScale={1} />
       </div>
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-background/60" />
+      {/* Broad colour movement over the shader's fine detail. Three blobs on coprime periods,
+          so the composite does not visibly loop. */}
+      <div aria-hidden data-anim="veil" className="wk-aurora">
+        <span />
+        <span />
+        <span />
+      </div>
+
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-background/55" />
 
       {/* Circular gradient rising from the bottom edge, breathing slowly. */}
       <div
@@ -243,6 +254,26 @@ export function WorkspaceHome({
             starting && "pointer-events-none",
           )}
         >
+          {/*
+            The mark, alive. An orbit hairline sweeping on one period and a halo breathing on
+            another, so the two never rise together — synchronised effects read as a single
+            stutter rather than as two things happening.
+          */}
+          <div data-anim="wordmark" className="relative mb-1 grid size-20 place-items-center">
+            <span aria-hidden className="wk-orbit absolute size-20 rounded-full" />
+            <span
+              aria-hidden
+              className="wk-halo absolute size-12 rounded-full"
+              style={{
+                background:
+                  "radial-gradient(circle, color-mix(in oklab, var(--nexus-accent-bright) 55%, transparent), transparent 70%)",
+              }}
+            />
+            <span className="relative block size-9">
+              <Sparkle className="size-full" />
+            </span>
+          </div>
+
           <h1
             data-anim="wordmark"
             className="-mb-2 bg-linear-to-b from-foreground to-foreground/55 bg-clip-text text-center font-heading text-[3.25rem] leading-none font-semibold tracking-tighter text-transparent select-none sm:text-[6rem]"
