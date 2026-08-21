@@ -5,6 +5,7 @@ import { CheckIcon, ChevronRightIcon, ClockIcon, LayersIcon, TerminalIcon } from
 
 import { cn } from "@/lib/utils";
 import type { BuildPlan } from "@/lib/chat/api";
+import { installCommand } from "@/lib/chat/install-command";
 
 /**
  * The build plan.
@@ -47,7 +48,9 @@ const PRIORITY = [
 ];
 
 export function PlanCard({ plan, sessionId }: { plan: BuildPlan; sessionId: string }) {
-  const command = `npx mesa-ai-cto --tier${plan.tier ?? 1} --session=${sessionId}`;
+  // Built centrally so this and the floating button cannot drift — two copies of a
+  // command that must be typed exactly is a support ticket waiting to happen.
+  const command = installCommand(plan, sessionId);
 
   return (
     <div className="nexus-animated-border overflow-hidden rounded-2xl border border-border/70 bg-card/70 backdrop-blur">

@@ -14,6 +14,7 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
 import { PlanCard, PlanReadyBanner } from "@/components/chat/plan-card";
+import { InstallFab } from "@/components/chat/install-fab";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatEmptyState } from "@/components/chat/chat-empty-state";
 import { ChatMark } from "@/components/chat/chat-mark";
@@ -248,7 +249,21 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
         <MessageScrollerProvider>
           <MessageScroller className="min-h-0 flex-1">
             <MessageScrollerViewport>
-              <MessageScrollerContent className="mx-auto w-full max-w-3xl px-4 py-8 md:px-6">
+              <MessageScrollerContent
+                /*
+                 * `justify-end` matters only while the conversation is short.
+                 *
+                 * The content column carries `min-h-full`, so with few messages it is taller
+                 * than its content and the turns sat pinned to the TOP — leaving several
+                 * hundred pixels of dead space between the last reply and the composer, which
+                 * read as the page having failed to load the rest.
+                 *
+                 * Anchoring to the bottom puts a short exchange just above the input, where the
+                 * eye already is. Once the transcript outgrows the viewport the rule stops
+                 * applying on its own, because the content is no longer shorter than the box.
+                 */
+                className="mx-auto w-full max-w-3xl justify-end px-4 py-8 md:px-6"
+              >
                 {turns.map((turn, i) => (
                   <MessageScrollerItem key={turn.id} scrollAnchor={i === turns.length - 1}>
                     <TurnBubble turn={turn} />
@@ -289,6 +304,13 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
           </MessageScroller>
         </MessageScrollerProvider>
       )}
+
+      {/*
+        Floats above the transcript once a plan exists, so the command stays reachable however
+        far back the founder has scrolled. Positioned against this column rather than the
+        viewport, so it never overlaps the sidebar.
+      */}
+      {plan && <InstallFab plan={plan} sessionId={session.id} className="bottom-24 md:bottom-28" />}
 
       {!empty && (
         <div className="shrink-0 border-t border-border/70 bg-background/70 px-4 py-3 backdrop-blur md:px-6">

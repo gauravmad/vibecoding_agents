@@ -12,9 +12,8 @@ import { Spinner } from "@/components/ui/spinner";
 /**
  * Start a session and go to it.
  *
- * `startSession` redirects on success, so the pending state is only ever cleared on failure —
- * on success this component unmounts mid-navigation and clearing it would be a state update on
- * an unmounted tree.
+ * Creates the session with a direct POST and navigates — no server action, no revalidation,
+ * so the wait is the ~40ms the backend actually needs rather than the ~2s the action path cost.
  */
 export function NewSessionButton({
   size = "default",
@@ -37,6 +36,9 @@ export function NewSessionButton({
       return;
     }
     router.push(sessionHref(result.id));
+    // Same reason as the sidebar's copy: on the session index this button is re-rendered rather
+    // than unmounted, so the pending state has to be cleared explicitly.
+    setPending(false);
   }
 
   return (

@@ -166,6 +166,10 @@ function NewSessionButton() {
       return;
     }
     router.push(sessionHref(result.id));
+      // Reset AFTER navigating, not on unmount. This button lives in the sidebar, which is part
+      // of the layout and therefore survives the route change — so nothing ever unmounts it and
+      // a pending flag left set stays set, leaving "Starting…" on screen forever.
+    setPending(false);
   }
 
   return (
