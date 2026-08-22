@@ -305,11 +305,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     // sinking behind the shell and disappearing under the sidebar's own background.
     <div className="relative isolate flex h-full min-h-0 flex-col">
       {/* Decorative only — the conversation reads identically without it. */}
-      <div aria-hidden className="chat-atmos -z-10">
-        <span />
-        <span />
-      </div>
-      <div aria-hidden className="chat-grid -z-10" />
+      <div aria-hidden className="chat-glow -z-10" />
 
       {empty ? (
         <ChatEmptyState composer={composer} onPick={(prompt) => void send(prompt)} disabled={busy} />
