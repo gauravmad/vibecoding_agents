@@ -1,0 +1,73 @@
+/**
+ * Time, always in IST.
+ *
+ * Pinned to Asia/Kolkata rather than the viewer's zone, and pinned deliberately. The founder,
+ * the team and the backend all sit in one country, so a timestamp is only useful if everyone
+ * reading it means the same clock — a reply "sent at 4:31" has to mean the same 4:31 in a
+ * screenshot pasted into Slack as it did on screen.
+ *
+ * Pinning is also what makes these safe to render on the server. Next renders the transcript
+ * during SSR and again on hydration; a formatter that falls back to the runtime's own zone
+ * produces one string in the container (UTC) and another in the browser (IST), and React tears
+ * the tree down over the mismatch. Locale is pinned for the same reason.
+ *
+ * IST has never observed daylight saving, so the offset is a flat UTC+05:30 and the named zone
+ * and the fixed offset agree year-round. The named zone is still the right thing to pass: it
+ * documents the intent, and it does not silently become wrong if that ever changes.
+ */
+
+const IST = "Asia/Kolkata";
+const LOCALE = "en-IN";
+
+/**
+ * Formatters are constructed once. `Intl.DateTimeFormat` is expensive enough that building one
+ * per message shows up in a long transcript, and these have no per-call configuration.
+ */
+const clock = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: IST,
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+const full = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: IST,
+  dateStyle: "medium",
+  timeStyle: "short",
+  hour12: true,
+});
+
+const day = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: IST,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** `4:31 pm` — the label that sits under a message. */
+export function istTime(iso: string): string {
+  // en-IN renders the day period as "pm"; lowercase is what the rest of the transcript's
+  // small type uses, and `toLocaleString` gives no way to ask for it directly.
+  return clock.format(new Date(iso)).replace(/\s*([ap])\.?m\.?$/i, (_, p: string) => ` ${p}m`);
+}
+
+/** `21 Aug 2026, 4:31 pm IST` — the tooltip behind the short label. */
+export function istFull(iso: string): string {
+  return `${full.format(new Date(iso)).replace(/\s*([ap])\.?m\.?/i, (_, p: string) => ` ${p}m`)} IST`;
+}
+
+/** `21 Aug 2026` — for the divider between one day's messages and the next. */
+export function istDay(iso: string): string {
+  return day.format(new Date(iso));
+}
+
+/**
+ * Whether two instants land on different IST calendar days.
+ *
+ * Compared as formatted IST day strings rather than by subtracting timestamps: two messages
+ * ninety minutes apart can straddle IST midnight, and any arithmetic on UTC milliseconds gets
+ * that wrong by five and a half hours.
+ */
+export function crossesIstDay(previousIso: string, iso: string): boolean {
+  return istDay(previousIso) !== istDay(iso);
+}

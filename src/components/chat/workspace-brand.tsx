@@ -54,21 +54,36 @@ export function Sparkle({
  * The sparkle carries a `--background` halo drawn via `paint-order: stroke`, so it stays
  * legible on the sidebar wash, on a dark canvas, or clipped inside an avatar — no per-surface
  * variant needed.
+ *
+ * Animation is on by default because this mark only ever appears in the workspace chrome, where
+ * a quietly-moving needle is the point. `.lg-mark` is what the hover seek hangs off — it has to
+ * sit on the element the pointer actually enters, which is this wrapper and not the SVG.
  */
-export function WorkspaceMark({ className }: { className?: string }) {
+export function WorkspaceMark({
+  className,
+  animated = true,
+}: {
+  className?: string;
+  animated?: boolean;
+}) {
   return (
     <span
       role="img"
       aria-label="AI CTO"
-      className={cn("relative inline-block shrink-0", className ?? "size-9")}
+      className={cn(
+        "relative inline-block shrink-0",
+        animated && "lg-mark",
+        className ?? "size-9",
+      )}
     >
-      <LogoGlyph className="size-full" />
+      <LogoGlyph className="size-full" animated={animated} />
       <svg
         aria-hidden
         viewBox="0 0 24 24"
         className="absolute top-[-12%] right-[-10%] size-[42%] text-primary"
       >
         <path
+          className={animated ? "lg-sparkle" : undefined}
           d={SPARKLE}
           fill="currentColor"
           stroke="var(--background)"
@@ -87,10 +102,19 @@ export function WorkspaceMark({ className }: { className?: string }) {
  * Mirrors the landing page's own typography (the same 0.18em tracked subheading) so the
  * marketing site and the workspace feel like one product with two doors.
  */
-export function WorkspaceBrand({ className }: { className?: string }) {
+export function WorkspaceBrand({
+  className,
+  animated = true,
+}: {
+  className?: string;
+  animated?: boolean;
+}) {
+  // .lg-mark here as well as on the mark itself, so the seek fires from anywhere in the
+  // lockup — the wordmark is the bigger pointer target of the two. Nesting the class is
+  // harmless: the selector is a descendant match, so the inner one just matches twice.
   return (
-    <span className={cn("flex items-center gap-3", className)}>
-      <WorkspaceMark className="size-10" />
+    <span className={cn("flex items-center gap-3", animated && "lg-mark", className)}>
+      <WorkspaceMark className="size-10" animated={animated} />
       <span className="flex flex-col leading-none">
         <span className="text-[0.625rem] font-medium tracking-[0.18em] text-muted-foreground uppercase">
           your

@@ -918,6 +918,16 @@
   --nexus-accent-bright: oklch(0.76 0.16 238);
   --nexus-accent-deep: oklch(0.48 0.17 262);
 
+  /* The founder's own bubble — a third tone, deeper again than --accent.
+   *
+   * It exists because --accent is only just readable under white: at L 0.6 the
+   * contrast lands near 3.2:1, which is fine for a button label and not fine
+   * for a paragraph someone re-reads. These two sit at L 0.52 and L 0.43, so
+   * the LIGHTEST point of the gradient still clears 4.5:1 — the check has to be
+   * made against the top of the gradient, not its average. */
+  --nexus-bubble-from: oklch(0.52 0.18 258);
+  --nexus-bubble-to: oklch(0.43 0.17 268);
+
   --primary: var(--nexus-accent);
   --primary-foreground: oklch(0.99 0.01 250);
   --ring: var(--nexus-accent-bright);
@@ -1272,6 +1282,366 @@
   .wk-aurora span,
   .wk-halo,
   .wk-orbit {
+    animation: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LOGO MOTION
+ *
+ * The compass mark, quietly alive. A compass is never perfectly still — it
+ * hunts a little around north — so the needle drifts a few degrees rather than
+ * spinning. A spin would read as a loading state, which is the one thing the
+ * brand mark must never be mistaken for.
+ *
+ * The needle's period (11s) and the sparkle's (4.3s) are deliberately close to
+ * coprime: equal or harmonic periods produce a beat the eye locks onto within
+ * a minute, and two effects rising together read as one stutter rather than
+ * two independent details.
+ *
+ * Transform and opacity only — both run on the compositor, so this costs
+ * nothing next to a streaming transcript in the same viewport.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes lg-drift {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+/* One turn, then a hard settle onto north. The overshoot bezier is what makes
+   it read as a needle finding a bearing instead of a wheel being spun. */
+@keyframes lg-seek {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes lg-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+/* transform-box: view-box pins the origin to the SVG viewport (0 0 32 32), so
+   `16px 16px` is the compass hub no matter what the needle's own bounding box
+   happens to be. Without it the needle orbits the top-left of the canvas. */
+.lg-needle {
+  transform-box: view-box;
+  transform-origin: 16px 16px;
+  animation: lg-drift 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* The seek overrides the drift on hover — a later declaration of equal-or-
+   higher specificity wins — and the drift resumes from north once it ends.
+   Scoped to .lg-mark rather than Tailwind's `group` so an unrelated group
+   ancestor elsewhere in the tree cannot set the needle off. */
+.lg-mark:hover .lg-needle {
+  animation: lg-seek 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lg-sparkle {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  animation: lg-twinkle 4.3s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-needle,
+  .lg-sparkle,
+  .lg-mark:hover .lg-needle {
+    animation: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * CHAT TRANSCRIPT
+ *
+ * Two surfaces with opposite jobs.
+ *
+ * The founder's bubble is SOLID — their words are a finished object, handed
+ * over. It borrows the three-layer bevel logic from .nexus-btn-3d (lit top
+ * edge, shadowed underside, coloured spill beneath) so the workspace reads as
+ * one material, but calmer: no hover, no press, a softer spill. A bubble is
+ * not a button and should not invite a click.
+ *
+ * The waiting state is the opposite — nothing is finished, so everything
+ * moves. Three motions, each doing a different job: the needle HUNTS (work
+ * happening), the label SHIMMERS (the system is alive, not hung), the rail
+ * SCANS (time is passing). Any one of them alone reads as a spinner.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+.nexus-bubble-user {
+  background-image: linear-gradient(
+    165deg,
+    var(--nexus-bubble-from) 0%,
+    var(--nexus-bubble-to) 100%
+  );
+  color: oklch(0.99 0.01 250);
+  border: 1px solid color-mix(in oklab, var(--nexus-accent-bright) 32%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -1px 0 rgb(0 0 0 / 0.18),
+    0 6px 18px -10px color-mix(in oklab, var(--nexus-accent-bright) 65%, transparent);
+}
+
+/* Text on a saturated fill needs its own selection colour: the default is a
+   translucent accent-on-accent wash that makes the selection invisible. */
+.nexus-bubble-user ::selection,
+.nexus-bubble-user::selection {
+  background: rgb(255 255 255 / 0.28);
+}
+
+/* ---- Waiting: the needle hunts --------------------------------------------
+ * Not a spin. A spin is a spinner, and the whole point of using the product's
+ * own mark here is that the wait should still be the product. This overshoots
+ * past a bearing, backs off, swings again and settles — the motion a real
+ * compass makes when it is looking for north rather than holding it. */
+@keyframes lg-hunt {
+  0% {
+    transform: rotate(0deg);
+  }
+  32% {
+    transform: rotate(232deg);
+  }
+  46% {
+    transform: rotate(196deg);
+  }
+  82% {
+    transform: rotate(408deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Wins over .lg-needle's idle drift on specificity, so the same glyph can be
+   idle in the sidebar and hunting here without a second set of markup. */
+.lg-hunting .lg-needle {
+  animation: lg-hunt 2.6s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+/* ---- Waiting: the mark broadcasts -----------------------------------------
+ * What Tailwind's `animate-ping` does, owned here instead. Two reasons: the
+ * utility carries no reduced-motion guard, so the rings kept pulsing for
+ * exactly the readers who asked them not to; and the duration override had to
+ * be an arbitrary-value class, which is a lot of syntax for one number. */
+@keyframes tk-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  80%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.tk-ring {
+  animation: tk-ring 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* ---- Waiting: the label shimmers ------------------------------------------
+ * A highlight travelling through the letterforms themselves via
+ * background-clip: text — not a box sliding behind them. Only
+ * background-position animates, so the glyphs are never re-rasterised. */
+@keyframes tk-shimmer {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+
+.tk-label {
+  background-image: linear-gradient(
+    100deg,
+    var(--muted-foreground) 0%,
+    var(--muted-foreground) 38%,
+    color-mix(in oklab, var(--nexus-accent-bright) 92%, white) 50%,
+    var(--muted-foreground) 62%,
+    var(--muted-foreground) 100%
+  );
+  background-size: 260% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: tk-shimmer 2.8s linear infinite;
+}
+
+/* ---- Waiting: the rail scans ----------------------------------------------
+ * Indeterminate on purpose. There is no honest percentage to report — the
+ * model streams when it streams — and a bar that fills to 90% and stops is a
+ * lie the founder learns to distrust. A bead that crosses and returns claims
+ * only that something is still running. */
+@keyframes tk-scan {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+.tk-rail {
+  position: relative;
+  overflow: hidden;
+  height: 2px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--nexus-accent) 16%, transparent);
+}
+
+.tk-rail::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 30%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--nexus-accent-bright) 85%, transparent) 45%,
+    color-mix(in oklab, white 70%, var(--nexus-accent-bright)) 55%,
+    transparent 100%
+  );
+  animation: tk-scan 1.75s cubic-bezier(0.5, 0.05, 0.4, 0.95) infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-hunting .lg-needle,
+  .tk-ring,
+  .tk-label,
+  .tk-rail::after {
+    animation: none;
+  }
+  /* A ring frozen mid-expansion is a stray circle floating off the mark. */
+  .tk-ring {
+    display: none;
+  }
+  /* Without the sweep the clipped text would be a static gradient, and at the
+     rest position most of the word falls in the transparent stretch. */
+  .tk-label {
+    background-image: none;
+    color: var(--muted-foreground);
+  }
+  /* A still bead at the far left reads as a stalled bar; a filled dim rail
+     reads as "running, no estimate", which is the truth. */
+  .tk-rail::after {
+    width: 100%;
+    background: color-mix(in oklab, var(--nexus-accent) 45%, transparent);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * CHAT ATMOSPHERE
+ *
+ * The transcript sits on a flat black panel, which reads as a terminal rather
+ * than as a place a conversation is happening. This puts slow colour movement
+ * behind it — the same aurora idea as the workspace home, dialled well down,
+ * because here it lives underneath body text that has to stay readable.
+ *
+ * Two blobs, not the home page's three, on 26s and 34s. Different periods so
+ * the pair never visibly loops; two rather than three because at this opacity
+ * a third adds cost and no perceptible depth.
+ *
+ * One blur on the container, not per-blob: stacked filters each allocate their
+ * own offscreen buffer, and across a full-width stage that is the difference
+ * between a drift and a stutter. Transform-only animation, so none of it
+ * repaints while a reply is streaming into the same box.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes ca-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-8%, -6%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(12%, 10%, 0) scale(1.22);
+  }
+}
+
+@keyframes ca-drift-b {
+  0%,
+  100% {
+    transform: translate3d(10%, 8%, 0) scale(1.14);
+  }
+  50% {
+    transform: translate3d(-10%, -8%, 0) scale(0.92);
+  }
+}
+
+.chat-atmos {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  filter: blur(92px);
+  opacity: 0.34;
+}
+
+.chat-atmos span {
+  position: absolute;
+  display: block;
+  border-radius: 9999px;
+  will-change: transform;
+}
+
+.chat-atmos span:nth-child(1) {
+  top: -20%;
+  left: -10%;
+  width: 46vw;
+  height: 46vw;
+  background: radial-gradient(circle, var(--nexus-grad-from), transparent 66%);
+  animation: ca-drift-a 26s ease-in-out infinite;
+}
+
+.chat-atmos span:nth-child(2) {
+  right: -12%;
+  bottom: -26%;
+  width: 54vw;
+  height: 54vw;
+  background: radial-gradient(circle, var(--nexus-grad-to), transparent 68%);
+  animation: ca-drift-b 34s ease-in-out infinite;
+}
+
+/* The same hairline grid the landing page uses, so the marketing site and the
+   workspace read as one product. Static — a moving grid over moving colour is
+   two ideas competing, and the grid's job is to give the drift something to
+   move against. */
+.chat-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, oklch(0.97 0.01 260 / 3%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.97 0.01 260 / 3%) 1px, transparent 1px);
+  background-size: 52px 52px;
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 30%, transparent 85%);
+  mask-image: radial-gradient(120% 90% at 50% 0%, #000 30%, transparent 85%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The colour stays — it is atmosphere, not signal. Only the drift stops. */
+  .chat-atmos span {
     animation: none;
   }
 }

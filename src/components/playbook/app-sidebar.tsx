@@ -42,6 +42,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SessionMenu } from "@/components/chat/session-menu";
 import { WorkspaceBrand, WorkspaceMark } from "@/components/chat/workspace-brand";
 
 /**
@@ -105,7 +106,9 @@ export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
                         tooltip={session.title}
                         isActive={active}
                         className={cn(
-                          "relative h-auto min-w-0 py-2",
+                          // pr-8 reserves the action's column: without it a long title truncates
+                          // underneath the trigger instead of before it.
+                          "relative h-auto min-w-0 py-2 pr-8 group-data-[collapsible=icon]:pr-2",
                           active &&
                             "bg-sidebar-primary/10 text-sidebar-primary before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary",
                         )}
@@ -127,6 +130,34 @@ export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
                           </span>
                         </span>
                       </SidebarMenuButton>
+
+                      {/*
+                        A sibling of the row rather than a child of it: the row IS the
+                        <Link>, and a button nested inside an anchor is invalid HTML that
+                        navigates on click no matter how many events you swallow.
+
+                        Hidden until the row is hovered or something inside it takes focus, so
+                        thirty sessions do not read as thirty dot-menus — but forced visible
+                        while its own menu is open, or it would vanish the moment the pointer
+                        left the row for the popup.
+                      */}
+                      <SessionMenu
+                        sessionId={session.id}
+                        title={session.title}
+                        // Deleting or archiving the session you are looking at leaves the route
+                        // pointing at nothing; the others just re-render the list in place.
+                        redirectTo={active ? "/dashboard/chat" : undefined}
+                        className={cn(
+                          "absolute top-1/2 right-1 -translate-y-1/2",
+                          // `transition` rather than `transition-opacity`: the trigger's own
+                          // base class is transition-colors, and tailwind-merge keeps only the
+                          // last transition-* — the plain one covers both.
+                          "opacity-0 transition group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 aria-expanded:opacity-100 data-popup-open:opacity-100",
+                          // Coarse pointers never hover, so on touch the action is always there.
+                          "max-md:opacity-100",
+                          "group-data-[collapsible=icon]:hidden",
+                        )}
+                      />
                     </SidebarMenuItem>
                   );
                 })}
@@ -288,5 +319,12 @@ function relativeDay(iso: string): string {
   if (days <= 0) return "Today";
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days} days ago`;
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  // Same IST pin as the transcript's stamps. Unpinned, this formatted in whatever zone the
+  // process happened to run in — so a session started at 2am IST rendered as the previous day
+  // on a UTC server, and the sidebar disagreed with the timestamps inside the session.
+  return new Date(iso).toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+  });
 }

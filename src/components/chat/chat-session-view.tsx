@@ -12,12 +12,16 @@ import {
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
+  useMessageScroller,
+  useMessageScrollerScrollable,
 } from "@/components/ui/message-scroller";
 import { PlanCard, PlanReadyBanner } from "@/components/chat/plan-card";
 import { InstallFab } from "@/components/chat/install-fab";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatEmptyState } from "@/components/chat/chat-empty-state";
 import { ChatMark } from "@/components/chat/chat-mark";
+import { ThinkingIndicator } from "@/components/chat/thinking-indicator";
+import { crossesIstDay, istDay, istFull, istTime } from "@/lib/time";
 import { readSseStream, type ChatEvent } from "@/lib/chat/sse";
 import { createSmoothStream, type SmoothStream } from "@/lib/chat/smooth";
 
@@ -33,6 +37,8 @@ type Turn = {
   id: string;
   role: "USER" | "ASSISTANT";
   content: string;
+  /** ISO instant, rendered as IST. Optimistic turns stamp themselves and keep that stamp. */
+  createdAt: string;
   /** True while deltas are still arriving, so the caret renders on this bubble only. */
   streaming?: boolean;
 };
@@ -44,13 +50,23 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
   const [turns, setTurns] = React.useState<Turn[]>(() =>
     session.messages
       .filter((m): m is ChatMessage & { role: "USER" | "ASSISTANT" } => m.role !== "SYSTEM")
-      .map((m) => ({ id: m.id, role: m.role, content: m.content })),
+      .map((m) => ({ id: m.id, role: m.role, content: m.content, createdAt: m.createdAt })),
   );
   const [plan, setPlan] = React.useState<BuildPlan | null>(session.plan);
   /** Set only when the plan arrives mid-conversation, so the banner marks the moment. */
   const [planJustLanded, setPlanJustLanded] = React.useState(false);
   const [input, setInput] = React.useState("");
   const [sending, setSending] = React.useState(false);
+  /**
+   * True only for the gap between the send and the first sign of a reply.
+   *
+   * Deliberately its own flag rather than a condition derived from `sending` and the turns.
+   * The derived version — "sending, and nothing is streaming" — went true a SECOND time the
+   * moment `message-complete` cleared the streaming flag, because the request stays open after
+   * that for the trailing `plan` and `session` events. The founder watched the finished reply
+   * appear, then watched THINKING… come back underneath it for a few seconds and vanish again.
+   */
+  const [awaitingReply, setAwaitingReply] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   const abortRef = React.useRef<AbortController | null>(null);
@@ -122,11 +138,20 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     setError(null);
     setInput("");
     setSending(true);
+    setAwaitingReply(true);
 
     // Optimistic: the founder's own words appear immediately. The id is replaced by the real
     // one when the server echoes it back, so a later re-render cannot duplicate the bubble.
     const optimisticId = `pending-${Date.now()}`;
-    setTurns((prev) => [...prev, { id: optimisticId, role: "USER", content: text }]);
+    // Stamped here rather than left blank and filled in from the server echo: the bubble is on
+    // screen for the whole round trip, and a timestamp that appears a second late draws the eye
+    // to itself. Client and server clocks are close enough that nobody can tell the difference
+    // at minute resolution, which is all this renders.
+    const sentAt = new Date().toISOString();
+    setTurns((prev) => [
+      ...prev,
+      { id: optimisticId, role: "USER", content: text, createdAt: sentAt },
+    ]);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -142,10 +167,27 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
      * updater pure.
      */
     const smooth = createSmoothStream((visible) => {
+      // The first painted character is the end of the wait, whatever else the stream is still
+      // carrying. Clearing it here rather than on the raw `delta` event means the indicator
+      // hands over to actual text rather than to an empty bubble the smoother has not filled.
+      setAwaitingReply(false);
       setTurns((prev) =>
         prev.some((t) => t.id === assistantId)
           ? prev.map((t) => (t.id === assistantId ? { ...t, content: visible } : t))
-          : [...prev, { id: assistantId, role: "ASSISTANT", content: visible, streaming: true }],
+          : [
+              ...prev,
+              {
+                id: assistantId,
+                role: "ASSISTANT",
+                content: visible,
+                // Stamped when the reply STARTS arriving, not when it finishes: a long stream
+                // would otherwise land a timestamp minutes after the founder watched it begin.
+                // `message-complete` carries no createdAt of its own, so this is the value that
+                // survives — which is the one worth keeping anyway.
+                createdAt: new Date().toISOString(),
+                streaming: true,
+              },
+            ],
       );
     });
     smoothRef.current = smooth;
@@ -178,6 +220,9 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
       }
     } finally {
       setSending(false);
+      // Belt and braces for the paths the smoother never reached: a non-OK response, a dropped
+      // connection, an abort. Leaving this set would strand THINKING… on screen forever.
+      setAwaitingReply(false);
       abortRef.current = null;
       smoothRef.current = null;
       // The sidebar shows titles and progress; both may have changed during this turn.
@@ -187,9 +232,15 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     function applyEvent(event: ChatEvent) {
       switch (event.type) {
         case "user-message":
-          // Swap the optimistic id for the persisted one.
+          // Swap the optimistic id and stamp for the persisted ones. The server's clock is the
+          // one the transcript will show on every future reload, so adopting it now means the
+          // bubble does not quietly shift by a minute the next time the page is opened.
           setTurns((prev) =>
-            prev.map((t) => (t.id === optimisticId ? { ...t, id: event.message.id } : t)),
+            prev.map((t) =>
+              t.id === optimisticId
+                ? { ...t, id: event.message.id, createdAt: event.message.createdAt }
+                : t,
+            ),
           );
           break;
 
@@ -209,7 +260,15 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
                     ? { ...t, id: event.id, content: event.content, streaming: false }
                     : t,
                 )
-              : [...prev, { id: event.id, role: "ASSISTANT", content: event.content }],
+              : [
+                  ...prev,
+                  {
+                    id: event.id,
+                    role: "ASSISTANT",
+                    content: event.content,
+                    createdAt: new Date().toISOString(),
+                  },
+                ],
           );
           break;
 
@@ -242,11 +301,21 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
   );
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col">
+    // `isolate` so the atmosphere's negative z-index stays inside this column instead of
+    // sinking behind the shell and disappearing under the sidebar's own background.
+    <div className="relative isolate flex h-full min-h-0 flex-col">
+      {/* Decorative only — the conversation reads identically without it. */}
+      <div aria-hidden className="chat-atmos -z-10">
+        <span />
+        <span />
+      </div>
+      <div aria-hidden className="chat-grid -z-10" />
+
       {empty ? (
         <ChatEmptyState composer={composer} onPick={(prompt) => void send(prompt)} disabled={busy} />
       ) : (
         <MessageScrollerProvider>
+          <SettleWhenIdle busy={busy} />
           <MessageScroller className="min-h-0 flex-1">
             <MessageScrollerViewport>
               <MessageScrollerContent
@@ -264,8 +333,23 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
                  */
                 className="mx-auto w-full max-w-3xl justify-end px-4 py-8 md:px-6"
               >
+                {/*
+                  The anchor is live ONLY while a reply is in flight.
+
+                  Anchoring an item makes the scroller size a spacer beneath it — several
+                  hundred pixels of it — so that item can be scrolled up to the top of the
+                  viewport while the answer grows underneath. That is the right behaviour
+                  during a turn and wrong the moment it ends: the scroller never shrinks the
+                  spacer back, so a finished four-message conversation sat at the top of the
+                  stage above a screenful of dead black.
+                */}
                 {turns.map((turn, i) => (
-                  <MessageScrollerItem key={turn.id} scrollAnchor={i === turns.length - 1}>
+                  <MessageScrollerItem key={turn.id} scrollAnchor={busy && i === turns.length - 1}>
+                    {/* A per-message clock only says "4:31 pm"; without this a founder
+                        scrolling back has no way to tell Tuesday's 4:31 from today's. */}
+                    {(i === 0 || crossesIstDay(turns[i - 1].createdAt, turn.createdAt)) && (
+                      <DayDivider iso={turn.createdAt} />
+                    )}
                     <TurnBubble turn={turn} />
                   </MessageScrollerItem>
                 ))}
@@ -278,7 +362,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
                   a founder scrolling back through their answers should pass the plan last.
                 */}
                 {plan && (
-                  <MessageScrollerItem scrollAnchor={!busy}>
+                  <MessageScrollerItem scrollAnchor={busy}>
                     <div className="flex flex-col gap-3 pt-2">
                       {planJustLanded && <PlanReadyBanner />}
                       <PlanCard plan={plan} sessionId={session.id} />
@@ -288,14 +372,9 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
 
                 {/* Shown only between sending and the first delta — once text is flowing, the
                     growing bubble is its own progress indicator. */}
-                {busy && !turns.some((t) => t.streaming) && (
-                  <MessageScrollerItem scrollAnchor>
-                    <div className="flex gap-3 py-1">
-                      <ChatMark thinking />
-                      <span className="self-center font-mono text-[11px] tracking-[0.16em] text-muted-foreground">
-                        THINKING…
-                      </span>
-                    </div>
+                {awaitingReply && (
+                  <MessageScrollerItem scrollAnchor={busy}>
+                    <ThinkingIndicator />
                   </MessageScrollerItem>
                 )}
               </MessageScrollerContent>
@@ -344,36 +423,124 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
 }
 
 /**
+ * Collapses the scroller's anchor spacer once a turn is over.
+ *
+ * The scroller sizes a spacer under the anchored turn so that turn can be pushed to the top of
+ * the viewport while the reply grows below it. It never shrinks that spacer again on its own —
+ * dropping the `scrollAnchor` prop does not do it either — so a finished conversation is left
+ * sitting above a few hundred pixels of nothing. `scrollToEnd()` is the only public call that
+ * zeroes it, which it does before scrolling.
+ *
+ * Guarded on the founder actually being at the bottom. If they have scrolled up to re-read an
+ * earlier answer while the reply lands, yanking them back down to tidy up some whitespace they
+ * cannot even see is strictly worse than the whitespace. Their next scroll to the bottom is
+ * followed by the next turn, which collapses it then.
+ *
+ * Rendered as a child rather than folded into the parent because `useMessageScroller` needs the
+ * provider above it, and the provider is created by the parent.
+ */
+function SettleWhenIdle({ busy }: { busy: boolean }) {
+  const { scrollToEnd } = useMessageScroller();
+  const scrollable = useMessageScrollerScrollable();
+
+  // `scrollable.end` means "there is still room to scroll down". Read through a ref so the
+  // collapse effect can depend on `busy` alone — it must fire on the busy edge, not every time
+  // the founder nudges the wheel.
+  const canScrollDown = React.useRef(scrollable.end);
+  React.useEffect(() => {
+    canScrollDown.current = scrollable.end;
+  }, [scrollable.end]);
+
+  const wasBusy = React.useRef(busy);
+  React.useEffect(() => {
+    const turnJustEnded = wasBusy.current && !busy;
+    wasBusy.current = busy;
+    if (turnJustEnded && !canScrollDown.current) scrollToEnd();
+  }, [busy, scrollToEnd]);
+
+  return null;
+}
+
+/**
  * One turn.
  *
- * The two roles are deliberately asymmetric. The founder gets a contained, accent-tinted bubble
- * — their words, bounded. The advisor gets no bubble at all, just the mark and the text running
- * at full measure, because an advisor speaking should read as the page talking to you rather
- * than as a card being handed over.
+ * The two roles are deliberately asymmetric. The founder gets a solid, saturated bubble — their
+ * words, bounded and finished, an object handed over. The advisor gets no bubble at all, just
+ * the mark and the text running at full measure, because an advisor speaking should read as the
+ * page talking to you rather than as a card being handed back.
  */
 function TurnBubble({ turn }: { turn: Turn }) {
   if (turn.role === "USER") {
     return (
-      <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-br-md border border-primary/25 bg-[color-mix(in_oklab,var(--nexus-accent)_12%,var(--card))] px-4 py-2.5 text-[14.5px] leading-relaxed whitespace-pre-wrap">
+      <div className="group/turn flex flex-col items-end gap-1">
+        <div className="nexus-bubble-user max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-[14.5px] leading-relaxed whitespace-pre-wrap">
           {turn.content}
         </div>
+        <Stamp iso={turn.createdAt} className="pr-1" />
       </div>
     );
   }
 
   return (
-    <div className="flex gap-3">
+    <div className="group/turn flex gap-3">
       <ChatMark className="mt-0.5" />
-      <div
-        className={cn(
-          "min-w-0 flex-1 pt-1 text-[14.5px] leading-[1.72] whitespace-pre-wrap",
-          "text-foreground/90",
-        )}
-      >
-        {turn.content}
-        {turn.streaming && <span className="vc-caret" />}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div
+          className={cn(
+            "pt-1 text-[14.5px] leading-[1.72] whitespace-pre-wrap",
+            "text-foreground/90",
+          )}
+        >
+          {turn.content}
+          {turn.streaming && <span className="vc-caret" />}
+        </div>
+        {/* Withheld while the reply is still arriving: the stamp marks a finished thing, and a
+            time sitting under a half-written paragraph reads as the end of the message. */}
+        {!turn.streaming && <Stamp iso={turn.createdAt} />}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The time under a turn.
+ *
+ * Quiet by default and legible on hover. A transcript is read for its argument, not its
+ * chronology — thirty timestamps at full contrast turn a conversation into a log — but the
+ * moment someone wants one, they want it exactly where they are already looking, not in a
+ * tooltip they have to hunt for. So it is always rendered, never hidden: only dimmed.
+ *
+ * `<time>` with the raw instant in `dateTime` keeps the machine-readable value intact for
+ * copy-paste and assistive tech, while the visible text stays in the founder's own zone.
+ */
+function Stamp({ iso, className }: { iso: string; className?: string }) {
+  return (
+    <time
+      dateTime={iso}
+      title={istFull(iso)}
+      className={cn(
+        // /70 rather than the /45 this started at: quiet is the goal, illegible is not. At /45
+        // the stamp measured 2.8:1 against the dark canvas — below AA for text that carries
+        // real information. /70 clears it and still recedes behind the message.
+        "font-mono text-[10px] tracking-widest text-muted-foreground/70 tabular-nums",
+        "transition-colors group-hover/turn:text-muted-foreground",
+        className,
+      )}
+    >
+      {istTime(iso)}
+    </time>
+  );
+}
+
+/** The rule between one IST day's messages and the next. */
+function DayDivider({ iso }: { iso: string }) {
+  return (
+    <div className="flex items-center gap-3 py-2 select-none">
+      <span className="h-px flex-1 bg-linear-to-r from-transparent to-border" />
+      <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground/60 uppercase">
+        {istDay(iso)}
+      </span>
+      <span className="h-px flex-1 bg-linear-to-l from-transparent to-border" />
     </div>
   );
 }

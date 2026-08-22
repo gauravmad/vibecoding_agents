@@ -6,9 +6,9 @@ import { LogoGlyph } from "@/components/shared/logo";
 /**
  * The advisor's presence: the compass mark, doing the work a spinner would.
  *
- * There are no spinners in this workspace. A spinner says "waiting"; the mark breathing with
- * rings pushing outward says "something is on its way" — and using the product's own logo for
- * the wait means the wait is still the product rather than a gap in it.
+ * There are no spinners in this workspace. A spinner says "waiting"; the mark hunting for a
+ * bearing says "something is on its way" — and using the product's own logo for the wait means
+ * the wait is still the product rather than a gap in it.
  *
  * The compass is the whole argument of this product in one shape: everybody has the map, a CTO
  * knows which turns to skip. Reaching for a generic loading glyph here would throw that away at
@@ -28,29 +28,29 @@ export function ChatMark({
       className={cn(
         "relative grid size-8 shrink-0 place-items-center rounded-full",
         "border border-primary/25 bg-[color-mix(in_oklab,var(--nexus-accent)_10%,var(--card))]",
+        // `lg-hunting` is what re-points the needle's animation from the sidebar's idle drift
+        // to the search. The glyph itself is identical in both places.
+        thinking && "lg-hunting border-primary/45",
         className,
       )}
     >
       {thinking && (
         <>
-          {/* Two rings, offset in phase, so the pulse reads as continuous rather than as a
-              repeating blink. Both are decorative and hidden from assistive tech. */}
+          {/* Two rings, offset by half a period, so the pulse reads as continuous rather than
+              as a repeating blink. Both are decorative and hidden from assistive tech. */}
+          <span aria-hidden className="tk-ring absolute inset-0 rounded-full border border-primary/40" />
           <span
             aria-hidden
-            className="absolute inset-0 animate-ping rounded-full border border-primary/40 [animation-duration:2.4s]"
-          />
-          <span
-            aria-hidden
-            className="absolute inset-0 animate-ping rounded-full border border-primary/25 [animation-duration:2.4s] [animation-delay:1.2s]"
+            className="tk-ring absolute inset-0 rounded-full border border-primary/25 [animation-delay:1.2s]"
           />
         </>
       )}
-      <LogoGlyph
-        className={cn(
-          "relative size-4.5 transition-opacity",
-          thinking && "animate-pulse [animation-duration:2.4s]",
-        )}
-      />
+      {/*
+        The needle carries the motion now, so the opacity pulse that used to stand in for it is
+        gone: a glyph that fades while its own needle sweeps reads as a rendering fault rather
+        than as two deliberate effects.
+      */}
+      <LogoGlyph className="relative size-4.5" animated={thinking} />
     </span>
   );
 }
@@ -84,7 +84,7 @@ export function ChatMarkHero({ className }: { className?: string }) {
             "drop-shadow(0 0 0.7rem color-mix(in oklab, var(--nexus-accent-bright) 60%, transparent)) drop-shadow(0 0 2rem color-mix(in oklab, var(--nexus-accent) 35%, transparent))",
         }}
       >
-        <LogoGlyph className="size-full" />
+        <LogoGlyph className="size-full" animated />
       </span>
     </div>
   );
