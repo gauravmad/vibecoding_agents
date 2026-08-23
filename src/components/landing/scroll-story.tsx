@@ -9,14 +9,11 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const CHAPTERS = [
   { id: "hero", n: "00", label: "Your AI CTO" },
-  { id: "idea", n: "01", label: "The problem" },
-  { id: "how", n: "02", label: "Old way vs this" },
-  { id: "tiers", n: "03", label: "Choose your size" },
-  { id: "architecture", n: "04", label: "Under the hood" },
-  { id: "build", n: "05", label: "How it works" },
-  { id: "afternoon", n: "06", label: "What you get" },
-  { id: "proof", n: "07", label: "Not a theory" },
-  { id: "faq", n: "08", label: "FAQ" },
+  { id: "gap", n: "01", label: "The gap" },
+  { id: "tiers", n: "02", label: "What it decides" },
+  { id: "stack", n: "03", label: "What it builds" },
+  { id: "how", n: "04", label: "How you use it" },
+  { id: "faq", n: "05", label: "FAQ" },
 ];
 
 /**

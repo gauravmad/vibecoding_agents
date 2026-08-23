@@ -17,6 +17,11 @@ uniform float uNoise;
 uniform float uScan;
 uniform float uScanFreq;
 uniform float uWarp;
+uniform float uDrift;
+uniform float uTinted;
+uniform vec3 uTintLow;
+uniform vec3 uTintMid;
+uniform vec3 uTintHigh;
 #define iTime uTime
 #define iResolution uResolution
 
@@ -32,6 +37,19 @@ vec3 hueShiftRGB(vec3 col,float deg){
     float cosh=cos(rad),sinh=sin(rad);
     vec3 yiqShift=vec3(yiq.x,yiq.y*cosh-yiq.z*sinh,yiq.y*sinh+yiq.z*cosh);
     return clamp(yiq2rgb*yiqShift,0.0,1.0);
+}
+
+/*
+ * Luminance -> brand ramp. The CPPN emits whatever colours its weights emit, and rotating that
+ * through hueShiftRGB moves every hue by the same angle - which is why one setting could pull
+ * the field to blue and drag a warm patch of it into magenta at the same time. Reading the
+ * field as brightness and re-colouring it from a three-stop ramp cannot do that: the output
+ * hues are the ramp's hues, whatever the field does.
+ */
+vec3 brandTint(vec3 c){
+    float l=dot(c,vec3(0.299,0.587,0.114));
+    vec3 t=mix(uTintLow,uTintMid,smoothstep(0.0,0.6,l));
+    return mix(t,uTintHigh,smoothstep(0.55,1.0,l));
 }
 
 vec4 sigmoid(vec4 x){return 1./(1.+exp(-x));}
@@ -60,19 +78,41 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     vec2 uv=fragCoord/uResolution.xy*2.-1.;
     uv.x*=uResolution.x/uResolution.y;
     uv.y*=-1.;
-    uv+=uWarp*vec2(sin(uv.y*6.283+uTime*0.5),cos(uv.x*6.283+uTime*0.5))*0.05;
+    /*
+     * The rise.
+     *
+     * NOT "uv.y += drift". The CPPN is a fixed function of position, defined over roughly
+     * [-2,2]; translate its input forever and the sigmoids saturate, the field goes flat and
+     * the canvas ends as one dead colour. So the upward motion is carried by two things that
+     * ARE periodic and can therefore run without end: the warp's phase, and a soft luminance
+     * band. Both advance in +phase, and phase rising against sin(k*uv.y + phase) moves the
+     * pattern toward smaller uv.y - which, with uv.y flipped above, is up the screen.
+     */
+    float drift=uTime*uDrift;
+    uv+=uWarp*vec2(sin(uv.y*6.283+uTime*0.5+drift),cos(uv.x*6.283+uTime*0.5))*0.05;
     fragColor=cppn_fn(uv,0.1*sin(0.3*uTime),0.1*sin(0.69*uTime),0.1*sin(0.44*uTime));
+    float band=0.5+0.5*sin(uv.y*2.2+drift*0.8);
+    fragColor.rgb*=0.84+0.26*band;
 }
 
 void main(){
     vec4 col;mainImage(col,gl_FragCoord.xy);
-    col.rgb=hueShiftRGB(col.rgb,uHueShift);
+    col.rgb=mix(hueShiftRGB(col.rgb,uHueShift),brandTint(col.rgb),uTinted);
     float scanline_val=sin(gl_FragCoord.y*uScanFreq)*0.5+0.5;
     col.rgb*=1.-(scanline_val*scanline_val)*uScan;
     col.rgb+=(rand(gl_FragCoord.xy+uTime)-0.5)*uNoise;
     gl_FragColor=vec4(clamp(col.rgb,0.0,1.0),1.0);
 }
 `;
+
+/** `#rgb` or `#rrggbb` -> linear-ish 0..1 triple. Throws nothing: bad input reads as black. */
+function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  const n = parseInt(full, 16);
+  if (full.length !== 6 || Number.isNaN(n)) return [0, 0, 0];
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
 
 type Props = {
   hueShift?: number;
@@ -82,6 +122,19 @@ type Props = {
   scanlineFrequency?: number;
   warpAmount?: number;
   resolutionScale?: number;
+  /**
+   * Upward drift, in phase-radians per second of shader time. 0 leaves the field morphing in
+   * place. Runs indefinitely without repeating visibly — see the note in mainImage for why it
+   * is not simply a translation.
+   */
+  driftSpeed?: number;
+  /**
+   * Re-colour the field from a three-stop ramp — `[shadow, midtone, highlight]` as hex —
+   * instead of rotating its native hues. Prefer this to `hueShift` for anything that has to
+   * stay on-brand: a hue rotation moves every hue in the field by the same angle, so a setting
+   * that lands the bulk of it on blue can still swing a warm patch into magenta.
+   */
+  tint?: [string, string, string];
 };
 
 export default function DarkVeil({
@@ -91,9 +144,17 @@ export default function DarkVeil({
                                    speed = 0.5,
                                    scanlineFrequency = 0,
                                    warpAmount = 0,
-                                   resolutionScale = 1
+                                   resolutionScale = 1,
+                                   driftSpeed = 0,
+                                   tint
                                  }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
+
+  // Destructured to primitives so the effect below depends on three strings rather than on a
+  // tuple identity — an inline `tint={[...]}` prop is a new array every render, and depending
+  // on it directly would tear down and rebuild the WebGL context on every one.
+  const [tintLow, tintMid, tintHigh] = tint ?? ['#000000', '#000000', '#000000'];
+  const tinted = tint ? 1 : 0;
 
   useEffect(() => {
     const canvas = ref.current as HTMLCanvasElement;
@@ -117,7 +178,12 @@ export default function DarkVeil({
         uNoise: { value: noiseIntensity },
         uScan: { value: scanlineIntensity },
         uScanFreq: { value: scanlineFrequency },
-        uWarp: { value: warpAmount }
+        uWarp: { value: warpAmount },
+        uDrift: { value: driftSpeed },
+        uTinted: { value: tinted },
+        uTintLow: { value: hexToRgb(tintLow) },
+        uTintMid: { value: hexToRgb(tintMid) },
+        uTintHigh: { value: hexToRgb(tintHigh) }
       }
     });
 
@@ -155,6 +221,7 @@ export default function DarkVeil({
       program.uniforms.uScan.value = scanlineIntensity;
       program.uniforms.uScanFreq.value = scanlineFrequency;
       program.uniforms.uWarp.value = warpAmount;
+      program.uniforms.uDrift.value = driftSpeed;
       renderer.render({ scene: mesh });
       frame = requestAnimationFrame(loop);
     };
@@ -173,7 +240,20 @@ export default function DarkVeil({
       // draws. Components that create and append their own canvas can lose the
       // context safely; this one cannot.
     };
-  }, [hueShift, noiseIntensity, scanlineIntensity, speed, scanlineFrequency, warpAmount, resolutionScale]);
+  }, [
+    hueShift,
+    noiseIntensity,
+    scanlineIntensity,
+    speed,
+    scanlineFrequency,
+    warpAmount,
+    resolutionScale,
+    driftSpeed,
+    tinted,
+    tintLow,
+    tintMid,
+    tintHigh
+  ]);
 
   return <canvas ref={ref} className="w-full h-full block" />;
 }

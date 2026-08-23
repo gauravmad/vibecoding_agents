@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!--
+    The favicon is the sparkle, not the compass.
+
+    The full mark is a bezel, four cardinal ticks, a two-tone needle and a hub. At 16px — which
+    is the size that actually matters — every one of those collapses into a grey smudge. The
+    sparkle is the one element of the brand that survives the shrink, and it is already the
+    motif carried on the wordmark and through the workspace.
+
+    Baked colours, not the nexus CSS variables: a favicon is fetched outside any document, so there is no
+    cascade to inherit from. These are the resolved values of the accent ramp.
+  -->
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4cb2f3"/>
+      <stop offset="48%" stop-color="#3b74e8"/>
+      <stop offset="100%" stop-color="#9b6cfa"/>
+    </linearGradient>
+    <!-- The page's bottom aura, in miniature: the tile is lit from below like the product is. -->
+    <radialGradient id="b" cx="50%" cy="112%" r="78%">
+      <stop offset="0%" stop-color="#1d3a86"/>
+      <stop offset="100%" stop-color="#070b18"/>
+    </radialGradient>
+  </defs>
+  <rect width="32" height="32" rx="7.5" fill="url(#b)"/>
+  <!-- 24-unit path scaled to leave a 2.6u margin, so the tips do not touch the corner radius. -->
+  <g transform="translate(2.6 2.6) scale(1.116)">
+    <path
+      d="M12 1 C12.7 6.9 17.1 11.3 23 12 C17.1 12.7 12.7 17.1 12 23 C11.3 17.1 6.9 12.7 1 12 C6.9 11.3 11.3 6.9 12 1 Z"
+      fill="url(#s)"/>
+  </g>
+</svg>

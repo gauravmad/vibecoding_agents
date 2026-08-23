@@ -1117,172 +1117,101 @@
   transform: translateY(1px);
 }
 
-.nexus-rise {
-  background: radial-gradient(
-    62% 78% at 50% 100%,
-    color-mix(in oklab, var(--nexus-accent-bright) 42%, transparent) 0%,
-    color-mix(in oklab, var(--nexus-grad-to) 20%, transparent) 38%,
-    transparent 72%
-  );
-  animation: nexus-rise 9s ease-in-out infinite;
-  will-change: transform, opacity;
+/* ═══════════════════════════════════════════════════════════════════════════
+ * PAGE VEIL
+ *
+ * The shader field, confined to the top band of the workspace home.
+ *
+ * DarkVeil writes alpha 1 — it is a background, not an overlay — so everything
+ * that makes it sit UNDER the page is here: the height, the low opacity, and a
+ * mask that takes it to nothing well before the composer. Without the mask the
+ * canvas ends on a hard horizontal edge across the middle of the screen.
+ *
+ * mask-image, not a gradient overlay: an overlay would have to match whatever
+ * is behind it, and the workspace has both a light and a dark theme.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+.page-veil {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 60%;
+  pointer-events: none;
+  opacity: 0.32;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 100%);
 }
 
-
-
-@keyframes nexus-rise {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 0.75;
-  }
-  50% {
-    transform: translateY(-2.5%) scale(1.07);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nexus-rise {
-    animation: none;
+/* The field is at its densest at the top edge, which is exactly where the
+   header sits. Pull it back on short viewports, where that band is a much
+   larger share of the screen. */
+@media (max-height: 720px) {
+  .page-veil {
+    height: 48%;
+    opacity: 0.24;
   }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * WORKSPACE ATMOSPHERE
+ * PAGE AURA
  *
- * A slow, drifting aurora behind the workspace home, layered over the DarkVeil
- * shader field. The shader gives fine, high-frequency detail; these give the
- * broad colour movement that reads as depth from across a room.
+ * The workspace home carries exactly one gradient, and it sits on the bottom
+ * edge: a wide disc whose centre is pushed below the viewport, so only its top
+ * half arcs into the page. Everything above it is flat background, which is
+ * what lets a single soft light source read as depth instead of noise.
  *
- * Three blobs on different periods, so the composite never visibly loops — the
- * shortest common multiple of 19s, 23s and 29s is over three hours. Equal
- * periods produce a pulse the eye locks onto within a minute.
+ * One hue, not a ramp. The earlier version crossed blue into violet on top of
+ * a hue-shifted shader field, and the composite read as blue-and-pink — two
+ * unrelated brand colours arguing across the same surface.
  *
- * Transform and opacity only: both run on the compositor, so this stays smooth
- * next to a streaming transcript. Animating the gradient stops instead would
- * repaint a full-screen element every frame.
+ * It lives on the frame, not in the scrolling column: light coming from the
+ * bottom of the page must not slide away when the content scrolls.
+ *
+ * Opacity and transform only, both compositor-only properties, so the breathing
+ * costs nothing next to a streaming transcript.
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-@keyframes wk-drift-a {
-  0%,
-  100% {
-    transform: translate3d(-14%, -8%, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(10%, 12%, 0) scale(1.25);
-  }
-}
-@keyframes wk-drift-b {
-  0%,
-  100% {
-    transform: translate3d(16%, 10%, 0) scale(1.15);
-  }
-  50% {
-    transform: translate3d(-12%, -10%, 0) scale(0.9);
-  }
-}
-@keyframes wk-drift-c {
-  0%,
-  100% {
-    transform: translate3d(4%, 16%, 0) scale(0.95);
-  }
-  50% {
-    transform: translate3d(-8%, -14%, 0) scale(1.2);
-  }
-}
-
-.wk-aurora {
+.page-aura {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
+  bottom: 0;
+  left: 50%;
+  /* Wider than tall: a true circle this wide would push its brightest point far
+     below the fold, and the arc would land on screen as a flat band. */
+  width: min(58rem, 130%);
+  height: 26rem;
+  border-radius: 50%;
+  /* Half below the fold. Restated in the keyframes, because an animated
+     transform replaces the static one outright rather than composing with it. */
+  transform: translate(-50%, 50%);
   pointer-events: none;
-  /* One blur on the container rather than per-blob: three stacked filters is
-     three separate offscreen buffers, and on a large viewport that is the
-     difference between a smooth drift and a stuttering one. */
-  filter: blur(72px);
-  opacity: 0.55;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--nexus-accent-bright) 44%, transparent) 0%,
+    color-mix(in oklab, var(--nexus-accent) 24%, transparent) 46%,
+    transparent 76%
+  );
+  filter: blur(56px);
+  animation: page-aura-breathe 9s ease-in-out infinite;
+  will-change: opacity, transform;
 }
 
-.wk-aurora span {
-  position: absolute;
-  display: block;
-  border-radius: 9999px;
-  will-change: transform;
-}
-
-.wk-aurora span:nth-child(1) {
-  top: -12%;
-  left: 4%;
-  width: 46vw;
-  height: 46vw;
-  background: radial-gradient(circle, var(--nexus-grad-from), transparent 68%);
-  animation: wk-drift-a 19s ease-in-out infinite;
-}
-.wk-aurora span:nth-child(2) {
-  top: 8%;
-  right: -6%;
-  width: 40vw;
-  height: 40vw;
-  background: radial-gradient(circle, var(--nexus-grad-via), transparent 68%);
-  animation: wk-drift-b 23s ease-in-out infinite;
-}
-.wk-aurora span:nth-child(3) {
-  bottom: -16%;
-  left: 26%;
-  width: 52vw;
-  height: 52vw;
-  background: radial-gradient(circle, var(--nexus-grad-to), transparent 70%);
-  animation: wk-drift-c 29s ease-in-out infinite;
-}
-
-/* The mark's own halo, breathing on its own period so it never syncs with the
-   sparkle's pulse — two effects rising together read as one stutter. */
-@keyframes wk-halo {
+@keyframes page-aura-breathe {
   0%,
   100% {
-    opacity: 0.35;
-    transform: scale(1);
+    opacity: 0.75;
+    transform: translate(-50%, 50%) scale(1);
   }
   50% {
-    opacity: 0.7;
-    transform: scale(1.18);
+    opacity: 1;
+    transform: translate(-50%, 47%) scale(1.06);
   }
-}
-
-.wk-halo {
-  animation: wk-halo 4.5s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-/* A conic sweep for the mark's orbit ring: one rotation, masked to a hairline,
-   so it reads as something scanning rather than something loading. */
-@keyframes wk-orbit {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.wk-orbit {
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    color-mix(in oklab, var(--nexus-accent-bright) 90%, transparent) 40deg,
-    transparent 120deg,
-    transparent 360deg
-  );
-  -webkit-mask:
-    radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.5px));
-  animation: wk-orbit 7s linear infinite;
-  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wk-aurora span,
-  .wk-halo,
-  .wk-orbit {
+  /* The aura stays — it is the page's only light. Only the breathing stops. */
+  .page-aura {
     animation: none;
+    opacity: 0.85;
   }
 }
 
@@ -1595,8 +1524,8 @@
   transform: translate(-50%, 50%);
   background: radial-gradient(
     circle,
-    color-mix(in oklab, var(--nexus-accent-bright) 38%, transparent) 0%,
-    color-mix(in oklab, var(--nexus-grad-to) 20%, transparent) 44%,
+    color-mix(in oklab, var(--nexus-accent-bright) 36%, transparent) 0%,
+    color-mix(in oklab, var(--nexus-accent) 20%, transparent) 44%,
     transparent 70%
   );
   filter: blur(40px);

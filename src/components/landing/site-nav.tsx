@@ -8,11 +8,13 @@ import { cn } from "@/lib/utils";
 import { Wordmark } from "@/components/shared/logo";
 import { PlaybookCta } from "@/components/auth/playbook-cta";
 
+// Kept in step with the section ids in app/page.tsx. "#modules" pointed at a section that no
+// longer exists on this page - and had not existed for a while, so the link did nothing.
 const LINKS = [
-  { href: "#idea", label: "The idea" },
+  { href: "#gap", label: "The gap" },
   { href: "#tiers", label: "Tiers" },
+  { href: "#stack", label: "Stack" },
   { href: "#how", label: "How it works" },
-  { href: "#modules", label: "Modules" },
   { href: "#faq", label: "FAQ" },
 ];
 

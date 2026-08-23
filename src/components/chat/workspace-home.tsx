@@ -3,9 +3,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import {
-  BriefcaseIcon,
   LayersIcon,
   RocketIcon,
+  ScissorsIcon,
   WrenchIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -23,40 +23,46 @@ import { WorkspaceLoaderMark } from "@/components/chat/workspace-loader";
 /**
  * The workspace home — a direct port of Nexus AI's new-chat view.
  *
- * Same composition, same motion: an ambient shader field behind a dimmed scrim, a wordmark with
- * the sparkle badged on the last word, a greeting, the composer at the focal point, a grid of
- * starters, and a launch transition where the hero clears and the mark takes over as the
- * loading state.
+ * A wordmark with the sparkle badged on the last word, a greeting, the composer at the focal
+ * point under the page's one arc of light, a grid of starters, and a launch transition where the hero
+ * clears and the mark takes over as the loading state.
  *
- * The starters are rewritten for THIS product. Nexus asks questions of a database; this asks a
- * founder about their business, and a starter phrased at the wrong grain is worse than none —
- * it teaches the user the wrong thing to say on their very first turn.
+ * The screen is lit from two edges and nowhere else: the shader veil drifting upward out of the
+ * top, the accent arc rising from the bottom. It used to carry a hue-shifted veil, a drifting
+ * three-blob aurora AND a full-width rise, which between them put blue, violet and pink on one
+ * surface and left nothing for the composer to stand out against.
+ *
+ * The starters are rewritten for THIS product. Nexus asks questions of a database; this scopes
+ * a product a founder is about to build, and a starter phrased at the wrong grain is worse than
+ * none — it teaches the user the wrong thing to say on their very first turn. So each one opens
+ * on a build decision the AI CTO actually settles: what the first version contains, which tier
+ * it is, what gets cut, and what replaces the manual process running today.
  */
 
 const STARTERS: { icon: LucideIcon; label: string; question: string }[] = [
   {
-    icon: BriefcaseIcon,
-    label: "Pre-customer",
-    question:
-      "I have an idea for a business but no customers yet, and I am not sure whether I should be building software at all.",
-  },
-  {
-    icon: WrenchIcon,
-    label: "Manual ops",
-    question:
-      "I already run my business manually and it is starting to break. I think I need to build something now.",
-  },
-  {
-    icon: WrenchIcon,
-    label: "Hiring",
-    question:
-      "I was about to hire a developer to build my product. I want to check whether that is the right move first.",
-  },
-  {
     icon: RocketIcon,
-    label: "Scoping",
+    label: "First version",
     question:
-      "I know what I want to build but the feature list has grown enormous. Help me cut it to a first version.",
+      "I want to build the first version of my product. Tell me what to build first and what to leave out.",
+  },
+  {
+    icon: LayersIcon,
+    label: "How big",
+    question:
+      "I do not know how big to build this — a simple site, a proper app, or a full platform. Help me pick the right size.",
+  },
+  {
+    icon: ScissorsIcon,
+    label: "Cut the scope",
+    question:
+      "My feature list has grown enormous. Help me cut it down to a first version I can actually ship.",
+  },
+  {
+    icon: WrenchIcon,
+    label: "Manual to product",
+    question:
+      "I run my business on WhatsApp and spreadsheets today. I want to turn that into a real product.",
   },
 ];
 
@@ -103,7 +109,9 @@ export function WorkspaceHome({
 
       gsap
         .timeline({ defaults: { ease: "power3.out" } })
-        .from("[data-anim='veil']", { opacity: 0, duration: 1.2 })
+        // `from` reads the element's computed opacity as the END value, so this fades up to
+        // whatever .page-veil sets rather than to 1.
+        .from("[data-anim='veil']", { opacity: 0, duration: 1.4 })
         .from(
           "[data-anim='wordmark']",
           { opacity: 0, y: 24, scale: 0.96, filter: "blur(12px)", duration: 1 },
@@ -211,38 +219,36 @@ export function WorkspaceHome({
   return (
     <div ref={rootRef} className="relative flex min-h-0 flex-1 overflow-hidden">
       {/*
-        DarkVeil renders OPAQUE — its shader writes alpha 1 — so it is a background, not an
-        overlay. It sits at the bottom of the stack heavily dimmed, with a scrim above it: at
-        full strength the field is far too busy to read type over.
+        Two light sources, top and bottom, and nothing in between.
+
+        The veil is the shader field, drifting upward and masked to nothing before it reaches
+        the content. It renders OPAQUE — the shader writes alpha 1 — so it is a background, and
+        `.page-veil` is what confines it to the top band and fades it out.
+
+        `tint` rather than `hueShift`: the field is re-coloured from a fixed navy -> blue ->
+        purple ramp, which is why no amount of morphing can put a stray hue on the page. The
+        old `hueShift={262}` is exactly what was dragging warm patches of the field into pink.
       */}
-      <div
-        aria-hidden
-        data-anim="veil"
-        className="pointer-events-none absolute inset-0 opacity-[0.3]"
-      >
-        <DarkVeil hueShift={262} speed={0.35} warpAmount={0.7} resolutionScale={1} />
-      </div>
-      {/* Broad colour movement over the shader's fine detail. Three blobs on coprime periods,
-          so the composite does not visibly loop. */}
-      <div aria-hidden data-anim="veil" className="wk-aurora">
-        <span />
-        <span />
-        <span />
+      <div aria-hidden data-anim="veil" className="page-veil">
+        <DarkVeil
+          speed={0.28}
+          driftSpeed={0.6}
+          warpAmount={0.9}
+          /* Decorative, masked and heavily faded, so it is shaded at ~a third of the pixels.
+             At full resolution this is the most expensive thing on the route by a wide margin. */
+          resolutionScale={0.6}
+          tint={["#050a1e", "#2563eb", "#8b5cf6"]}
+        />
       </div>
 
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-background/55" />
-
-      {/* Circular gradient rising from the bottom edge, breathing slowly. */}
-      <div
-        aria-hidden
-        className="nexus-rise pointer-events-none absolute inset-x-0 bottom-0 h-2/3"
-      />
-
+      {/* The bottom light: a disc centred below the bottom edge, so what reaches the screen is
+          the top half of it. Both this and the veil sit on the frame rather than in the
+          scrolling column — light does not slide away with the content. */}
+      <span aria-hidden className="page-aura" />
       {/*
-        The content scrolls; the backgrounds above do not, which is why this is a separate
-        element. `m-auto` on the column centres it when there is room and yields to the scroll
-        when there is not — `items-center` on a scroll container pins the overflow out of reach
-        above the scrollport.
+        `m-auto` on the column centres it when there is room and yields to the scroll when there
+        is not — `items-center` on a scroll container pins the overflow out of reach above the
+        scrollport.
       */}
       <div className="relative flex min-h-0 w-full flex-1 overflow-y-auto overscroll-contain px-4 py-8 sm:py-10">
         <div
@@ -254,26 +260,6 @@ export function WorkspaceHome({
             starting && "pointer-events-none",
           )}
         >
-          {/*
-            The mark, alive. An orbit hairline sweeping on one period and a halo breathing on
-            another, so the two never rise together — synchronised effects read as a single
-            stutter rather than as two things happening.
-          */}
-          <div data-anim="wordmark" className="relative mb-1 grid size-20 place-items-center">
-            <span aria-hidden className="wk-orbit absolute size-20 rounded-full" />
-            <span
-              aria-hidden
-              className="wk-halo absolute size-12 rounded-full"
-              style={{
-                background:
-                  "radial-gradient(circle, color-mix(in oklab, var(--nexus-accent-bright) 55%, transparent), transparent 70%)",
-              }}
-            />
-            <span className="relative block size-9">
-              <Sparkle className="size-full" />
-            </span>
-          </div>
-
           <h1
             data-anim="wordmark"
             className="-mb-2 bg-linear-to-b from-foreground to-foreground/55 bg-clip-text text-center font-heading text-[3.25rem] leading-none font-semibold tracking-tighter text-transparent select-none sm:text-[6rem]"
@@ -331,7 +317,7 @@ export function WorkspaceHome({
               onSend={() => void start(input)}
               busy={starting}
               variant="hero"
-              placeholder="Tell me about the business — not what you want to build…"
+              placeholder="What do you want to build? Start with what the business does…"
             />
           </div>
 
@@ -349,7 +335,7 @@ export function WorkspaceHome({
               data-anim="footnote"
               className="mb-2 text-center text-[0.625rem] font-medium tracking-[0.16em] text-muted-foreground uppercase"
             >
-              Start with a situation
+              Start with what you are building
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               {STARTERS.map(({ icon: Icon, label, question }) => (
