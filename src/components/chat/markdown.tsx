@@ -112,7 +112,7 @@ const COMPONENTS: Components = {
     </div>
   ),
   thead: ({ children }) => (
-    <thead className="bg-foreground/[0.04]">{children}</thead>
+    <thead className="bg-foreground/4">{children}</thead>
   ),
   tr: ({ children }) => (
     <tr className="border-b border-border last:border-b-0">{children}</tr>
@@ -137,7 +137,7 @@ const COMPONENTS: Components = {
   // Collapsible aside. The marker is left to the browser: a custom one has to be re-implemented
   // per engine, and the native triangle already reads as "this opens".
   details: ({ children }) => (
-    <details className="mt-4 rounded-xl border border-border bg-foreground/[0.03] px-4 py-3 first:mt-0">
+    <details className="mt-4 rounded-xl border border-border bg-foreground/3 px-4 py-3 first:mt-0">
       {children}
     </details>
   ),

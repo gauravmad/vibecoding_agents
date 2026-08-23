@@ -270,7 +270,7 @@ export default function Home() {
               /* via-80% pins the fade to AFTER the third node. Without the explicit stop the
                  ramp is spread evenly over the whole line, so it had already reached
                  transparent above node 3 and the sequence looked like it stopped at two. */
-              className="absolute top-3 bottom-0 left-[9px] w-px bg-linear-to-b from-brand/60 via-border via-80% to-transparent"
+              className="absolute top-3 bottom-0 left-2.25 w-px bg-linear-to-b from-brand/60 via-border via-80% to-transparent"
             />
             {[
               [
@@ -302,7 +302,7 @@ export default function Home() {
                       behind it, otherwise the line shows through the middle of the dot. */}
                   <span
                     aria-hidden
-                    className="relative z-10 mt-1 size-[19px] shrink-0 rounded-full border-2 border-brand/70 bg-background"
+                    className="relative z-10 mt-1 size-4.75 shrink-0 rounded-full border-2 border-brand/70 bg-background"
                   />
                   <div className="flex-1 pt-px">
                     <span className="font-mono text-[10px] tracking-[0.24em] text-brand">

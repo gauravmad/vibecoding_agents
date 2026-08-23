@@ -6,6 +6,8 @@ import Google from "next-auth/providers/google";
 // TypeScript will not augment a module the file never pulls into its graph.
 import type { JWT } from "next-auth/jwt";
 
+import { refreshDecision } from "@/lib/auth/refresh-decision";
+
 import * as api from "@/lib/auth/api";
 import { ApiError } from "@/lib/auth/api";
 import type { ApiSession, ApiUser } from "@/lib/auth/api";
@@ -51,14 +53,21 @@ declare module "next-auth/jwt" {
   }
 }
 
-/**
- * Refresh a little early. Without the skew, a token that expires in 200ms passes this check and
- * then 401s mid-request; a minute of margin costs nothing and removes that whole class of flake.
- */
-const REFRESH_SKEW_MS = 60_000;
 
 /** The augmented JWT, named for use at the one call site that needs to narrow it. */
 type SessionToken = JWT;
+
+/**
+ * Mark the session finished, and make it stay finished.
+ *
+ * Clearing `refreshToken` is what makes the terminal state terminal: with no token to present,
+ * the refresh path cannot be re-entered even if some later code path forgets to check `error`.
+ * `refreshDecision` already refuses on `error` alone — this is the second lock on the same door,
+ * because the failure mode it prevents is an account-wide lockout rather than a bad render.
+ */
+function expire(token: SessionToken): SessionToken {
+  return { ...token, refreshToken: "", error: "RefreshFailed" as const };
+}
 
 function tokenFromSession(session: ApiSession) {
   return {
@@ -186,18 +195,27 @@ export const authConfig = {
       }
 
       // 4. Subsequent reads: rotate the access token shortly before it expires.
-      if (token.accessTokenExpiresAt && Date.now() < token.accessTokenExpiresAt - REFRESH_SKEW_MS) {
-        return token;
-      }
-      if (!token.refreshToken) return token;
+      const decision = refreshDecision(token);
+      if (decision === "keep") return token;
+      if (decision === "expired") return expire(token);
 
       try {
-        return { ...token, ...tokenFromSession(await api.refresh(token.refreshToken)), error: undefined };
+        return { ...token, ...tokenFromSession(await api.refresh(token.refreshToken!)), error: undefined };
       } catch {
-        // The refresh token was revoked, expired, or replayed — the backend revokes the whole
-        // family on replay. Keep the token so the UI can tell the user to sign in again rather
-        // than silently dumping them on a blank page.
-        return { ...token, error: "RefreshFailed" as const };
+        /*
+         * The chain is broken — revoked, expired, or replayed.
+         *
+         * `expire` DROPS the refresh token rather than carrying it forward. Keeping it was the
+         * bug: this callback runs on every request that touches the session, so a retained
+         * token was re-presented on the next request, and the one after that, dozens of times a
+         * minute. Re-presenting an already-rotated refresh token is the exact signature of a
+         * replay attack, so the backend revoked the whole family — turning a transient failure
+         * into a permanent sign-out that no amount of retrying could recover from.
+         *
+         * The identity is kept so the UI can say "your session expired" to a named user rather
+         * than dumping them on a blank page.
+         */
+        return expire(token);
       }
     },
 

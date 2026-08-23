@@ -79,7 +79,15 @@ type Envelope<T> = { data: T } | { error: { code: string; message: string; detai
 /** Every call needs the signed-in user's token; there is no anonymous chat. */
 async function accessToken(): Promise<string> {
   const session = await auth();
-  if (!session?.accessToken) {
+  /*
+   * `error` is checked alongside the token, not after it.
+   *
+   * A session whose refresh chain has broken still CARRIES an access token — the expired one.
+   * Sending it produces a round trip that is guaranteed to 401, so the failure is the same
+   * either way; the difference is that this one names the actual reason instead of surfacing
+   * whatever the backend says about a token it has already rejected.
+   */
+  if (!session?.accessToken || session.error === "RefreshFailed") {
     throw new ApiError(
       "UNAUTHENTICATED",
       "Your session expired. Please sign in again.",

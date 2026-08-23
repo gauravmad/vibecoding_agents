@@ -29,16 +29,29 @@ export default auth((request) => {
   const isProtected = pathname === PROTECTED || pathname.startsWith(`${PROTECTED}/`);
   const isCompletingProfile = pathname === COMPLETE_PROFILE;
 
+  /*
+   * A session whose refresh chain has broken counts as signed out.
+   *
+   * `session.user` survives a failed refresh — the identity is deliberately kept so the UI can
+   * name the user — so gating on `session?.user` alone left someone sitting on /dashboard with
+   * a dead access token, every request 401ing, and no way out but a manual reload. The error
+   * flag was written by the jwt callback and, until now, read by nothing at all.
+   */
+  const expired = session?.error === "RefreshFailed";
+  const signedIn = session?.user != null && !expired;
+
   // Signed out, heading somewhere private: open the sign-in dialog on the landing page and
   // keep the destination so the user resumes where they meant to go.
-  if (!session?.user && (isProtected || isCompletingProfile)) {
+  if (!signedIn && (isProtected || isCompletingProfile)) {
     const url = new URL("/", nextUrl);
     url.searchParams.set("auth", "signin");
     url.searchParams.set("next", pathname);
+    // Distinguishes "you were signed out" from "please sign in", so the dialog can say which.
+    if (expired) url.searchParams.set("reason", "expired");
     return NextResponse.redirect(url);
   }
 
-  if (!session?.user) return NextResponse.next();
+  if (!signedIn) return NextResponse.next();
 
   const profileComplete = session.user.profileComplete === true;
 

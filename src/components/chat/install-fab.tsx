@@ -1,21 +1,44 @@
 "use client";
 
 import * as React from "react";
-import { CheckIcon, CopyIcon, TerminalIcon } from "lucide-react";
+import {
+  CheckIcon,
+  CopyIcon,
+  LayersIcon,
+  SparklesIcon,
+  TerminalIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { BuildPlan } from "@/lib/chat/api";
+import { agentPrompt } from "@/lib/chat/agent-prompt";
 import { installCommand } from "@/lib/chat/install-command";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 
 /**
- * The floating install action.
+ * The floating build action.
  *
  * Appears only once a plan exists, and stays with the founder as they scroll back through the
- * conversation — the command is the one thing they leave this screen to go and use, and hunting
- * for it inside a card they have scrolled past is exactly the friction worth removing.
+ * conversation — this is the one thing they leave the screen to go and use, and hunting for it
+ * inside a card they have scrolled past is exactly the friction worth removing.
  *
- * Collapsed it is a pill showing the command; on narrow screens it shrinks to the icon, because
- * a 60-character command in a floating element on a phone covers the transcript it floats over.
+ * There are TWO ways out of here, and they are not variations of one thing:
+ *
+ *   - run the CLI yourself, in a terminal;
+ *   - hand a short prompt to whatever coding agent is already open, and let IT run the CLI.
+ *
+ * Both arrive at the same place — `init` writes plan.md into the project either way — so
+ * neither tab restates the plan. The second leads, because it is the one most founders will
+ * take and because the CLI is non-interactive precisely so an agent can drive it.
  */
 export function InstallFab({
   plan,
@@ -26,7 +49,205 @@ export function InstallFab({
   sessionId: string;
   className?: string;
 }) {
+  const isMobile = useIsMobile();
   const command = installCommand(plan, sessionId);
+  const prompt = React.useMemo(
+    () => agentPrompt(plan, sessionId),
+    [plan, sessionId],
+  );
+
+  return (
+    <div
+      className={cn(
+        "pointer-events-none absolute right-4 bottom-4 z-20 md:right-6",
+        className,
+      )}
+    >
+      <Sheet>
+        <SheetTrigger
+          aria-label="Build this"
+          className={cn(
+            "nexus-btn-3d pointer-events-auto flex items-center gap-2 rounded-full text-white",
+            // Icon-only on phones, labelled from sm up. The label is what makes it read as
+            // opening something rather than firing an action, so it stays wherever there is room.
+            "size-12 justify-center p-0 sm:size-auto sm:py-3 sm:pr-5 sm:pl-4",
+            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          )}
+        >
+          <SparklesIcon className="size-4 shrink-0" />
+          <span className="hidden text-[13.5px] font-semibold sm:inline">
+            Build this
+          </span>
+        </SheetTrigger>
+
+        {/*
+          Right on desktop, bottom on phones.
+
+          `side` is a prop, not a breakpoint, so this is a JS decision rather than a CSS one —
+          the panel is portalled and positioned per side, and no media query can turn an
+          inset-y-0 right rail into a bottom sheet.
+
+          A bottom sheet on a wide screen wastes the shape of the window and covers the plan the
+          founder is checking this against; a right rail on a phone leaves a strip of transcript
+          down one edge too thin to read and too wide to ignore.
+
+          `theme-nexus` is re-applied here because a portal renders into document.body, outside
+          the element that defines every --nexus-* token. Without it .nexus-btn-3d has no
+          gradient and the buttons render as bare text.
+        */}
+        <SheetContent
+          side={isMobile ? "bottom" : "right"}
+          className={cn(
+            "theme-nexus flex flex-col gap-0 p-0",
+            "data-[side=bottom]:max-h-[88svh] data-[side=right]:sm:max-w-xl",
+          )}
+        >
+          <SheetHeader className="shrink-0 border-b border-border">
+            <SheetTitle className="font-heading tracking-tight">
+              Build this
+            </SheetTitle>
+            <SheetDescription>
+              Two ways in. Either way the CLI writes your plan into the
+              project, cuts and all.
+            </SheetDescription>
+            {(plan.tier != null || plan.stack) && (
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                {plan.tier != null && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-[color-mix(in_oklab,var(--nexus-accent)_12%,transparent)] px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-primary uppercase">
+                    <LayersIcon className="size-3" />
+                    Tier {plan.tier}
+                  </span>
+                )}
+                {plan.stack && (
+                  <span className="rounded-full border border-border px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+                    {plan.stack}
+                  </span>
+                )}
+              </div>
+            )}
+          </SheetHeader>
+
+          {/*
+            A segmented control, built from the Base UI primitives rather than components/ui.
+
+            The vendored Tabs was the wrong tool twice over. Its `line` variant carries
+            `data-[variant=line]:rounded-none`, and a data-attribute selector outranks a plain
+            `rounded-full` on specificity — so the track rendered square no matter what class was
+            passed. Its default variant paints `data-active:bg-background` on the trigger, which
+            put a second, instantly-appearing selection behind the sliding one. Both are fights
+            about specificity in a file that must not be hand-edited, so this composes the parts
+            directly and owns its own look.
+
+            The agent tab is first and default: it is what most founders will use, and a default
+            matching the common case beats alphabetical tidiness.
+          */}
+          <TabsPrimitive.Root
+            defaultValue="agent"
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <TabsPrimitive.List className="relative isolate mx-4 mt-4 inline-flex h-10 w-fit shrink-0 items-center self-start rounded-full border border-border bg-background/70 p-1">
+              <TabsPrimitive.Indicator
+                /* Rendered server-side at the right position, so it does not fly in from the
+                   left edge on first paint. */
+                renderBeforeHydration
+                className={cn(
+                  "absolute top-1 bottom-1 left-0 -z-10 rounded-full",
+                  /* A solid accent fill, not a 20% tint of the card. The tint read as a
+                     slightly-lighter rectangle rather than a selection — at that contrast the
+                     eye has to hunt for which tab is active, which is the one job this has. */
+                  "bg-linear-to-b from-[color-mix(in_oklab,var(--primary)_88%,white)] to-[color-mix(in_oklab,var(--primary)_88%,black)]",
+                  "shadow-[0_1px_2px_0_oklch(0_0_0/0.35),inset_0_1px_0_0_oklch(1_0_0/0.18)]",
+                  // The two variables Base UI writes onto this element as the active tab moves.
+                  "w-(--active-tab-width) translate-x-(--active-tab-left)",
+                  "transition-[translate,width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                  "motion-reduce:transition-none",
+                )}
+              />
+
+              {[
+                { value: "agent", icon: SparklesIcon, label: "Give it to your AI" },
+                { value: "cli", icon: TerminalIcon, label: "Run the CLI" },
+              ].map(({ value, icon: Icon, label }) => (
+                <TabsPrimitive.Tab
+                  key={value}
+                  value={value}
+                  className={cn(
+                    "relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-4",
+                    "text-[12.5px] font-medium whitespace-nowrap text-muted-foreground",
+                    "transition-colors hover:text-foreground",
+                    /* `data-active`, not `data-selected`. Base UI's TabsTabState exposes the
+                       flag as `active`, so a `selected` selector matches nothing and the label
+                       stays muted grey on top of a saturated pill. */
+                    "data-active:text-white",
+                    "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  )}
+                >
+                  <Icon className="size-3.5 shrink-0" />
+                  {label}
+                </TabsPrimitive.Tab>
+              ))}
+            </TabsPrimitive.List>
+
+            <TabsPrimitive.Panel
+              value="agent"
+              className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 outline-none"
+            >
+              <Method
+                blurb="Paste this into Claude Code, Cursor, or whichever coding agent you already use. It tells the agent to scaffold the project and read the plan before writing anything — including what you cut, so it does not quietly rebuild it."
+                text={prompt}
+                label="Copy prompt"
+                /* Monospaced and readable in full: unlike the command, this one is meant to be
+                   read before it is trusted. The scroll cap is a guard rail, not the norm. */
+                preview={
+                  <pre className="max-h-80 overflow-y-auto rounded-xl border border-border bg-background p-3.5 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap">
+                    {prompt}
+                  </pre>
+                }
+              />
+            </TabsPrimitive.Panel>
+
+            <TabsPrimitive.Panel
+              value="cli"
+              className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 outline-none"
+            >
+              <Method
+                blurb="Run this in your terminal, in the folder where the project should live. It scaffolds the stack your plan settled on, already wired up."
+                text={command}
+                label="Copy command"
+                preview={
+                  /* break-all, not a horizontal scroller: the session id makes this longer than
+                     any phone is wide, and a command you have to scroll sideways to see the end
+                     of reads as truncated — the wrong feeling for a string you are about to
+                     paste into a shell. */
+                  <div className="rounded-xl border border-border bg-background p-3.5">
+                    <code className="block font-mono text-[12.5px] leading-relaxed break-all">
+                      <span className="mr-2 text-primary">$</span>
+                      {command}
+                    </code>
+                  </div>
+                }
+              />
+            </TabsPrimitive.Panel>
+          </TabsPrimitive.Root>
+
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+/** One way out: what it is for, what you are copying, and the button that copies it. */
+function Method({
+  blurb,
+  text,
+  label,
+  preview,
+}: {
+  blurb: string;
+  text: string;
+  label: string;
+  preview: React.ReactNode;
+}) {
   const [copied, setCopied] = React.useState(false);
   const timer = React.useRef<number | null>(null);
 
@@ -40,7 +261,7 @@ export function InstallFab({
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(command);
+      await navigator.clipboard.writeText(text);
     } catch {
       /*
        * The clipboard API needs a secure context and a permission that can be refused. Falling
@@ -48,7 +269,7 @@ export function InstallFab({
        * browsers, where the alternative is a button that silently does nothing.
        */
       const field = document.createElement("textarea");
-      field.value = command;
+      field.value = text;
       field.setAttribute("readonly", "");
       field.style.position = "fixed";
       field.style.opacity = "0";
@@ -64,31 +285,29 @@ export function InstallFab({
   }
 
   return (
-    <div className={cn("pointer-events-none absolute right-4 bottom-4 z-20 md:right-6", className)}>
+    <div className="flex flex-col gap-3.5 pt-4">
+      <p className="text-[13px] leading-relaxed text-muted-foreground">
+        {blurb}
+      </p>
+
+      {preview}
+
       <button
         type="button"
         onClick={() => void copy()}
-        aria-label={copied ? "Command copied" : `Copy install command: ${command}`}
-        className={cn(
-          "nexus-btn-3d pointer-events-auto group flex max-w-[min(78vw,34rem)] items-center gap-2.5",
-          "rounded-full py-2.5 pr-3.5 pl-4 text-white",
-          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        )}
+        className="nexus-btn-3d inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[13.5px] font-semibold text-white"
       >
-        <TerminalIcon className="size-4 shrink-0" />
-
-        {/* The command itself, hidden on phones where it would cover the transcript. */}
-        <code className="hidden truncate font-mono text-[12px] sm:block">{command}</code>
-        <span className="font-medium sm:hidden">Copy install command</span>
-
-        <span className="grid size-5 shrink-0 place-items-center">
-          {copied ? <CheckIcon className="size-4" strokeWidth={3} /> : <CopyIcon className="size-3.5" />}
-        </span>
+        {copied ? (
+          <CheckIcon className="size-4" strokeWidth={3} />
+        ) : (
+          <CopyIcon className="size-3.5" />
+        )}
+        {copied ? "Copied" : label}
       </button>
 
       {/* Announced rather than shown: the icon swap already carries it visually. */}
       <span role="status" aria-live="polite" className="sr-only">
-        {copied ? "Install command copied to the clipboard" : ""}
+        {copied ? "Copied to the clipboard" : ""}
       </span>
     </div>
   );
