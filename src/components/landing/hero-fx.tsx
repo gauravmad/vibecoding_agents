@@ -7,8 +7,8 @@ import { useGSAP } from "@gsap/react";
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 /**
- * Hero choreography: word-by-word headline entrance, then scroll parallax —
- * the hologram drifts and the copy sinks as the story begins. Renders nothing.
+ * Hero choreography: word-by-word headline entrance, then scroll parallax — the copy sinks
+ * and the shader field drifts with it as the page begins. Renders nothing.
  */
 export function HeroFx() {
   useGSAP(() => {
@@ -19,6 +19,16 @@ export function HeroFx() {
     });
 
     mm.add("(prefers-reduced-motion: no-preference)", () => {
+      /*
+       * fromTo, and the from-state is set HERE rather than as an opacity-0 class on the spans.
+       *
+       * That ordering matters more than it looks: with the class, a browser that never runs
+       * this file - JS disabled, a bundle that 404s, an error thrown earlier in the tree -
+       * leaves the entire headline permanently invisible, and the headline is the whole
+       * message. Setting the from-state from script means the failure mode is "the words do
+       * not animate" instead of "there are no words". useGSAP runs in a layout effect, so
+       * there is no flash of the un-animated state.
+       */
       gsap.fromTo(
         "#hero .hero-word",
         { autoAlpha: 0, y: 48, rotateX: -50 },
@@ -33,10 +43,16 @@ export function HeroFx() {
         }
       );
 
-      // depth on exit: scene floats slower than the page, copy sinks away
-      gsap.to("#hero-scene", {
-        y: -110,
-        rotate: -2,
+      /*
+       * Depth on exit. The field moves at roughly a third of the copy's rate and in the same
+       * direction — the parallax reads as distance, which is the whole reason the light source
+       * is a separate layer rather than painted into the section background.
+       *
+       * The hologram this used to move is gone; the field took its place as the thing with
+       * depth behind the type.
+       */
+      gsap.to(".lp-veil", {
+        y: -60,
         ease: "none",
         scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: 0.6 },
       });

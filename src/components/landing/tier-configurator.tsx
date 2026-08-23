@@ -59,8 +59,19 @@ export function TierConfigurator() {
         ))}
       </div>
 
-      {/* panel — keyed so rows re-run their entrance on every switch */}
-      <div key={tier.id} className="grid gap-10 p-6 md:grid-cols-[1.15fr_1fr] md:p-10">
+      {/*
+        The panel.
+
+        Density was the problem here, not content: this used to stack a tagline, two pill rows,
+        a third pill row, an eight-row stack table, a checklist and a command block down one
+        page. Each was defensible alone and together they read as a spec sheet.
+
+        Three moves fixed it without dropping anything a founder needs. The loose pills became
+        one hairline stat strip, so the numbers scan across instead of down. The eight-row
+        table became a two-column grid, which halves its height. And the whole right rail moved
+        to the bottom on narrow screens rather than squeezing beside the strip.
+      */}
+      <div key={tier.id} className="grid gap-8 p-6 md:grid-cols-[1.25fr_1fr] md:gap-10 md:p-10">
         <div>
           <p
             className="vc-hero-in font-heading text-xl font-semibold tracking-tight md:text-2xl"
@@ -75,69 +86,66 @@ export function TierConfigurator() {
             {tier.blurb}
           </p>
 
-          <div
-            className="vc-hero-in mt-6 flex flex-wrap gap-2.5"
+          {/* One strip, three numbers, hairlines between. gap-px over a bg-border parent draws
+              the rules, so there is a single line between cells rather than two borders
+              meeting. */}
+          <dl
+            className="vc-hero-in mt-7 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-border bg-border"
             style={{ "--vc-delay": "120ms" } as React.CSSProperties}
           >
-            {[
-              ["USERS", tier.users],
-              ["RUNS AT", tier.cost],
-            ].map(([k, v]) => (
-              <span
-                key={k}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5"
-              >
-                <span className="font-mono text-[9px] tracking-[0.2em] text-muted-foreground">
-                  {k}
+            <div className="bg-background px-4 py-3.5">
+              <dt className="font-mono text-[9px] tracking-[0.2em] text-muted-foreground">
+                USERS
+              </dt>
+              <dd className="mt-1.5 text-[14px] font-semibold">{tier.users}</dd>
+            </div>
+            <div className="bg-background px-4 py-3.5">
+              <dt className="font-mono text-[9px] tracking-[0.2em] text-muted-foreground">
+                RUNS AT
+              </dt>
+              <dd className="mt-1.5 text-[14px] font-semibold">{tier.cost}</dd>
+            </div>
+            <div className="bg-[color-mix(in_oklch,var(--brand)_11%,var(--background))] px-4 py-3.5">
+              <dt className="font-mono text-[9px] tracking-[0.2em] text-brand">
+                BUILD TIME
+              </dt>
+              {/* The old way is the comparison, so it stays — but as the quiet half of one
+                  cell rather than its own pill row competing for the same attention. */}
+              <dd className="mt-1.5 text-[14px] font-semibold text-brand">
+                {tier.fast}
+                <span className="ml-2 text-[11.5px] font-normal text-muted-foreground line-through decoration-destructive/50">
+                  {tier.usual}
                 </span>
-                <span className="text-[13px] font-medium">{v}</span>
-              </span>
-            ))}
-          </div>
+              </dd>
+            </div>
+          </dl>
 
           <div
-            className="vc-hero-in mt-3 flex flex-wrap items-center gap-2.5"
-            style={{ "--vc-delay": "150ms" } as React.CSSProperties}
+            className="vc-hero-in mt-7"
+            style={{ "--vc-delay": "170ms" } as React.CSSProperties}
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5">
-              <span className="font-mono text-[9px] tracking-[0.2em] text-muted-foreground">
-                THE USUAL WAY
-              </span>
-              <span className="text-[13px] font-medium text-muted-foreground line-through decoration-destructive/50">
-                {tier.usual}
-              </span>
-            </span>
-            <span className="font-mono text-[10px] text-muted-foreground">→</span>
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand/45 bg-[color-mix(in_oklch,var(--brand)_14%,var(--card))] px-3.5 py-1.5 shadow-[0_0_18px_color-mix(in_oklch,var(--brand)_25%,transparent)]">
-              <span className="font-mono text-[9px] tracking-[0.2em] text-brand">
-                WITH THE PLAYBOOK
-              </span>
-              <span className="text-[13px] font-semibold text-brand">{tier.fast}</span>
-            </span>
+            <p className="font-mono text-[9.5px] tracking-[0.22em] text-muted-foreground">
+              THE STACK
+            </p>
+            <div className="mt-3.5 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+              {tier.stack.map((row) => (
+                <div key={row.module} className="border-t border-border pt-2.5">
+                  <p className="font-mono text-[9px] tracking-[0.18em] text-muted-foreground uppercase">
+                    {row.module}
+                  </p>
+                  <p className="mt-1 text-[13px] leading-snug font-medium">
+                    {row.choice}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
-
-          <ul className="mt-8 divide-y divide-border border-y border-border">
-            {tier.stack.map((row, i) => (
-              <li
-                key={row.module}
-                className="vc-hero-in flex items-baseline justify-between gap-6 py-2.5"
-                style={{ "--vc-delay": `${140 + i * 45}ms` } as React.CSSProperties}
-              >
-                <span className="shrink-0 font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
-                  {row.module}
-                </span>
-                <span className="text-right text-[13px] font-medium md:text-sm">
-                  {row.choice}
-                </span>
-              </li>
-            ))}
-          </ul>
         </div>
 
         <div className="flex flex-col">
           <div
             className="vc-hero-in rounded-2xl border border-border bg-background p-5"
-            style={{ "--vc-delay": "180ms" } as React.CSSProperties}
+            style={{ "--vc-delay": "200ms" } as React.CSSProperties}
           >
             <p className="font-mono text-[10px] tracking-[0.22em] text-muted-foreground">
               GRADUATE WHEN
@@ -157,13 +165,13 @@ export function TierConfigurator() {
           </div>
 
           <div
-            className="vc-hero-in mt-4 rounded-2xl border border-brand/25 bg-[color-mix(in_oklch,var(--brand)_14%,var(--card))] p-5"
-            style={{ "--vc-delay": "240ms" } as React.CSSProperties}
+            className="vc-ring vc-hero-in relative mt-4 overflow-hidden rounded-2xl bg-[color-mix(in_oklch,var(--brand)_10%,var(--card))] p-5"
+            style={{ "--vc-delay": "260ms" } as React.CSSProperties}
           >
             <p className="font-mono text-[10px] tracking-[0.22em] text-muted-foreground">
               SCAFFOLD IT
             </p>
-            <p className="mt-3 font-mono text-[13px] text-foreground">
+            <p className="mt-3 font-mono text-[13px] break-all text-foreground">
               <span className="mr-2 text-brand">$</span>
               {tier.command}
             </p>
@@ -172,7 +180,7 @@ export function TierConfigurator() {
           <Link
             href="/dashboard"
             className="vc-hero-in group mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand transition-opacity hover:opacity-80"
-            style={{ "--vc-delay": "300ms" } as React.CSSProperties}
+            style={{ "--vc-delay": "320ms" } as React.CSSProperties}
           >
             Open the playbook
             <ArrowUpRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

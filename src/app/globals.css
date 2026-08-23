@@ -478,6 +478,77 @@
       0 22px 48px -26px color-mix(in oklch, var(--brand) 30%, transparent);
   }
 
+  /* --- gradient ring ------------------------------------------------------
+     A one-pixel gradient border, for the panel that has to out-rank its
+     neighbour without simply being a brighter colour.
+
+     Drawn as a masked pseudo-element rather than border-image: border-image
+     does not follow border-radius, so the gradient would square off the
+     corners of a rounded card. The two-layer mask punches out the content box
+     and leaves only the 1px padding ring. */
+  .vc-ring {
+    position: relative;
+  }
+  .vc-ring::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      145deg,
+      color-mix(in oklch, var(--brand) 85%, transparent) 0%,
+      color-mix(in oklch, var(--brand) 22%, transparent) 38%,
+      transparent 62%,
+      color-mix(in oklch, var(--brand) 45%, transparent) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* --- landing hero field -------------------------------------------------
+     The shader, centred behind the hero type.
+
+     DarkVeil writes alpha 1, so every constraint that keeps it a BACKGROUND
+     rather than a rectangle pasted on the page lives here: the ellipse mask
+     that dissolves all four edges, and the opacity that keeps it under the
+     type instead of fighting it.
+
+     Sized in vmax so the field stays a circle-ish shape rather than smearing
+     into a band on a wide monitor, and centred on the headline rather than the
+     viewport - the light should come from behind the words. */
+  .lp-veil {
+    position: absolute;
+    top: 44%;
+    left: 50%;
+    /* Narrower than the viewport on purpose. At 148vmax the field ran past the hero's
+       overflow-hidden edge while the mask was still opaque, and the clip showed up as a
+       straight vertical seam down both sides of the screen. */
+    width: min(112vmax, 1480px);
+    height: min(96vmax, 1120px);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: 0.85;
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 0%, #000 30%, transparent 72%);
+    mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 0%, #000 30%, transparent 72%);
+  }
+
+  /* Under ~900px the field is wider than it is tall relative to the hero, and
+     the mask starts clipping the type's own breathing room. Pull it in. */
+  @media (max-width: 900px) {
+    .lp-veil {
+      opacity: 0.7;
+      height: min(120vmax, 900px);
+    }
+  }
+
   /* --- dark veil + drifting aurora ---------------------------------------
      Fixed atmosphere layers that sit behind every section. */
   .vc-veil {
