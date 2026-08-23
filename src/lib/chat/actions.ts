@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import * as api from "@/lib/chat/api";
 import { ApiError } from "@/lib/auth/api";
+import { routes } from "@/lib/routes";
 
 /**
  * Server actions for chat sessions. Each returns a result object rather than throwing, so a
@@ -27,8 +28,8 @@ export async function renameSessionAction(id: string, title: string): Promise<Ch
     return { ok: false, message: messageFor(error, "Could not rename this session.") };
   }
 
-  revalidatePath("/dashboard/chat");
-  revalidatePath(`/dashboard/chat/${id}`);
+  revalidatePath(routes.plan);
+  revalidatePath(routes.planSession(id));
   return { ok: true };
 }
 
@@ -40,7 +41,7 @@ export async function archiveSessionAction(id: string): Promise<ChatActionResult
   }
 
   revalidatePath("/dashboard");
-  revalidatePath("/dashboard/chat");
+  revalidatePath(routes.plan);
   return { ok: true };
 }
 
@@ -60,7 +61,7 @@ export async function deleteSessionAction(id: string): Promise<ChatActionResult>
   }
 
   revalidatePath("/dashboard", "layout");
-  revalidatePath("/dashboard/chat");
+  revalidatePath(routes.plan);
   return { ok: true };
 }
 

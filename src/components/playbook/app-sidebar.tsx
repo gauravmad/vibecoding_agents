@@ -5,8 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
+  BookOpenIcon,
   ChevronsUpDownIcon,
   ExternalLinkIcon,
+  FolderGitIcon,
+  LayoutDashboardIcon,
   Loader2Icon,
   LogOutIcon,
   MessageSquareIcon,
@@ -43,7 +46,36 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SessionMenu } from "@/components/chat/session-menu";
-import { WorkspaceBrand, WorkspaceMark } from "@/components/chat/workspace-brand";
+import {
+  WorkspaceBrand,
+  WorkspaceMark,
+} from "@/components/chat/workspace-brand";
+import { routes } from "@/lib/routes";
+
+/**
+ * The four surfaces, in the order a founder meets them.
+ *
+ * Named for what they are doing rather than for the data behind them — "MVP Plan", not
+ * "Sessions" — because the label is the promise, and a founder arrives wanting a plan, not
+ * wanting to manage conversations.
+ */
+const NAV = [
+  { href: routes.dashboard, label: "Dashboard", icon: LayoutDashboardIcon },
+  { href: routes.plan, label: "MVP Plan", icon: MessageSquareIcon },
+  { href: routes.projects, label: "Projects", icon: FolderGitIcon },
+  { href: routes.docs, label: "Documentation", icon: BookOpenIcon },
+] as const;
+
+/**
+ * `/dashboard` is a prefix of every other route, so a plain `startsWith` would light up the
+ * whole nav at once. It alone matches exactly; the rest own their subtrees, which is what
+ * keeps "MVP Plan" highlighted while reading one session.
+ */
+function isActiveNav(pathname: string, href: string): boolean {
+  return href === routes.dashboard
+    ? pathname === href
+    : pathname.startsWith(href);
+}
 
 /**
  * The workspace sidebar, ported from Mesa-LMS's Nexus AI.
@@ -72,16 +104,18 @@ export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip="All sessions"
-                  isActive={pathname === "/dashboard/chat"}
-                  render={<Link href="/dashboard/chat" />}
-                >
-                  <MessageSquareIcon />
-                  <span>All sessions</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {NAV.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    tooltip={item.label}
+                    isActive={isActiveNav(pathname, item.href)}
+                    render={<Link href={item.href} />}
+                  >
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -96,7 +130,7 @@ export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
             <SidebarGroupContent>
               <SidebarMenu>
                 {sessions.map((session) => {
-                  const href = `/dashboard/chat/${session.id}`;
+                  const href = routes.planSession(session.id);
                   const active = pathname === href;
                   return (
                     <SidebarMenuItem key={session.id}>
@@ -121,12 +155,18 @@ export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
                           `truncate` on a flex column does nothing for its children.
                         */}
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden group-data-[collapsible=icon]:hidden">
-                          <span className="truncate text-sm leading-tight">{session.title}</span>
+                          <span className="truncate text-sm leading-tight">
+                            {session.title}
+                          </span>
                           <span className="truncate text-[0.6875rem] leading-tight text-muted-foreground">
-                            {relativeDay(session.lastMessageAt ?? session.createdAt)} ·{" "}
-                            {session.messageCount} message
+                            {relativeDay(
+                              session.lastMessageAt ?? session.createdAt,
+                            )}{" "}
+                            · {session.messageCount} message
                             {session.messageCount === 1 ? "" : "s"}
-                            {session.tier !== null ? ` · Tier ${session.tier}` : ""}
+                            {session.tier !== null
+                              ? ` · Tier ${session.tier}`
+                              : ""}
                           </span>
                         </span>
                       </SidebarMenuButton>
@@ -146,7 +186,7 @@ export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
                         title={session.title}
                         // Deleting or archiving the session you are looking at leaves the route
                         // pointing at nothing; the others just re-render the list in place.
-                        redirectTo={active ? "/dashboard/chat" : undefined}
+                        redirectTo={active ? routes.plan : undefined}
                         className={cn(
                           "absolute top-1/2 right-1 -translate-y-1/2",
                           // `transition` rather than `transition-opacity`: the trigger's own
@@ -197,9 +237,9 @@ function NewSessionButton() {
       return;
     }
     router.push(sessionHref(result.id));
-      // Reset AFTER navigating, not on unmount. This button lives in the sidebar, which is part
-      // of the layout and therefore survives the route change — so nothing ever unmounts it and
-      // a pending flag left set stays set, leaving "Starting…" on screen forever.
+    // Reset AFTER navigating, not on unmount. This button lives in the sidebar, which is part
+    // of the layout and therefore survives the route change — so nothing ever unmounts it and
+    // a pending flag left set stays set, leaving "Starting…" on screen forever.
     setPending(false);
   }
 
@@ -305,7 +345,11 @@ function SidebarUserMenu() {
           View landing page
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onSignOut} disabled={isSigningOut} variant="destructive">
+        <DropdownMenuItem
+          onClick={onSignOut}
+          disabled={isSigningOut}
+          variant="destructive"
+        >
           <LogOutIcon />
           {isSigningOut ? "Logging out…" : "Log out"}
         </DropdownMenuItem>

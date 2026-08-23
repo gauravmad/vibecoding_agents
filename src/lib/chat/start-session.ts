@@ -9,6 +9,8 @@
  * Returns the id; the caller navigates. Kept out of the component so the workspace home and the
  * sidebar button cannot drift apart on how a session gets made.
  */
+
+import { routes } from "@/lib/routes";
 export async function startSession(): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
   let response: Response;
   try {
@@ -30,5 +32,7 @@ export async function startSession(): Promise<{ ok: true; id: string } | { ok: f
 /** Where a new session lives, with an optional opening question carried in the query. */
 export function sessionHref(id: string, question?: string): string {
   const opening = question?.trim();
-  return opening ? `/dashboard/chat/${id}?q=${encodeURIComponent(opening)}` : `/dashboard/chat/${id}`;
+  return opening
+    ? `${routes.planSession(id)}?q=${encodeURIComponent(opening)}`
+    : routes.planSession(id);
 }

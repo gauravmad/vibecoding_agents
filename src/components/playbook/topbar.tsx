@@ -7,6 +7,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
 import { SessionMenu } from "@/components/chat/session-menu";
+import { routes } from "@/lib/routes";
 
 /**
  * The workspace topbar, ported from Mesa-LMS's Nexus AI.
@@ -20,9 +21,15 @@ import { SessionMenu } from "@/components/chat/session-menu";
  * the 3D fill, so it never competes with the composer's send button for attention.
  */
 
+// Longest prefix first: `/dashboard/docs/install` must not be matched by `/dashboard/docs`,
+// and `/dashboard` would swallow everything if it came before its own children.
 const SECTION_LABELS: [string, string][] = [
-  ["/dashboard/chat", "Sessions"],
-  ["/dashboard/settings", "Profile & settings"],
+  [routes.docsInstall, "Installation guide"],
+  [routes.docs, "Documentation"],
+  [routes.projects, "Projects"],
+  [routes.plan, "MVP Plan"],
+  [routes.settings, "Profile & settings"],
+  [routes.dashboard, "Dashboard"],
 ];
 
 function sectionLabel(pathname: string): string {
@@ -33,8 +40,8 @@ function sectionLabel(pathname: string): string {
 export function Topbar({ sessionTitle }: { sessionTitle?: string } = {}) {
   const pathname = usePathname();
 
-  // `/dashboard/chat/<uuid>` — the only route with a session to act on.
-  const match = /^\/dashboard\/chat\/([0-9a-f-]{36})$/.exec(pathname);
+  // `/dashboard/plan/<uuid>` — the only route with a session to act on.
+  const match = /^\/dashboard\/plan\/([0-9a-f-]{36})$/.exec(pathname);
   const sessionId = match?.[1];
 
   return (

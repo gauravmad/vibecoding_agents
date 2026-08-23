@@ -1,26 +1,56 @@
 import type { Metadata } from "next";
 
 import { auth } from "@/auth";
-import { getStats } from "@/lib/chat/api";
+import { getStats, listSessions } from "@/lib/chat/api";
 import { WorkspaceHome } from "@/components/chat/workspace-home";
+import { DashboardOverview } from "@/components/playbook/dashboard-overview";
+import { ScrollablePage } from "@/components/playbook/scrollable-page";
 
 export const metadata: Metadata = {
-  title: "AI CTO",
+  title: "Dashboard",
 };
 
 /**
- * The workspace home.
+ * The workspace home, which is two different pages depending on whether there is anything
+ * to report.
  *
- * Deliberately not a metrics grid. The one thing a founder should do here is start talking, so
- * the page IS the composer — the counts ride along as a single line beneath the starters rather
- * than as a row of tiles competing with it.
+ * **Empty account** — the hero and composer, unchanged. The one thing a founder should do
+ * on their first visit is start talking, and an analytics page showing four zeros is the
+ * worst possible first screen: accurate, and a statement that they have accomplished
+ * nothing.
+ *
+ * **Returning** — analytics and a continuation list. Asking "what are you building?" of
+ * someone who already told us reads as the product having forgotten.
+ *
+ * This is not the composer-versus-list branching an earlier draft proposed. The composer
+ * now lives on MVP Plan, so the two are not competing for one route; this is purely a
+ * first-run screen that stops appearing once there is something to show.
  */
 export default async function DashboardPage() {
   const session = await auth();
   const firstName = (session?.user?.name ?? "").trim().split(/\s+/)[0] || null;
 
-  // A stats failure must not take the whole workspace down; the hero is what matters here.
-  const stats = await getStats().catch(() => null);
+  // Neither failure may take the workspace down. An empty list degrades to the first-run
+  // hero, which is a survivable wrong answer; an error boundary over the home is not.
+  const [stats, sessions] = await Promise.all([
+    getStats().catch(() => null),
+    listSessions(8).catch(() => []),
+  ]);
 
-  return <WorkspaceHome firstName={firstName} stats={stats} />;
+  // The first-run hero manages its own full-height layout and atmosphere, so it must NOT be
+  // wrapped — nesting it in a ScrollArea gives two scrollbars and a hero that no longer fills
+  // the stage.
+  if (sessions.length === 0) {
+    return <WorkspaceHome firstName={firstName} stats={stats} />;
+  }
+
+  return (
+    <ScrollablePage>
+      <DashboardOverview
+        firstName={firstName}
+        stats={stats}
+        sessions={sessions}
+      />
+    </ScrollablePage>
+  );
 }

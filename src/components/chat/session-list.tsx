@@ -4,6 +4,7 @@ import { ArrowUpRightIcon, MessageCircleIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ChatSession } from "@/lib/chat/api";
 import { SessionMenu } from "@/components/chat/session-menu";
+import { routes } from "@/lib/routes";
 
 /**
  * The list of sessions — used on the dashboard and on the session index.
@@ -58,7 +59,7 @@ export function SessionList({ sessions }: { sessions: ChatSession[] }) {
         return (
           <li key={session.id}>
             <Link
-              href={`/dashboard/chat/${session.id}`}
+              href={routes.planSession(session.id)}
               className={cn(
                 "vc-card group relative block overflow-hidden rounded-2xl border border-border/70 bg-card/70 px-4 py-3.5",
                 "transition-colors hover:border-primary/40 hover:bg-[color-mix(in_oklab,var(--nexus-accent)_6%,var(--card))]",

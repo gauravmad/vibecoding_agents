@@ -24,6 +24,7 @@ import { ThinkingIndicator } from "@/components/chat/thinking-indicator";
 import { crossesIstDay, istDay, istFull, istTime } from "@/lib/time";
 import { readSseStream, type ChatEvent } from "@/lib/chat/sse";
 import { createSmoothStream, type SmoothStream } from "@/lib/chat/smooth";
+import { routes } from "@/lib/routes";
 
 /**
  * The live conversation.
@@ -119,7 +120,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
       openedRef.current = true;
       // `history.replaceState`, not `router.replace`: a router navigation re-renders this
       // route and remounts this component, which aborts the request for the same reason.
-      window.history.replaceState(null, "", `/dashboard/chat/${session.id}`);
+      window.history.replaceState(null, "", routes.planSession(session.id));
       void send(opening);
     }, 0);
 

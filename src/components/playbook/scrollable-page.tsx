@@ -14,7 +14,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 export function ScrollablePage({ children }: { children: React.ReactNode }) {
   return (
     <ScrollArea className="min-h-0 flex-1">
-      <div className="@container/main mx-auto w-full max-w-350 p-4 md:p-6">{children}</div>
+      <div className="@container/main mx-auto w-full max-w-350 p-4 md:p-6">
+        {children}
+      </div>
     </ScrollArea>
   );
 }
