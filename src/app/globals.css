@@ -1611,3 +1611,117 @@
     opacity: 0.7;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * MODULE DATASHEET
+ *
+ * The documentation pages read as a technical datasheet rather than as cards:
+ * hairline rules, mono labels, tabular figures, everything aligned to a grid.
+ * A founder here is comparing four ways to build one thing, and comparison is a
+ * job for a table, not for prose in boxes.
+ *
+ * Tier is expressed as COLOUR, so the tier of a row is legible before a single
+ * word is read.
+ *
+ * By HUE at constant lightness, not by the gradient's own cyan → indigo ramp.
+ * That ramp darkens as it advances, and reusing it made Tier 3 measure 3.61:1
+ * against the card — a failing contrast ratio applied, of all things, to the most
+ * complex tier, whose page has the most to read. Encoding rank as lightness means
+ * the further along a founder gets, the harder the page is to see.
+ *
+ * Held at one lightness per theme instead, with ~36 degrees of hue between
+ * neighbours: cyan, blue, violet. Same family as the product's gradient, and all
+ * three equally legible.
+ *
+ * Two sets, because one cannot serve both. At L 0.73 the hues sit at 8:1 on the
+ * dark card and 2.4:1 on a white one — a light-mode reader would get three
+ * pastel smudges. The light values are the same hues taken down to L 0.50.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+.theme-nexus {
+  --tier-1: oklch(0.5 0.15 232);
+  --tier-2: oklch(0.5 0.19 268);
+  --tier-3: oklch(0.5 0.22 305);
+}
+
+.dark .theme-nexus,
+.dark.theme-nexus {
+  --tier-1: oklch(0.73 0.15 232);
+  --tier-2: oklch(0.73 0.16 268);
+  --tier-3: oklch(0.73 0.17 305);
+}
+
+/* Set by the card from its own tier, so every child reads one variable rather
+   than each needing to know which tier it belongs to. */
+[data-tier="1"] {
+  --tier: var(--tier-1);
+}
+[data-tier="2"] {
+  --tier: var(--tier-2);
+}
+[data-tier="3"] {
+  --tier: var(--tier-3);
+}
+
+/* The spine: a hairline that carries the tier colour down the left edge of a
+   card, and thickens on hover. Cheaper than a coloured border on all four sides,
+   and it leaves the card's own edge free to do the work of separating it from
+   the page. */
+.ds-card {
+  position: relative;
+  border-left: 2px solid color-mix(in oklab, var(--tier) 55%, transparent);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.ds-card:hover {
+  border-left-color: var(--tier);
+  background-color: color-mix(in oklab, var(--tier) 4%, var(--card));
+}
+
+/* Column headings and field labels. Small, tracked, and deliberately NOT the
+   muted foreground — at 10px, muted is invisible on this canvas, which is the
+   single biggest reason the first draft could not be read. */
+.ds-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+
+/* A hairline that fades out, for separating rows without drawing a box. */
+.ds-rule {
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--foreground) 14%, transparent),
+    transparent 85%
+  );
+}
+
+/* Package and path chips. A visible surface, because a chip that is only a
+   border reads as an input field. */
+.ds-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  border-radius: 0.3rem;
+  border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
+  padding: 0.1rem 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: color-mix(in oklab, var(--foreground) 82%, transparent);
+}
+
+/* The tier numeral. Large, mono, and mostly transparent — it is a wayfinding
+   mark rather than a thing to read, and at full strength it would outrank the
+   stack name beside it. */
+.ds-tier-mark {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: color-mix(in oklab, var(--tier) 70%, transparent);
+}
