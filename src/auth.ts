@@ -201,7 +201,19 @@ export const authConfig = {
 
       try {
         return { ...token, ...tokenFromSession(await api.refresh(token.refreshToken!)), error: undefined };
-      } catch {
+      } catch (cause) {
+        // Logged before the token is discarded. A bare catch here made this failure
+        // invisible: the user is bounced to sign-in with `reason=expired`, and nothing
+        // anywhere recorded whether the backend said 401, was unreachable, or returned
+        // something unparseable — three different problems with three different fixes.
+        console.error(
+          "[auth] refresh failed, signing the session out: %s",
+          cause instanceof ApiError
+            ? `${cause.code} (${cause.status}) ${cause.message}`
+            : cause instanceof Error
+              ? cause.message
+              : String(cause),
+        );
         /*
          * The chain is broken — revoked, expired, or replayed.
          *

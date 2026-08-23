@@ -120,6 +120,21 @@ async function call<T>(
 
   const body = (await response.json().catch(() => null)) as Envelope<T> | null;
 
+  // Status and error CODE only — never the body, which on these routes carries tokens.
+  if (!response.ok) {
+    const code =
+      body && typeof body === "object" && "error" in body
+        ? (body as { error?: { code?: string } }).error?.code
+        : undefined;
+    console.error(
+      "[auth] %s %s -> %d %s",
+      init.method ?? "GET",
+      path,
+      response.status,
+      code ?? "no-error-code",
+    );
+  }
+
   if (!response.ok || body === null || "error" in body) {
     const error = body && "error" in body ? body.error : null;
     throw new ApiError(
