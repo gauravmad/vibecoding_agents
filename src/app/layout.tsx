@@ -3,6 +3,7 @@ import { Geist_Mono, Poppins } from "next/font/google";
 import "./globals.css";
 
 import { ThemeProvider } from "@/components/shared/theme-provider";
+import { ThemeScript } from "@/components/shared/theme-script";
 import { AuthProviders } from "@/components/auth/auth-providers";
 
 const poppins = Poppins({
@@ -32,13 +33,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${poppins.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {/*
+          Rendered on the server, and first, so the stored theme is on <html> before the
+          browser paints anything. This is what a client component cannot do — React 19
+          warns that a <script> rendered on the client never executes, and it is right.
+        */}
+        <ThemeScript />
+      </head>
       <body className="min-h-full flex flex-col">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          enableSystem={false}
-          disableTransitionOnChange
-        >
+        <ThemeProvider>
           <AuthProviders>{children}</AuthProviders>
         </ThemeProvider>
       </body>

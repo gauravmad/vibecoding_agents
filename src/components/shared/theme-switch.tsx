@@ -7,7 +7,7 @@
 
 import * as React from "react";
 import { flushSync } from "react-dom";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/shared/theme-provider";
 import { AnimatePresence, motion } from "motion/react";
 import { Moon, Sun } from "lucide-react";
 
@@ -48,7 +48,8 @@ export function ThemeSwitch() {
       );
 
       const transition = document.startViewTransition(() => {
-        // flushSync so next-themes applies the class before the snapshot.
+        // flushSync so the class is on <html> before the snapshot. setTheme applies it
+        // synchronously, so this is now guaranteed rather than merely likely.
         flushSync(() => setTheme(next));
       });
 
