@@ -2,25 +2,27 @@
 
 import * as React from "react";
 
-import { applyTheme, DEFAULT_THEME, isTheme, THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
+import { applyTheme, DEFAULT_THEME, type Theme } from "@/lib/theme";
 
 /**
  * Theme state, for the toggle.
  *
- * Replaces `next-themes`, which rendered its pre-paint script from inside a client
- * component — where React 19 correctly warns that a `<script>` will never execute. The
- * script has moved to `<ThemeScript />`, a server component, so it now lands in the HTML
- * and actually runs before first paint. What is left is this: remembering the choice and
- * telling the toggle which icon to show.
+ * Deliberately small. The server already applied the theme to `<html>` from the request
+ * cookie, so this does not have to get the page looking right — it only has to remember
+ * what was chosen, so the toggle can show the correct icon, and write the change.
  *
- * The whole surface is one boolean, because `enableSystem` was already off — the product
- * ships dark and the founder may choose light. Following the OS instead is a feature
- * nobody asked for and the code to support it is most of what this file is not.
+ * `initialTheme` comes from the server, which is what removes the hydration problem the
+ * previous version had to work around: there is no moment where the DOM and this state
+ * disagree, and nothing to reconcile in an effect on mount.
+ *
+ * `enableSystem` is not offered. The product ships dark and a founder may choose light;
+ * following the OS is a feature nobody asked for, and supporting it is most of what this
+ * file is not.
  */
 
 type ThemeContextValue = {
   theme: Theme;
-  /** Identical to `theme`. Kept so the API reads the same as it did, and so a future
+  /** Identical to `theme`. Kept so the API reads the same, and so a future
    *  "follow the system" mode has an obvious place to differ. */
   resolvedTheme: Theme;
   setTheme: (theme: Theme) => void;
@@ -30,59 +32,41 @@ const ThemeContext = React.createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({
   children,
-  defaultTheme = DEFAULT_THEME,
+  initialTheme = DEFAULT_THEME,
 }: {
   children: React.ReactNode;
-  defaultTheme?: Theme;
+  initialTheme?: Theme;
 }) {
-  /**
-   * Seeded from the default, not from localStorage.
-   *
-   * Reading storage during render would produce different markup on the server and the
-   * client, which is a hydration mismatch. The DOM is already correct by this point —
-   * `ThemeScript` set the class before React loaded — so this state only has to catch up,
-   * which the effect below does on mount.
-   */
-  const [theme, setThemeState] = React.useState<Theme>(defaultTheme);
-
-  React.useEffect(() => {
-    try {
-      const stored = localStorage.getItem(THEME_STORAGE_KEY);
-      if (isTheme(stored)) setThemeState(stored);
-    } catch {
-      // Blocked site data. The default stands, and the page is still usable.
-    }
-  }, []);
+  const [theme, setThemeState] = React.useState<Theme>(initialTheme);
 
   const setTheme = React.useCallback((next: Theme) => {
-    // Applied to the DOM FIRST and synchronously. The toggle calls this inside
-    // `flushSync` within a View Transition, and the transition snapshots the document the
-    // moment that callback returns — a class written from an effect arrives too late and
-    // the sweep animates between two identical frames.
+    // Applied to the DOM FIRST and synchronously. The toggle calls this inside `flushSync`
+    // within a View Transition, and the transition snapshots the document the moment that
+    // callback returns — a class written from an effect arrives too late and the sweep
+    // animates between two identical frames.
     applyTheme(next);
     setThemeState(next);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // The theme still changes for this session; it just will not be remembered.
-    }
   }, []);
 
   /**
-   * Keep tabs in step.
+   * Keep other tabs in step.
    *
-   * `storage` fires only in the OTHER tabs, so this cannot loop back on itself. Without it,
-   * switching to light in one tab leaves every other tab dark until it is reloaded.
+   * A cookie fires no storage event, so this polls on focus rather than listening. Cheap,
+   * and it covers the case that actually happens: switching theme in one tab and coming
+   * back to another. A founder does not sit watching two tabs change colour in real time.
    */
   React.useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== THEME_STORAGE_KEY || !isTheme(event.newValue)) return;
-      applyTheme(event.newValue);
-      setThemeState(event.newValue);
+    const sync = () => {
+      const match = document.cookie.match(/(?:^|;\s*)theme=(light|dark)/);
+      const current = match?.[1] as Theme | undefined;
+      if (current && current !== theme) {
+        applyTheme(current);
+        setThemeState(current);
+      }
     };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
+    window.addEventListener("focus", sync);
+    return () => window.removeEventListener("focus", sync);
+  }, [theme]);
 
   const value = React.useMemo<ThemeContextValue>(
     () => ({ theme, resolvedTheme: theme, setTheme }),
