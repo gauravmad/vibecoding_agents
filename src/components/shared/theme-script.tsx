@@ -1,27 +1,33 @@
-import { THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
+import { DEFAULT_THEME, THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
 
 /**
  * The pre-paint theme script.
  *
- * Deliberately a SERVER component. Its entire job is to run before React exists — reading
- * the stored choice and putting the class on `<html>` so the first painted frame is already
- * the right colour. A script that only runs after hydration is a script that has let the
- * founder see a white flash first.
+ * Its whole job is to run before React exists — reading the stored choice and putting the
+ * class on `<html>` so the first painted frame is already the right colour. A script that
+ * only runs after hydration is a script that has let the founder see a white flash first.
  *
- * This is also the fix for React 19's *"Encountered a script tag while rendering React
- * component"* warning. `next-themes` renders exactly this script from inside a client
- * component, where React never executes it and rightly complains. Rendered from the server
- * it lands in the HTML, runs before anything else, and React has nothing to warn about.
+ * **A plain `<script>`, deliberately, and from a server component.**
  *
- * The body is inlined as a string rather than a function reference because it must be
- * self-contained: it executes standalone in the document, with no bundler, no imports and
- * no React.
+ * `next/script` with `beforeInteractive` was tried and reverted: measured at document
+ * commit, the theme class was NOT yet applied, so it reintroduced the flash this component
+ * exists to prevent. React 19 may warn that a script rendered by a component does not
+ * execute on the client — but this one is not meant to run on the client. It runs once, in
+ * the server-rendered HTML, before React loads, which is the only moment that matters.
+ *
+ * If that warning is ever reproduced on a specific route, the fix is to render the class
+ * server-side from a cookie and delete this file — not to move the script somewhere it
+ * fires too late. That trade costs static rendering of the landing page, which is why it
+ * has not been taken yet.
+ *
+ * The body is inlined as a string rather than a function because it must be self-contained:
+ * it executes standalone in the document, with no bundler, no imports and no React.
  *
  * `dangerouslySetInnerHTML` is safe here and only here: the two interpolated values are a
  * module constant and a `"light" | "dark"` union, both passed through `JSON.stringify`. No
  * caller can route user input into this string, and none should ever be allowed to.
  */
-export function ThemeScript({ defaultTheme = "dark" as Theme }: { defaultTheme?: Theme }) {
+export function ThemeScript({ defaultTheme = DEFAULT_THEME }: { defaultTheme?: Theme }) {
   const js = `
 (function () {
   try {

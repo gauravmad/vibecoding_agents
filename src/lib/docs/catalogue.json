@@ -1,0 +1,1773 @@
+{
+  "schema": 1,
+  "categories": [
+    "Interface",
+    "Data",
+    "Authentication",
+    "API",
+    "Storage",
+    "Messaging",
+    "Payments",
+    "Background work",
+    "AI",
+    "Operations",
+    "Integrations",
+    "Deployment"
+  ],
+  "modules": [
+    {
+      "id": "01-frontend",
+      "name": "frontend",
+      "category": "Interface",
+      "variants": [
+        {
+          "kit": "tier-1-nextjs-mongodb",
+          "tier": 1,
+          "stack": "nextjs-mongodb",
+          "stackLabel": "Next.js + MongoDB Atlas",
+          "approach": "Frontend — App Router, feature slices, the four states",
+          "title": "Frontend",
+          "summary": "The app people see. This module sets the structure every future screen is built inside: how files are organised, where the server/client boundary sits, and what a screen must handle before it counts as finished.",
+          "time": "35–55 minutes",
+          "verifiedAgainst": "next 16 · react 19 · @tanstack/react-query 5",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "14-deployment"
+          ],
+          "dependencies": {
+            "next": "^16",
+            "react": "^19",
+            "@tanstack/react-query": "^5"
+          },
+          "env": [],
+          "writes": [
+            "src/app/**",
+            "src/features/**",
+            "src/components/shared/**"
+          ]
+        },
+        {
+          "kit": "tier-1-nextjs-supabase",
+          "tier": 1,
+          "stack": "nextjs-supabase",
+          "stackLabel": "Next.js + Supabase",
+          "approach": "Frontend — App Router, feature slices, the four states",
+          "title": "Frontend",
+          "summary": "The app people see. This module sets the structure every future screen is built inside: how files are organised, where the server/client boundary sits, and what a screen must handle before it counts as finished.",
+          "time": "35–55 minutes",
+          "verifiedAgainst": "next 16 · react 19 · @tanstack/react-query 5",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "14-deployment"
+          ],
+          "dependencies": {
+            "next": "^16",
+            "react": "^19",
+            "@tanstack/react-query": "^5"
+          },
+          "env": [],
+          "writes": [
+            "src/app/**",
+            "src/features/**",
+            "src/components/shared/**"
+          ]
+        },
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "Frontend — Next.js App Router, feature slices, the four states",
+          "title": "Frontend",
+          "summary": "The app people actually see. This module sets the structure every future screen is built inside — how files are organised, how data arrives, and what a screen must handle before it counts as finished.",
+          "time": "40–60 minutes",
+          "verifiedAgainst": "next 16 · react 19 · @tanstack/react-query 5 · typescript 5.6",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "14-deployment"
+          ],
+          "dependencies": {
+            "next": "^16",
+            "react": "^19",
+            "@tanstack/react-query": "^5"
+          },
+          "env": [],
+          "writes": [
+            "frontend/src/app/**",
+            "frontend/src/features/**"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "Frontend — role route groups, feature slices, the four states",
+          "title": "Frontend",
+          "summary": "The app people actually see. This module sets the structure every future screen is built inside — how files are organised, how data arrives, and what a screen must handle before it counts as finished.",
+          "time": "40–60 minutes",
+          "verifiedAgainst": "next 16 · react 19 · @tanstack/react-query 5 · typescript 5.6",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "14-deployment"
+          ],
+          "dependencies": {
+            "next": "^16",
+            "react": "^19",
+            "@tanstack/react-query": "^5"
+          },
+          "env": [],
+          "writes": [
+            "frontend/src/app/**",
+            "frontend/src/features/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "02-ui",
+      "name": "ui",
+      "category": "Interface",
+      "variants": [
+        {
+          "kit": "tier-1-nextjs-mongodb",
+          "tier": 1,
+          "stack": "nextjs-mongodb",
+          "stackLabel": "Next.js + MongoDB Atlas",
+          "approach": "UI & design system — tokens, dark mode, the four states",
+          "title": "UI & design system",
+          "summary": "Making it look like a product rather than a template. Not taste in the abstract — three or four structural decisions that make consistency cheap, so every screen you add later inherits it instead of re-deciding.",
+          "time": "35–55 minutes",
+          "verifiedAgainst": "tailwind 4 · shadcn/ui (2026-08) · next-themes 0.4",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "01-frontend"
+          ],
+          "dependencies": {
+            "tailwindcss": "^4",
+            "next-themes": "^0.4"
+          },
+          "env": [],
+          "writes": [
+            "src/app/globals.css",
+            "src/components/ui/**"
+          ]
+        },
+        {
+          "kit": "tier-1-nextjs-supabase",
+          "tier": 1,
+          "stack": "nextjs-supabase",
+          "stackLabel": "Next.js + Supabase",
+          "approach": "UI & design system — tokens, dark mode, the four states",
+          "title": "UI & design system",
+          "summary": "Making it look like a product rather than a template. Not taste in the abstract — three or four structural decisions that make consistency cheap, so every screen you add later inherits it instead of re-deciding.",
+          "time": "35–55 minutes",
+          "verifiedAgainst": "tailwind 4 · shadcn/ui (2026-08) · next-themes 0.4",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "01-frontend"
+          ],
+          "dependencies": {
+            "tailwindcss": "^4",
+            "next-themes": "^0.4"
+          },
+          "env": [],
+          "writes": [
+            "src/app/globals.css",
+            "src/components/ui/**"
+          ]
+        },
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "UI & design system — tokens, role theming, the four states",
+          "title": "UI & design system",
+          "summary": "Making it look like a product rather than a template. This module is not about taste in the abstract — it is about the three or four structural decisions that make consistency cheap, so that every screen you add later inherits it instead of re-deciding.",
+          "time": "40–60 minutes",
+          "verifiedAgainst": "tailwind 4 · shadcn/ui (2026-08) · next-themes 0.4",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "01-frontend"
+          ],
+          "dependencies": {
+            "tailwindcss": "^4",
+            "class-variance-authority": "^0.7"
+          },
+          "env": [],
+          "writes": [
+            "frontend/src/app/globals.css",
+            "frontend/src/components/ui/**"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "UI & design system — tokens, per-role theming, the four states",
+          "title": "UI & design system",
+          "summary": "Making it look like a product rather than a template. This module is not about taste in the abstract — it is about the three or four structural decisions that make consistency cheap, so that every screen you add later inherits it instead of re-deciding.",
+          "time": "40–60 minutes",
+          "verifiedAgainst": "tailwind 4 · shadcn/ui (2026-08) · next-themes 0.4",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "01-frontend"
+          ],
+          "dependencies": {
+            "tailwindcss": "^4",
+            "class-variance-authority": "^0.7"
+          },
+          "env": [],
+          "writes": [
+            "frontend/src/app/globals.css",
+            "frontend/src/components/ui/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "03-database",
+      "name": "database",
+      "category": "Data",
+      "variants": [
+        {
+          "kit": "tier-1-nextjs-mongodb",
+          "tier": 1,
+          "stack": "nextjs-mongodb",
+          "stackLabel": "Next.js + MongoDB Atlas",
+          "approach": "Database — MongoDB Atlas, schemas, indexes, ownership in every query",
+          "title": "Database",
+          "summary": "Where your data lives, and who owns each document. In this stack that second question is load-bearing in a way it is not elsewhere, because nothing except the query you write is checking ownership.",
+          "time": "45–70 minutes",
+          "verifiedAgainst": "mongoose 8.x · mongodb driver 6.x · atlas (2026-08)",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [],
+          "dependencies": {
+            "mongoose": "^8",
+            "mongodb": "^6"
+          },
+          "env": [
+            {
+              "key": "MONGODB_URI",
+              "public": false,
+              "required": true,
+              "warning": "server-only — it contains credentials"
+            },
+            {
+              "key": "MONGODB_DB",
+              "public": false,
+              "required": true
+            }
+          ],
+          "writes": [
+            "src/lib/db/**",
+            "src/models/**"
+          ]
+        },
+        {
+          "kit": "tier-1-nextjs-supabase",
+          "tier": 1,
+          "stack": "nextjs-supabase",
+          "stackLabel": "Next.js + Supabase",
+          "approach": "Database — Supabase Postgres, migrations as files, RLS on every table",
+          "title": "Database",
+          "summary": "Where your data lives, who owns each row, and — the part unique to this stack — the database enforcing that ownership itself.",
+          "time": "50–80 minutes",
+          "verifiedAgainst": "supabase-js 2.x · supabase cli 1.200 · postgres 15",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [],
+          "dependencies": {
+            "supabase": "^1.200"
+          },
+          "env": [
+            {
+              "key": "NEXT_PUBLIC_SUPABASE_URL",
+              "public": true,
+              "required": true
+            },
+            {
+              "key": "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+              "public": true,
+              "required": true
+            }
+          ],
+          "writes": [
+            "supabase/migrations/**",
+            "src/lib/db/supabase/**",
+            "src/lib/db/supabase/database.types.ts"
+          ]
+        },
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "Database — Prisma migrations, Kysely queries, no runtime ORM",
+          "title": "Database",
+          "summary": "Where your data lives, and — more importantly — who each row belongs to. That belongs-to chain is not just a schema decision; it is your security model, because almost every serious leak in a small product is one endpoint returning a row without checking who owns it.",
+          "time": "50–80 minutes",
+          "verifiedAgainst": "postgres 16 · prisma 7 · kysely 0.27 · pg 8",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [],
+          "dependencies": {
+            "kysely": "^0.27",
+            "pg": "^8",
+            "prisma": "^7",
+            "@prisma/client": "^7"
+          },
+          "env": [
+            {
+              "key": "DATABASE_URL",
+              "public": false,
+              "required": true,
+              "warning": "migrations only — the app pool reads DB_HOST/DB_NAME/DB_USER/DB_PASSWORD"
+            },
+            {
+              "key": "DB_HOST",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "DB_NAME",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "DB_USER",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "DB_PASSWORD",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "DB_POOL_MAX",
+              "public": false,
+              "required": false
+            }
+          ],
+          "writes": [
+            "backend/prisma/schema.prisma",
+            "backend/prisma/migrations/**",
+            "backend/src/core/db/**"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "Database — Prisma migrations, Kysely queries, scope columns",
+          "title": "Database",
+          "summary": "Where your data lives, and — more importantly — who each row belongs to. That belongs-to chain is not just a schema decision; it is your security model, because almost every serious leak in a small product is one endpoint returning a row without checking who owns it.",
+          "time": "50–80 minutes",
+          "verifiedAgainst": "postgres 16 · prisma 7 · kysely 0.27 · pg 8",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [],
+          "dependencies": {
+            "kysely": "^0.27",
+            "pg": "^8",
+            "prisma": "^7",
+            "@prisma/client": "^7"
+          },
+          "env": [
+            {
+              "key": "DATABASE_URL",
+              "public": false,
+              "required": true,
+              "warning": "migrations only — the app pool reads DB_HOST/DB_NAME/DB_USER/DB_PASSWORD"
+            },
+            {
+              "key": "DB_HOST",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "DB_NAME",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "DB_USER",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "DB_PASSWORD",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "DB_POOL_MAX",
+              "public": false,
+              "required": false
+            }
+          ],
+          "writes": [
+            "backend/prisma/schema.prisma",
+            "backend/prisma/migrations/**",
+            "backend/src/core/db/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "04-auth",
+      "name": "auth",
+      "category": "Authentication",
+      "variants": [
+        {
+          "kit": "tier-1-nextjs-mongodb",
+          "tier": 1,
+          "stack": "nextjs-mongodb",
+          "stackLabel": "Next.js + MongoDB Atlas",
+          "approach": "Auth — Auth.js with Google, or self-issued JWT; you pick in the interview",
+          "title": "Auth (login, sessions, permissions)",
+          "summary": "Login, sessions, and who can do what.",
+          "time": "50–80 minutes",
+          "verifiedAgainst": "next-auth 5.x · @auth/mongodb-adapter 3.x · argon2 0.41 · jose 5.9",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "03-database"
+          ],
+          "dependencies": {
+            "next-auth": "^5",
+            "@auth/mongodb-adapter": "^3",
+            "argon2": "^0.41",
+            "zod": "^4"
+          },
+          "env": [
+            {
+              "key": "AUTH_SECRET",
+              "public": false,
+              "required": true,
+              "warning": "minimum 32 bytes — generate, never invent"
+            },
+            {
+              "key": "AUTH_GOOGLE_ID",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "AUTH_GOOGLE_SECRET",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "AUTH_URL",
+              "public": false,
+              "required": false,
+              "warning": "must match the deployed origin exactly"
+            }
+          ],
+          "writes": [
+            "src/auth.ts",
+            "src/app/(auth)/**",
+            "src/app/api/auth/**",
+            "src/proxy.ts",
+            "src/models/user.ts"
+          ]
+        },
+        {
+          "kit": "tier-1-nextjs-supabase",
+          "tier": 1,
+          "stack": "nextjs-supabase",
+          "stackLabel": "Next.js + Supabase",
+          "approach": "Auth — Supabase Auth, email + password and Google OAuth, RLS as authorization",
+          "title": "Auth (login, sessions, permissions)",
+          "summary": "Login, sessions, and who can do what. Supabase Auth handles the hard parts — password hashing, token issuing, OAuth flows, reset emails — so this module is mostly about wiring sessions correctly and remembering the thing that makes this stack safe:",
+          "time": "45–75 minutes",
+          "verifiedAgainst": "@supabase/supabase-js 2.x · @supabase/ssr 0.5 · next 16",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "03-database"
+          ],
+          "dependencies": {
+            "@supabase/supabase-js": "^2",
+            "@supabase/ssr": "^0.5"
+          },
+          "env": [
+            {
+              "key": "NEXT_PUBLIC_SUPABASE_URL",
+              "public": true,
+              "required": true
+            },
+            {
+              "key": "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+              "public": true,
+              "required": true
+            },
+            {
+              "key": "SUPABASE_SERVICE_ROLE_KEY",
+              "public": false,
+              "required": false,
+              "warning": "bypasses ALL RLS — server-only, and only where genuinely unavoidable"
+            }
+          ],
+          "writes": [
+            "src/lib/db/supabase/**",
+            "src/app/(auth)/**",
+            "src/proxy.ts",
+            "supabase/migrations/**"
+          ]
+        },
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "Auth — self-issued JWT, argon2id, rotating refresh cookie, Google OAuth add-on",
+          "title": "Auth (login, tokens, roles)",
+          "summary": "Login, sessions, and who is allowed to do what. This module issues your own tokens rather than delegating to an auth provider — at Tier 2 you own the user table anyway, and the provider's real value (social login) is a hundred lines you can add later without changing anything else.",
+          "time": "60–90 minutes",
+          "verifiedAgainst": "express 5.1 · jose 5.9 · argon2 0.41 · zod 4 · next 16",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "03-database",
+            "05-api"
+          ],
+          "dependencies": {
+            "jose": "^5.9",
+            "argon2": "^0.41",
+            "cookie-parser": "^1.4",
+            "zod": "^4"
+          },
+          "env": [
+            {
+              "key": "JWT_ACCESS_SECRET",
+              "public": false,
+              "required": true,
+              "warning": "minimum 32 bytes — generate, never invent"
+            },
+            {
+              "key": "JWT_REFRESH_SECRET",
+              "public": false,
+              "required": true,
+              "warning": "must differ from JWT_ACCESS_SECRET"
+            },
+            {
+              "key": "GOOGLE_CLIENT_ID",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "GOOGLE_CLIENT_SECRET",
+              "public": false,
+              "required": false
+            }
+          ],
+          "writes": [
+            "backend/src/core/auth/jwt.ts",
+            "backend/src/core/auth/password.ts",
+            "backend/src/core/auth/rbac.ts",
+            "backend/src/core/auth/login-limiter.ts",
+            "backend/src/modules/auth/**",
+            "frontend/src/lib/auth/token-store.ts",
+            "frontend/src/lib/auth/auth-context.tsx"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "Auth, roles and scoped permissions — the module that defines Tier 3",
+          "title": "Auth, roles and scoped permissions",
+          "summary": "This is the module that defines Tier 3. Everything else here is Tier 2 with more of it; scoped role-based access control is the thing that is actually different.",
+          "time": "2–4 hours",
+          "verifiedAgainst": "express 5.1 · jose 5.9 · argon2 0.41 · zod 4 · next 16",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "03-database",
+            "05-api"
+          ],
+          "dependencies": {
+            "jose": "^5.9",
+            "argon2": "^0.41",
+            "cookie-parser": "^1.4",
+            "zod": "^4"
+          },
+          "env": [
+            {
+              "key": "JWT_ACCESS_SECRET",
+              "public": false,
+              "required": true,
+              "warning": "minimum 32 bytes — generate, never invent"
+            },
+            {
+              "key": "JWT_REFRESH_SECRET",
+              "public": false,
+              "required": true,
+              "warning": "must differ from JWT_ACCESS_SECRET"
+            }
+          ],
+          "writes": [
+            "backend/src/core/auth/**",
+            "backend/src/core/audit/audit.ts",
+            "backend/src/shared/roles.ts",
+            "backend/src/modules/auth/**",
+            "frontend/src/lib/auth/**",
+            "frontend/src/lib/config/navigation.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "05-api",
+      "name": "api",
+      "category": "API",
+      "variants": [
+        {
+          "kit": "tier-1-nextjs-mongodb",
+          "tier": 1,
+          "stack": "nextjs-mongodb",
+          "stackLabel": "Next.js + MongoDB Atlas",
+          "approach": "API layer — Route Handlers, one envelope, ownership enforced every time",
+          "title": "The API layer",
+          "summary": "How your screens get data. Unlike the Supabase stack, every read and write goes through a Route Handler — there is no safe way for a browser to query MongoDB directly, and any tutorial suggesting otherwise is describing an exposed database.",
+          "time": "40–60 minutes",
+          "verifiedAgainst": "next 16 · zod 4 · @tanstack/react-query 5 · mongoose 8",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "01-frontend"
+          ],
+          "dependencies": {
+            "zod": "^4",
+            "@tanstack/react-query": "^5"
+          },
+          "env": [],
+          "writes": [
+            "src/app/api/**",
+            "src/lib/api/**"
+          ]
+        },
+        {
+          "kit": "tier-1-nextjs-supabase",
+          "tier": 1,
+          "stack": "nextjs-supabase",
+          "stackLabel": "Next.js + Supabase",
+          "approach": "API layer — Route Handlers, one envelope, shaped for the Tier 2 move",
+          "title": "The API layer",
+          "summary": "How your screens get data. At Tier 1 you have two legitimate paths — query Supabase directly from a server component, or go through a Route Handler — and knowing which to use when is most of this module.",
+          "time": "40–60 minutes",
+          "verifiedAgainst": "next 16 · zod 4 · @tanstack/react-query 5 · @supabase/ssr 0.5",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "01-frontend"
+          ],
+          "dependencies": {
+            "zod": "^4",
+            "@tanstack/react-query": "^5"
+          },
+          "env": [],
+          "writes": [
+            "src/app/api/**",
+            "src/lib/api/**"
+          ]
+        },
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "API layer — one envelope, one typed client, one refresh",
+          "title": "The API layer",
+          "summary": "The seam between your frontend and your backend. Get this right once and every future module is a small addition; get it wrong and every future module pays a tax you cannot see until you have forty of them.",
+          "time": "45–70 minutes",
+          "verifiedAgainst": "express 5.1 · zod 4 · @tanstack/react-query 5 · next 16",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "01-frontend"
+          ],
+          "dependencies": {
+            "express": "^5.1",
+            "zod": "^4",
+            "@tanstack/react-query": "^5"
+          },
+          "env": [
+            {
+              "key": "NEXT_PUBLIC_API_URL",
+              "public": true,
+              "required": true
+            }
+          ],
+          "writes": [
+            "backend/src/shared/api-response.ts",
+            "backend/src/core/errors/index.ts",
+            "backend/src/core/http/middleware/error-handler.ts",
+            "frontend/src/lib/api/client.ts",
+            "frontend/src/lib/api/query-keys.ts"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "API layer — one envelope, one typed client, guards before handlers",
+          "title": "The API layer",
+          "summary": "The seam between your frontend and your backend. Get this right once and every future module is a small addition; get it wrong and every future module pays a tax you cannot see until you have forty of them.",
+          "time": "45–70 minutes",
+          "verifiedAgainst": "express 5.1 · zod 4 · @tanstack/react-query 5 · next 16",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "01-frontend"
+          ],
+          "dependencies": {
+            "express": "^5.1",
+            "zod": "^4",
+            "@tanstack/react-query": "^5"
+          },
+          "env": [
+            {
+              "key": "NEXT_PUBLIC_API_URL",
+              "public": true,
+              "required": true
+            }
+          ],
+          "writes": [
+            "backend/src/shared/api-response.ts",
+            "backend/src/core/errors/index.ts",
+            "backend/src/core/http/middleware/error-handler.ts",
+            "frontend/src/lib/api/client.ts",
+            "frontend/src/lib/api/query-keys.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "06-files",
+      "name": "files",
+      "category": "Storage",
+      "variants": [
+        {
+          "kit": "tier-1-nextjs-mongodb",
+          "tier": 1,
+          "stack": "nextjs-mongodb",
+          "stackLabel": "Next.js + MongoDB Atlas",
+          "approach": "File storage — direct to bucket with a presigned ticket",
+          "title": "File storage",
+          "summary": "Images, documents, video. MongoDB is not a file store — GridFS exists and is the wrong answer for user uploads — so files go to an S3-compatible bucket, and Mongo holds a document describing each one.",
+          "time": "45–70 minutes",
+          "verifiedAgainst": "@aws-sdk/client-s3 3.x · @aws-sdk/s3-request-presigner 3.x",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "04-auth"
+          ],
+          "dependencies": {
+            "@aws-sdk/client-s3": "^3",
+            "@aws-sdk/s3-request-presigner": "^3"
+          },
+          "env": [
+            {
+              "key": "STORAGE_BUCKET",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "STORAGE_REGION",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "STORAGE_ACCESS_KEY_ID",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "STORAGE_SECRET_ACCESS_KEY",
+              "public": false,
+              "required": false,
+              "warning": "server-only — never reaches the browser"
+            }
+          ],
+          "writes": [
+            "src/lib/storage/**",
+            "src/app/api/uploads/**",
+            "src/models/file.ts"
+          ]
+        },
+        {
+          "kit": "tier-1-nextjs-supabase",
+          "tier": 1,
+          "stack": "nextjs-supabase",
+          "stackLabel": "Next.js + Supabase",
+          "approach": "File storage — Supabase Storage with bucket policies",
+          "title": "File storage",
+          "summary": "Images, documents, video. Supabase Storage gives you buckets that upload directly from the browser, with access controlled by storage policies — the same RLS mechanism as your tables, applied to files.",
+          "time": "35–60 minutes",
+          "verifiedAgainst": "@supabase/supabase-js 2.x · supabase storage (2026-08)",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "04-auth"
+          ],
+          "dependencies": {
+            "@supabase/supabase-js": "^2"
+          },
+          "env": [],
+          "writes": [
+            "src/lib/db/supabase/storage.ts",
+            "supabase/migrations/**"
+          ]
+        },
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "File storage — direct to bucket with a signed ticket",
+          "title": "File storage",
+          "summary": "Images, video, PDFs. The single decision that matters here: file bytes never travel through your API. The browser uploads straight to the bucket using a short-lived signed ticket your API issues after checking permissions.",
+          "time": "50–80 minutes",
+          "verifiedAgainst": "@aws-sdk/client-s3 3.x · @aws-sdk/s3-request-presigner 3.x",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "04-auth",
+            "05-api"
+          ],
+          "dependencies": {
+            "@aws-sdk/client-s3": "^3",
+            "@aws-sdk/s3-request-presigner": "^3"
+          },
+          "env": [
+            {
+              "key": "STORAGE_BUCKET",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "STORAGE_REGION",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "STORAGE_ACCESS_KEY_ID",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "STORAGE_SECRET_ACCESS_KEY",
+              "public": false,
+              "required": true,
+              "warning": "server-only — never reaches the browser"
+            }
+          ],
+          "writes": [
+            "backend/src/core/storage/**",
+            "backend/src/modules/uploads/**",
+            "frontend/src/lib/api/upload.ts"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "File storage — direct to bucket with a signed ticket",
+          "title": "File storage",
+          "summary": "Images, video, PDFs. The single decision that matters here: file bytes never travel through your API. The browser uploads straight to the bucket using a short-lived signed ticket your API issues after checking permissions.",
+          "time": "50–80 minutes",
+          "verifiedAgainst": "@aws-sdk/client-s3 3.x · @aws-sdk/s3-request-presigner 3.x",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "04-auth",
+            "05-api"
+          ],
+          "dependencies": {
+            "@aws-sdk/client-s3": "^3",
+            "@aws-sdk/s3-request-presigner": "^3"
+          },
+          "env": [
+            {
+              "key": "STORAGE_BUCKET",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "STORAGE_REGION",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "STORAGE_ACCESS_KEY_ID",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "STORAGE_SECRET_ACCESS_KEY",
+              "public": false,
+              "required": true,
+              "warning": "server-only — never reaches the browser"
+            }
+          ],
+          "writes": [
+            "backend/src/core/storage/**",
+            "backend/src/modules/uploads/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "07-email",
+      "name": "email",
+      "category": "Messaging",
+      "variants": [
+        {
+          "kit": "tier-1-nextjs-mongodb",
+          "tier": 1,
+          "stack": "nextjs-mongodb",
+          "stackLabel": "Next.js + MongoDB Atlas",
+          "approach": "Email — DNS first, templates second, never inside a request",
+          "title": "Email",
+          "summary": "Password resets, welcome mail, invitations. The code here is easy; the delivery is hard. An email that sends successfully and lands in spam has failed, and your provider's dashboard will call it a success.",
+          "time": "35–60 minutes, plus DNS propagation",
+          "verifiedAgainst": "resend 4.x · argon2 0.41",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "04-auth"
+          ],
+          "dependencies": {
+            "resend": "^4"
+          },
+          "env": [
+            {
+              "key": "RESEND_API_KEY",
+              "public": false,
+              "required": false,
+              "warning": "server-only"
+            },
+            {
+              "key": "MAIL_FROM",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "NEXT_PUBLIC_SITE_URL",
+              "public": true,
+              "required": true,
+              "warning": "every link in every email is built from this"
+            }
+          ],
+          "writes": [
+            "src/lib/email/**",
+            "src/models/password-reset-token.ts"
+          ]
+        },
+        {
+          "kit": "tier-1-nextjs-supabase",
+          "tier": 1,
+          "stack": "nextjs-supabase",
+          "stackLabel": "Next.js + Supabase",
+          "approach": "Email — Supabase auth mail, plus your own transactional sends",
+          "title": "Email",
+          "summary": "You have two kinds of email in this stack, and confusing them costs an afternoon:",
+          "time": "30–60 minutes, plus DNS propagation",
+          "verifiedAgainst": "resend 4.x · supabase auth (2026-08)",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "04-auth"
+          ],
+          "dependencies": {
+            "resend": "^4"
+          },
+          "env": [
+            {
+              "key": "RESEND_API_KEY",
+              "public": false,
+              "required": false,
+              "warning": "server-only"
+            },
+            {
+              "key": "MAIL_FROM",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "NEXT_PUBLIC_SITE_URL",
+              "public": true,
+              "required": true,
+              "warning": "every link in every email is built from this"
+            }
+          ],
+          "writes": [
+            "src/lib/email/**"
+          ]
+        },
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "Email — DNS first, templates second, never inside a request",
+          "title": "Email",
+          "summary": "Password resets, receipts, invitations. Email is the module where the code is easy and the delivery is hard: an email that sends successfully and lands in spam has failed, and your provider's dashboard will call it a success.",
+          "time": "40–70 minutes, plus DNS propagation",
+          "verifiedAgainst": "@aws-sdk/client-ses 3.x · resend 4.x",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [],
+          "dependencies": {
+            "@aws-sdk/client-ses": "^3"
+          },
+          "env": [
+            {
+              "key": "MAIL_FROM",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "AWS_REGION",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "FRONTEND_URL",
+              "public": false,
+              "required": true,
+              "warning": "every link in every email is built from this"
+            }
+          ],
+          "writes": [
+            "backend/src/core/email/**"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "Email — DNS first, templates second, bulk sends through jobs",
+          "title": "Email",
+          "summary": "Password resets, receipts, invitations. Email is the module where the code is easy and the delivery is hard: an email that sends successfully and lands in spam has failed, and your provider's dashboard will call it a success.",
+          "time": "40–70 minutes, plus DNS propagation",
+          "verifiedAgainst": "@aws-sdk/client-ses 3.x · resend 4.x",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "10-jobs"
+          ],
+          "dependencies": {
+            "@aws-sdk/client-ses": "^3"
+          },
+          "env": [
+            {
+              "key": "MAIL_FROM",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "AWS_REGION",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "FRONTEND_URL",
+              "public": false,
+              "required": true,
+              "warning": "every link in every email is built from this"
+            }
+          ],
+          "writes": [
+            "backend/src/core/email/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "09-notifications",
+      "name": "notifications",
+      "category": "Messaging",
+      "variants": [
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "Notifications, push & PWA — in-app first, then push, then installable",
+          "title": "Notifications, push & PWA",
+          "summary": "Telling people something happened — a bell icon in the app, a notification on their phone, and an installable app without an app store.",
+          "time": "4–8 hours",
+          "verifiedAgainst": "firebase-admin 13 · firebase js sdk 11 · next 16",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "04-auth",
+            "10-jobs"
+          ],
+          "dependencies": {
+            "firebase-admin": "^13",
+            "firebase": "^11"
+          },
+          "env": [
+            {
+              "key": "FIREBASE_SERVICE_ACCOUNT_JSON",
+              "public": false,
+              "required": false,
+              "warning": "server-only, gitignored — this is the secret half"
+            },
+            {
+              "key": "NEXT_PUBLIC_FIREBASE_API_KEY",
+              "public": true,
+              "required": false,
+              "warning": "public by design — Firebase web config is meant to ship to the browser"
+            },
+            {
+              "key": "NEXT_PUBLIC_FIREBASE_VAPID_KEY",
+              "public": true,
+              "required": false,
+              "warning": "public key — correct with the prefix"
+            }
+          ],
+          "writes": [
+            "backend/src/core/push/**",
+            "backend/src/modules/notifications/**",
+            "frontend/src/lib/firebase/**",
+            "frontend/public/firebase-messaging-sw.js",
+            "frontend/public/manifest.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "08-payments",
+      "name": "payments",
+      "category": "Payments",
+      "variants": [
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "Payments — the webhook is the source of truth, not the client",
+          "title": "Payments",
+          "summary": "Taking money. This module has one rule that outranks everything else in this entire kit:",
+          "time": "1–2 days for one-time payments; 3–5 days for subscriptions",
+          "verifiedAgainst": "razorpay 2.9 · stripe 17 · node 20",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "04-auth",
+            "10-jobs"
+          ],
+          "dependencies": {
+            "razorpay": "^2.9"
+          },
+          "env": [
+            {
+              "key": "PAYMENT_KEY_ID",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "PAYMENT_KEY_SECRET",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "PAYMENT_WEBHOOK_SECRET",
+              "public": false,
+              "required": true,
+              "warning": "signature is verified against the RAW body, before any JSON parsing"
+            }
+          ],
+          "writes": [
+            "backend/src/modules/payments/**"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "Payments — the webhook is the source of truth, refunds are audited",
+          "title": "Payments",
+          "summary": "Taking money. This module has one rule that outranks everything else in this entire kit:",
+          "time": "1–2 days for one-time payments; 3–5 days for subscriptions",
+          "verifiedAgainst": "razorpay 2.9 · stripe 17 · node 20",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "04-auth",
+            "10-jobs"
+          ],
+          "dependencies": {
+            "razorpay": "^2.9"
+          },
+          "env": [
+            {
+              "key": "PAYMENT_KEY_ID",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "PAYMENT_KEY_SECRET",
+              "public": false,
+              "required": true
+            },
+            {
+              "key": "PAYMENT_WEBHOOK_SECRET",
+              "public": false,
+              "required": true,
+              "warning": "signature is verified against the RAW body, before any JSON parsing"
+            }
+          ],
+          "writes": [
+            "backend/src/modules/payments/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "10-jobs",
+      "name": "jobs",
+      "category": "Background work",
+      "variants": [
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "Background jobs — a jobs table before a queue service",
+          "title": "Background jobs",
+          "summary": "Work that happens with nobody waiting: sending mail, generating a report, syncing a sheet, retrying a failed webhook.",
+          "time": "50–80 minutes",
+          "verifiedAgainst": "postgres 16 · kysely 0.27 · node 20",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "03-database"
+          ],
+          "dependencies": {},
+          "env": [
+            {
+              "key": "JOB_WORKER_ENABLED",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "CRON_SECRET",
+              "public": false,
+              "required": false,
+              "warning": "without it your scheduled endpoint is a public endpoint"
+            }
+          ],
+          "writes": [
+            "backend/src/core/jobs/**",
+            "backend/prisma/migrations/**"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "Background jobs — a jobs table, a worker deployable, idempotent handlers",
+          "title": "Background jobs",
+          "summary": "Work that happens with nobody waiting: sending mail, generating a report, syncing a sheet, retrying a failed webhook.",
+          "time": "50–80 minutes",
+          "verifiedAgainst": "postgres 16 · kysely 0.27 · node 20",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "03-database"
+          ],
+          "dependencies": {},
+          "env": [
+            {
+              "key": "JOB_WORKER_ENABLED",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "CRON_SECRET",
+              "public": false,
+              "required": false,
+              "warning": "without it your scheduled endpoint is a public endpoint"
+            }
+          ],
+          "writes": [
+            "backend/src/core/jobs/**",
+            "backend/prisma/migrations/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "11-ai",
+      "name": "ai",
+      "category": "AI",
+      "variants": [
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "AI features — scoped retrieval, hard caps, build this last",
+          "title": "AI features",
+          "summary": "Build this last. It is last in the dependency map for a reason: an AI feature inherits whatever your permission model actually is, not what you believe it is. If scoping is half-enforced, an assistant will cheerfully surface the half you missed — in fluent prose, to the wrong person.",
+          "time": "1–3 days",
+          "verifiedAgainst": "openai sdk 4.x · @anthropic-ai/sdk 0.6x · pgvector 0.8",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "04-auth",
+            "05-api",
+            "10-jobs",
+            "12-observability"
+          ],
+          "dependencies": {
+            "openai": "^4"
+          },
+          "env": [
+            {
+              "key": "AI_API_KEY",
+              "public": false,
+              "required": false,
+              "warning": "server-only — never called from a client component"
+            },
+            {
+              "key": "AI_DAILY_TOKEN_CAP",
+              "public": false,
+              "required": false,
+              "warning": "without a cap, one loop is a four-figure bill"
+            },
+            {
+              "key": "AI_TURN_TIMEOUT_MS",
+              "public": false,
+              "required": false,
+              "warning": "must sit below your platform's request deadline"
+            }
+          ],
+          "writes": [
+            "backend/src/core/ai/**",
+            "backend/src/modules/*-ai/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "12-observability",
+      "name": "observability",
+      "category": "Operations",
+      "variants": [
+        {
+          "kit": "tier-1-nextjs-mongodb",
+          "tier": 1,
+          "stack": "nextjs-mongodb",
+          "stackLabel": "Next.js + MongoDB Atlas",
+          "approach": "Observability — knowing it broke before your users tell you",
+          "title": "Observability",
+          "summary": "Knowing it broke before your users tell you. You get a lot for free here — Vercel captures every function invocation, Atlas records slow queries and connection counts — so this module is mostly about making that findable, and adding the two things it does not give you: error tracking and an alert.",
+          "time": "25–45 minutes",
+          "verifiedAgainst": "@sentry/nextjs 8 · next 16 · atlas (2026-08)",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "05-api"
+          ],
+          "dependencies": {
+            "@sentry/nextjs": "^8"
+          },
+          "env": [
+            {
+              "key": "NEXT_PUBLIC_SENTRY_DSN",
+              "public": true,
+              "required": false,
+              "warning": "public identifier, not a secret — correct with the prefix"
+            }
+          ],
+          "writes": [
+            "src/app/api/health/route.ts",
+            "src/app/global-error.tsx",
+            "sentry.*.config.ts"
+          ]
+        },
+        {
+          "kit": "tier-1-nextjs-supabase",
+          "tier": 1,
+          "stack": "nextjs-supabase",
+          "stackLabel": "Next.js + Supabase",
+          "approach": "Observability — knowing it broke before your users tell you",
+          "title": "Observability",
+          "summary": "Knowing it broke before your users tell you. At Tier 1 you get a great deal for free — Vercel captures function logs, Supabase logs every query — so this module is mostly about making that free information findable, and adding the two things it does not give you: error tracking and an alert.",
+          "time": "25–40 minutes",
+          "verifiedAgainst": "@sentry/nextjs 8 · next 16 · vercel (2026-08)",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "05-api"
+          ],
+          "dependencies": {
+            "@sentry/nextjs": "^8"
+          },
+          "env": [
+            {
+              "key": "NEXT_PUBLIC_SENTRY_DSN",
+              "public": true,
+              "required": false,
+              "warning": "public identifier, not a secret — this one is correct with the prefix"
+            }
+          ],
+          "writes": [
+            "src/app/api/health/route.ts",
+            "src/app/global-error.tsx",
+            "sentry.*.config.ts"
+          ]
+        },
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "Observability — health endpoints, one log line per request, alerts",
+          "title": "Observability",
+          "summary": "Knowing it broke before your users tell you. At Tier 2 the question is no longer \"is it up\" — it is \"which request is slow, for whom, and since when\", and you can only answer that if you decided the log format before you needed it.",
+          "time": "35–55 minutes",
+          "verifiedAgainst": "pino 9 · pino-http 10 · helmet 8 · @sentry/node 8",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "05-api"
+          ],
+          "dependencies": {
+            "pino": "^9",
+            "pino-http": "^10",
+            "helmet": "^8",
+            "compression": "^1.7"
+          },
+          "env": [
+            {
+              "key": "LOG_LEVEL",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "SENTRY_DSN",
+              "public": false,
+              "required": false
+            }
+          ],
+          "writes": [
+            "backend/src/core/logging/**",
+            "backend/src/core/http/app.ts"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "Observability & audit — one log line per request, an append-only trail",
+          "title": "Observability & audit",
+          "summary": "Knowing it broke before your users tell you — and, new at this tier, knowing who changed what.",
+          "time": "1–2 hours",
+          "verifiedAgainst": "pino 9 · pino-http 10 · helmet 8 · @sentry/node 8",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [
+            "05-api",
+            "04-auth"
+          ],
+          "dependencies": {
+            "pino": "^9",
+            "pino-http": "^10",
+            "helmet": "^8",
+            "compression": "^1.7"
+          },
+          "env": [
+            {
+              "key": "LOG_LEVEL",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "SENTRY_DSN",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "DOCS_USERNAME",
+              "public": false,
+              "required": false
+            },
+            {
+              "key": "DOCS_PASSWORD",
+              "public": false,
+              "required": false,
+              "warning": "gates the richer status page"
+            }
+          ],
+          "writes": [
+            "backend/src/core/logging/**",
+            "backend/src/core/audit/**",
+            "backend/src/modules/audit/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "13-integrations",
+      "name": "integrations",
+      "category": "Integrations",
+      "variants": [
+        {
+          "kit": "tier-1-nextjs-mongodb",
+          "tier": 1,
+          "stack": "nextjs-mongodb",
+          "stackLabel": "Next.js + MongoDB Atlas",
+          "approach": "Third-party integrations — one client per service, contained failure",
+          "title": "Third-party integrations",
+          "summary": "Talking to somebody else's API — Google Sheets, WhatsApp, an SMS gateway, a CRM. The shape is always the same, which is the point: learn it once and every future integration is an afternoon.",
+          "time": "25–45 minutes for the shape, then ~1 hour per service",
+          "verifiedAgainst": "next 16 · zod 4 · node 20",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "05-api"
+          ],
+          "dependencies": {},
+          "env": [],
+          "writes": [
+            "src/lib/integrations/**"
+          ]
+        },
+        {
+          "kit": "tier-1-nextjs-supabase",
+          "tier": 1,
+          "stack": "nextjs-supabase",
+          "stackLabel": "Next.js + Supabase",
+          "approach": "Third-party integrations — one client per service, contained failure",
+          "title": "Third-party integrations",
+          "summary": "Talking to somebody else's API — Google Sheets, WhatsApp, an SMS gateway, a CRM. The shape is always the same, which is the point: learn it once and every future integration is an afternoon.",
+          "time": "25–45 minutes for the shape, then ~1 hour per service",
+          "verifiedAgainst": "next 16 · zod 4 · node 20",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "05-api"
+          ],
+          "dependencies": {},
+          "env": [],
+          "writes": [
+            "src/lib/integrations/**"
+          ]
+        },
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "Third-party integrations — one client per service, contained failure",
+          "title": "Third-party integrations",
+          "summary": "Talking to somebody else's API — Google Sheets, WhatsApp, a CRM, an SMS gateway. The shape is always the same, which is the point of this module: learn it once and every future integration is an afternoon.",
+          "time": "30–50 minutes for the shape, then ~1 hour per service",
+          "verifiedAgainst": "node 20 · undici/fetch · zod 4",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "05-api"
+          ],
+          "dependencies": {},
+          "env": [],
+          "writes": [
+            "backend/src/core/integrations/**"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "Third-party integrations — one client per service, contained failure",
+          "title": "Third-party integrations",
+          "summary": "Talking to somebody else's API — Google Sheets, WhatsApp, a CRM, an SMS gateway. The shape is always the same, which is the point of this module: learn it once and every future integration is an afternoon.",
+          "time": "30–50 minutes for the shape, then ~1 hour per service",
+          "verifiedAgainst": "node 20 · undici/fetch · zod 4",
+          "lastVerified": "2026-08-19",
+          "core": false,
+          "requires": [
+            "05-api"
+          ],
+          "dependencies": {},
+          "env": [],
+          "writes": [
+            "backend/src/core/integrations/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "14-deployment",
+      "name": "deployment",
+      "category": "Deployment",
+      "variants": [
+        {
+          "kit": "tier-1-nextjs-mongodb",
+          "tier": 1,
+          "stack": "nextjs-mongodb",
+          "stackLabel": "Next.js + MongoDB Atlas",
+          "approach": "Deployment — one app on Vercel, Atlas beside it",
+          "title": "Deployment",
+          "summary": "Getting it on the internet. One repository, one git push, Vercel builds it — which is exactly why it should be done before the app does anything.",
+          "time": "30–50 minutes",
+          "verifiedAgainst": "next 16 · vercel cli 39 · atlas (2026-08)",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [],
+          "dependencies": {},
+          "env": [
+            {
+              "key": "MONGODB_URI",
+              "public": false,
+              "required": true,
+              "warning": "contains the database password — server-only, never NEXT_PUBLIC_"
+            },
+            {
+              "key": "NEXT_PUBLIC_SITE_URL",
+              "public": true,
+              "required": true
+            }
+          ],
+          "writes": [
+            "vercel.json",
+            "src/lib/config/env.ts"
+          ]
+        },
+        {
+          "kit": "tier-1-nextjs-supabase",
+          "tier": 1,
+          "stack": "nextjs-supabase",
+          "stackLabel": "Next.js + Supabase",
+          "approach": "Deployment — one app, one push, live on Vercel",
+          "title": "Deployment",
+          "summary": "Getting it on the internet. At Tier 1 this is genuinely easy — one repository, one git push, Vercel builds it — which is exactly why it should be done before the app does anything.",
+          "time": "25–45 minutes",
+          "verifiedAgainst": "next 16 · vercel cli 39 · supabase cli 1.200",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [],
+          "dependencies": {},
+          "env": [
+            {
+              "key": "NEXT_PUBLIC_SUPABASE_URL",
+              "public": true,
+              "required": true
+            },
+            {
+              "key": "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+              "public": true,
+              "required": true,
+              "warning": "public by design — it is safe ONLY because RLS is on. Without RLS it reads your whole database."
+            },
+            {
+              "key": "SUPABASE_SERVICE_ROLE_KEY",
+              "public": false,
+              "required": false,
+              "warning": "bypasses ALL RLS. Server-only. Never prefix with NEXT_PUBLIC_."
+            }
+          ],
+          "writes": [
+            "vercel.json",
+            "src/lib/config/env.ts"
+          ]
+        },
+        {
+          "kit": "tier-2-express-postgres",
+          "tier": 2,
+          "stack": "express-postgres",
+          "stackLabel": "Next.js + Express + Postgres",
+          "approach": "Deployment — Vercel frontend, a host beside it for the API",
+          "title": "Deployment",
+          "summary": "Getting it on the internet, and keeping it there. This is module 14 by number and module 1 by order: deploy an empty app before it does anything, and deployment stops being a variable for the rest of the build.",
+          "time": "40–70 minutes",
+          "verifiedAgainst": "next 16 · vercel cli 39 · node 20",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [],
+          "dependencies": {},
+          "env": [
+            {
+              "key": "NEXT_PUBLIC_API_URL",
+              "public": true,
+              "required": true,
+              "warning": "inlined at build time — changing it needs a redeploy, not a restart"
+            },
+            {
+              "key": "CORS_ORIGINS",
+              "public": false,
+              "required": true
+            }
+          ],
+          "writes": [
+            "frontend/vercel.json",
+            "backend/Dockerfile",
+            "backend/src/core/http/app.ts"
+          ]
+        },
+        {
+          "kit": "tier-3-express-postgres-platform",
+          "tier": 3,
+          "stack": "express-postgres-platform",
+          "stackLabel": "Next.js + Express + Postgres (platform)",
+          "approach": "Deployment — frontend, API and worker, deployed separately",
+          "title": "Deployment",
+          "summary": "Getting it on the internet, and keeping it there. This is module 14 by number and module 1 by order: deploy an empty app before it does anything, and deployment stops being a variable for the rest of the build.",
+          "time": "40–70 minutes",
+          "verifiedAgainst": "next 16 · vercel cli 39 · node 20",
+          "lastVerified": "2026-08-19",
+          "core": true,
+          "requires": [],
+          "dependencies": {},
+          "env": [
+            {
+              "key": "NEXT_PUBLIC_API_URL",
+              "public": true,
+              "required": true,
+              "warning": "inlined at build time — changing it needs a redeploy"
+            },
+            {
+              "key": "CORS_ORIGINS",
+              "public": false,
+              "required": true
+            }
+          ],
+          "writes": [
+            "frontend/vercel.json",
+            "backend/Dockerfile",
+            "backend/src/core/http/app.ts"
+          ]
+        }
+      ]
+    }
+  ]
+}

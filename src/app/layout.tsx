@@ -33,15 +33,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${poppins.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
+      <body className="min-h-full flex flex-col">
         {/*
-          Rendered on the server, and first, so the stored theme is on <html> before the
-          browser paints anything. This is what a client component cannot do — React 19
-          warns that a <script> rendered on the client never executes, and it is right.
+          Injected into the initial HTML by Next rather than rendered as an element, so the
+          stored theme is on <html> before the browser paints and React never encounters a
+          script tag in its own tree.
         */}
         <ThemeScript />
-      </head>
-      <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <AuthProviders>{children}</AuthProviders>
         </ThemeProvider>
