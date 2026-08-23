@@ -80,7 +80,11 @@ type Envelope<T> = { data: T } | { error: { code: string; message: string } };
 async function accessToken(): Promise<string> {
   const session = await auth();
   if (!session?.accessToken) {
-    throw new ApiError("UNAUTHENTICATED", "Your session expired. Please sign in again.", 401);
+    throw new ApiError(
+      "UNAUTHENTICATED",
+      "Your session expired. Please sign in again.",
+      401,
+    );
   }
   return session.accessToken;
 }
@@ -131,6 +135,18 @@ export function createSession(message?: string): Promise<ChatSession> {
   });
 }
 
+/**
+ * The founder's sessions, newest first.
+ *
+ * `limit` has a default and callers should almost always take it. Next memoises identical
+ * fetches within one render pass, so a layout and its page asking for the SAME url costs one
+ * backend request — and asking for different limits costs two. The sidebar wanted 12, the
+ * index wanted 30 and the home wanted 8, which meant every dashboard navigation made two or
+ * three calls for overlapping data and contributed to a 429 under nothing more than a founder
+ * clicking around.
+ *
+ * Ask for the default and slice locally.
+ */
 export function listSessions(limit = 30): Promise<ChatSession[]> {
   return call<ChatSession[]>(`/chat/sessions?limit=${limit}`);
 }
@@ -167,7 +183,10 @@ export function getStats(): Promise<ChatStats> {
  * that pipes the body straight through to the browser. Parsing here would buffer the whole
  * reply and defeat the point of streaming it.
  */
-export async function openMessageStream(sessionId: string, content: string): Promise<Response> {
+export async function openMessageStream(
+  sessionId: string,
+  content: string,
+): Promise<Response> {
   const token = await accessToken();
   return fetch(`${API_BASE_URL}/chat/sessions/${sessionId}/messages`, {
     method: "POST",

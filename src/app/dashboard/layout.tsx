@@ -31,7 +31,10 @@ export default async function DashboardLayout({
   // Fetched here so the sidebar's session list is present on first paint on every route.
   // A failure must not take the whole shell down — an empty list is a survivable degradation,
   // an error boundary over the entire dashboard is not.
-  const sessions = await listSessions(12).catch(() => []);
+  // The default limit, deliberately: the page inside this layout asks for the same url, and
+  // Next collapses the pair into one backend request. A narrower limit here would be a second
+  // round trip for a subset of the same rows.
+  const sessions = await listSessions().catch(() => []);
 
   return (
     <TooltipProvider>
@@ -39,7 +42,7 @@ export default async function DashboardLayout({
           portalled popovers inherit it too. Removed on unmount, restoring the landing page. */}
       <WorkspaceTheme />
       <SidebarProvider className="h-svh overflow-hidden">
-        <AppSidebar sessions={sessions} />
+        <AppSidebar sessions={sessions.slice(0, 12)} />
         <SidebarInset className="min-h-0 overflow-hidden">
           <Topbar />
           {children}

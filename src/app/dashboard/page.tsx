@@ -34,7 +34,7 @@ export default async function DashboardPage() {
   // hero, which is a survivable wrong answer; an error boundary over the home is not.
   const [stats, sessions] = await Promise.all([
     getStats().catch(() => null),
-    listSessions(8).catch(() => []),
+    listSessions().catch(() => []),
   ]);
 
   // The first-run hero manages its own full-height layout and atmosphere, so it must NOT be
