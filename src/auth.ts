@@ -170,10 +170,31 @@ export const authConfig = {
       // 1. Google sign-in: swap the id_token for a backend session.
       if (account?.provider === "google") {
         const idToken = account.id_token;
-        if (!idToken) return { ...token, error: "RefreshFailed" as const };
+        if (!idToken) {
+          console.error("[auth] Google returned no id_token — nothing to exchange");
+          return { ...token, error: "RefreshFailed" as const };
+        }
         try {
           return { ...token, ...tokenFromSession(await api.loginWithGoogle(idToken)) };
-        } catch {
+        } catch (cause) {
+          /*
+           * This branch is why a *sign-in* failure reports itself as `RefreshFailed`: there is
+           * one error slot on the token and the proxy turns it into `reason=expired`. So a
+           * rejected id_token and a genuinely stale session look identical from the browser,
+           * and the only way to tell them apart is this line.
+           *
+           * The likeliest cause is an audience mismatch — the backend verifies the token
+           * against its own GOOGLE_CLIENT_ID, so if the two halves are configured with
+           * different client IDs every login is refused with a perfectly valid token.
+           */
+          console.error(
+            "[auth] Google sign-in rejected by the backend: %s",
+            cause instanceof ApiError
+              ? `${cause.code} (${cause.status}) ${cause.message}`
+              : cause instanceof Error
+                ? cause.message
+                : String(cause),
+          );
           return { ...token, error: "RefreshFailed" as const };
         }
       }
