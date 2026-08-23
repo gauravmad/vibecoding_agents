@@ -24,6 +24,8 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
+
 /**
  * The floating build action.
  *
@@ -196,13 +198,7 @@ export function InstallFab({
                 blurb="Paste this into Claude Code, Cursor, or whichever coding agent you already use. It tells the agent to scaffold the project and read the plan before writing anything — including what you cut, so it does not quietly rebuild it."
                 text={prompt}
                 label="Copy prompt"
-                /* Monospaced and readable in full: unlike the command, this one is meant to be
-                   read before it is trusted. The scroll cap is a guard rail, not the norm. */
-                preview={
-                  <pre className="max-h-80 overflow-y-auto rounded-xl border border-border bg-background p-3.5 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap">
-                    {prompt}
-                  </pre>
-                }
+                preview={<PromptPreview prompt={prompt} command={command} />}
               />
             </TabsPrimitive.Panel>
 
@@ -233,6 +229,81 @@ export function InstallFab({
         </SheetContent>
       </Sheet>
     </div>
+  );
+}
+
+/**
+ * The agent prompt, laid out to be read.
+ *
+ * A prompt is not a code block, and rendering it as one — a single <pre> of undifferentiated
+ * monospace — hid the only part that matters at a glance: the command. The founder scanning this
+ * is checking two things, that the command looks right and that the cut list is mentioned, and
+ * both were buried in an even wall of text.
+ *
+ * So the prose renders as prose and the command gets lifted into its own bordered row. The
+ * copied string is untouched either way; this is presentation only, and `text` on <Method> is
+ * still the raw prompt.
+ *
+ * Split on the command rather than parsed: the command is generated a few lines above by
+ * `installCommand`, so an exact match is guaranteed and a parser would be inventing a problem.
+ */
+function PromptPreview({ prompt, command }: { prompt: string; command: string }) {
+  const blocks = prompt.split(/\r?\n{2,}/);
+
+  return (
+    /*
+     * ScrollArea, not overflow-y-auto. A native scrollbar inside a dark rounded panel renders
+     * as a light system-coloured strip that squares off the corner it sits in; this one is
+     * styled with the surface and overlays rather than reserving a gutter.
+     *
+     * A fixed height, not max-h: the panel keeps one shape whichever tab is open, so switching
+     * tabs does not resize the sheet under the pointer.
+     */
+    <ScrollArea className="h-72 rounded-xl border border-border bg-background">
+      <div className="flex flex-col gap-3.5 p-4">
+        {blocks.map((block, i) => {
+          const text = block.trim();
+          if (text === command) {
+            return (
+              <div
+                key={i}
+                className="rounded-lg border border-primary/30 bg-[color-mix(in_oklab,var(--nexus-accent)_10%,transparent)] px-3 py-2.5"
+              >
+                <code className="block font-mono text-[11.5px] leading-relaxed break-all">
+                  <span className="mr-2 text-primary select-none">$</span>
+                  {command}
+                </code>
+              </div>
+            );
+          }
+          return (
+            <p key={i} className="text-[12.5px] leading-relaxed text-foreground/85">
+              {highlightFilenames(text)}
+            </p>
+          );
+        })}
+      </div>
+    </ScrollArea>
+  );
+}
+
+/**
+ * `plan.md` is the one noun in the prose the agent is told to obey, and it reads as ordinary
+ * words in a sentence. Marking it makes the instruction scannable without touching the string
+ * that gets copied.
+ */
+function highlightFilenames(text: string): React.ReactNode[] {
+  return text.split(/(plan\.md)/g).map((part, i) =>
+    part === "plan.md" ? (
+      <code
+        key={i}
+        className="rounded bg-foreground/8 px-1 py-0.5 font-mono text-[11.5px] text-foreground"
+      >
+        {part}
+      </code>
+    ) : (
+      <React.Fragment key={i}>{part}</React.Fragment>
+    ),
   );
 }
 
