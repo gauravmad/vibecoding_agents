@@ -14,6 +14,8 @@ export type ChatEvent =
   | { type: "delta"; text: string }
   | { type: "message-complete"; id: string; content: string }
   | { type: "plan"; plan: BuildPlan }
+  /** Enough has been established to write a plan. An offer — the founder still has to ask. */
+  | { type: "plan-offer" }
   | { type: "session"; session: ChatSession }
   | { type: "error"; message: string };
 

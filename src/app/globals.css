@@ -230,6 +230,24 @@
     background: var(--brand);
     animation: vc-blink 1.05s steps(1) infinite;
   }
+  /* The streaming caret, for markdown.
+     .vc-caret is an inline element appended after a text node, which no longer works once the
+     reply renders as block elements - a span after a <p> lands on its own line. This hangs the
+     same caret off the LAST block inside the markdown container instead, so it trails the final
+     word wherever the stream has got to: a paragraph, a list item, a table. */
+  .nexus-md-streaming > :last-child::after {
+    content: "";
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    margin-left: 3px;
+    vertical-align: text-bottom;
+    /* --primary, not --brand: this only ever renders inside .theme-nexus, where --primary is
+       the workspace accent. */
+    background: var(--primary);
+    animation: vc-blink 1.05s steps(1) infinite;
+  }
+
   .vc-live-dot {
     position: relative;
     display: inline-block;
@@ -921,6 +939,7 @@
   .vc-marquee-track,
   .vc-hero-in,
   .vc-caret::after,
+  .nexus-md-streaming > :last-child::after,
   .vc-live-dot::after {
     animation: none !important;
   }

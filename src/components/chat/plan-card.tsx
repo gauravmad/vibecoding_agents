@@ -230,3 +230,77 @@ export function PlanReadyBanner() {
     </div>
   );
 }
+
+/**
+ * The offer.
+ *
+ * Shown when the transcript holds enough for a plan — and the plan is NOT written until the
+ * founder says so here. The advisor reads the scope back in the message above this; the button
+ * is the consent to commit it, kept separate from the conversation on purpose. A spoken "shall
+ * I?" would have to distinguish "yes" from "yes, but change one thing", and gets it wrong.
+ *
+ * `Not yet` is not decoration. Without a way to decline, an offer is an announcement, and the
+ * founder is back to being told what is happening rather than deciding it.
+ */
+export function PlanOffer({
+  onGenerate,
+  onDismiss,
+  busy = false,
+  error,
+  missing,
+}: {
+  onGenerate: () => void;
+  onDismiss: () => void;
+  busy?: boolean;
+  error?: string | null;
+  missing?: string[];
+}) {
+  return (
+    <div className="rounded-xl border border-primary/30 bg-[color-mix(in_oklab,var(--nexus-accent)_8%,transparent)] px-4 py-3.5">
+      <p className="text-[13px] font-medium">
+        That is enough to write your build plan.
+      </p>
+      <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
+        Check the scope above first — the plan is written from it, and you can
+        keep talking if anything is off.
+      </p>
+
+      <div className="mt-3.5 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onGenerate}
+          disabled={busy}
+          className="nexus-btn-3d inline-flex h-8 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold disabled:opacity-60"
+        >
+          {busy ? "Writing…" : "Write the plan"}
+          {!busy && <ChevronRightIcon className="size-3.5" />}
+        </button>
+        <button
+          type="button"
+          onClick={onDismiss}
+          disabled={busy}
+          className="inline-flex h-8 items-center rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
+        >
+          Not yet
+        </button>
+      </div>
+
+      {/*
+        A refusal is an answer, not a crash: the backend re-reads the transcript and can decide
+        it is still thin. Naming what is outstanding turns a dead end into the next question.
+      */}
+      {error && (
+        <div className="mt-3 border-t border-primary/20 pt-3">
+          <p className="text-[12.5px] text-foreground/90">{error}</p>
+          {missing && missing.length > 0 && (
+            <ul className="mt-1.5 list-outside list-disc space-y-1 pl-4 text-[12.5px] text-muted-foreground marker:text-primary/60">
+              {missing.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

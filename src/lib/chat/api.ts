@@ -74,7 +74,7 @@ export type ChatStats = {
   currentStack: string | null;
 };
 
-type Envelope<T> = { data: T } | { error: { code: string; message: string } };
+type Envelope<T> = { data: T } | { error: { code: string; message: string; details?: unknown } };
 
 /** Every call needs the signed-in user's token; there is no anonymous chat. */
 async function accessToken(): Promise<string> {
@@ -122,6 +122,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
       error?.code ?? "UNKNOWN",
       error?.message ?? "Something went wrong. Please try again.",
       response.status,
+      error?.details,
     );
   }
 
@@ -183,6 +184,19 @@ export function getStats(): Promise<ChatStats> {
  * that pipes the body straight through to the browser. Parsing here would buffer the whole
  * reply and defeat the point of streaming it.
  */
+/**
+ * Write the plan for a session.
+ *
+ * Separate from the message stream on purpose: this is the founder's explicit consent to turn
+ * the conversation into a durable artefact, not a side effect of talking. Calling it again
+ * rewrites the plan from the transcript as it now stands, which is how scope gets revised.
+ */
+export function generatePlan(sessionId: string): Promise<BuildPlan> {
+  return call<{ plan: BuildPlan }>(`/chat/sessions/${sessionId}/plan`, {
+    method: "POST",
+  }).then((r) => r.plan);
+}
+
 export async function openMessageStream(
   sessionId: string,
   content: string,

@@ -51,13 +51,20 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly status: number,
+    /**
+     * The backend's `error.details`, when it sent any.
+     *
+     * Some refusals are only useful WITH it: PLAN_NOT_READY carries the list of things still
+     * unsettled, and without that the founder is told no and not told why.
+     */
+    readonly details?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-type Envelope<T> = { data: T } | { error: { code: string; message: string } };
+type Envelope<T> = { data: T } | { error: { code: string; message: string; details?: unknown } };
 
 async function call<T>(
   path: string,

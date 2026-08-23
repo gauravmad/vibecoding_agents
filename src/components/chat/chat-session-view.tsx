@@ -15,7 +15,8 @@ import {
   useMessageScroller,
   useMessageScrollerScrollable,
 } from "@/components/ui/message-scroller";
-import { PlanCard, PlanReadyBanner } from "@/components/chat/plan-card";
+import { Markdown } from "@/components/chat/markdown";
+import { PlanCard, PlanOffer, PlanReadyBanner } from "@/components/chat/plan-card";
 import { InstallFab } from "@/components/chat/install-fab";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatEmptyState } from "@/components/chat/chat-empty-state";
@@ -56,6 +57,18 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
   const [plan, setPlan] = React.useState<BuildPlan | null>(session.plan);
   /** Set only when the plan arrives mid-conversation, so the banner marks the moment. */
   const [planJustLanded, setPlanJustLanded] = React.useState(false);
+  /*
+   * The offer, and everything the founder does with it.
+   *
+   * `offered` is not derived from the plan being absent: the transcript being rich enough is a
+   * judgement the backend makes, and it arrives as an event. Dismissing clears it for this
+   * session view — the next turn will offer again if it is still warranted, which is the right
+   * behaviour for "not yet" rather than "no".
+   */
+  const [offered, setOffered] = React.useState(false);
+  const [planBusy, setPlanBusy] = React.useState(false);
+  const [planError, setPlanError] = React.useState<string | null>(null);
+  const [planMissing, setPlanMissing] = React.useState<string[]>([]);
   const [input, setInput] = React.useState("");
   const [sending, setSending] = React.useState(false);
   /**
@@ -131,6 +144,43 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
 
   const busy = sending;
   const empty = turns.length === 0;
+
+  /**
+   * Write the plan, because the founder asked for one.
+   *
+   * The backend re-reads the transcript and can still refuse — that is not a failure path to
+   * swallow. A PLAN_NOT_READY comes back with what is outstanding, and showing it turns the
+   * refusal into the next thing to talk about.
+   */
+  async function writePlan() {
+    if (planBusy) return;
+    setPlanBusy(true);
+    setPlanError(null);
+    setPlanMissing([]);
+
+    try {
+      const response = await fetch(`/api/chat/${session.id}/plan`, { method: "POST" });
+      const body = (await response.json().catch(() => null)) as
+        | { plan?: BuildPlan; error?: { message?: string; details?: { missing?: string[] } } }
+        | null;
+
+      if (!response.ok || !body?.plan) {
+        setPlanError(
+          body?.error?.message ?? "Could not write the plan. Please try again.",
+        );
+        setPlanMissing(body?.error?.details?.missing ?? []);
+        return;
+      }
+
+      setPlan(body.plan);
+      setPlanJustLanded(true);
+      setOffered(false);
+    } catch {
+      setPlanError("Could not reach the server. Please try again.");
+    } finally {
+      setPlanBusy(false);
+    }
+  }
 
   async function send(content: string) {
     const text = content.trim();
@@ -278,6 +328,10 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
           setPlanJustLanded(true);
           break;
 
+        case "plan-offer":
+          setOffered(true);
+          break;
+
         case "session":
           if (event.session.plan) setPlan(event.session.plan);
           break;
@@ -363,6 +417,55 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
                     <div className="flex flex-col gap-3 pt-2">
                       {planJustLanded && <PlanReadyBanner />}
                       <PlanCard plan={plan} sessionId={session.id} />
+
+                      {/*
+                        A plan used to be permanent — extracted once and never re-derived, so a
+                        founder who kept negotiating afterwards was arguing with a document that
+                        could not change. Now that writing one is an explicit act, rewriting is
+                        the same act performed again, and the guard against a passing remark
+                        rewriting the plan is that nothing rewrites it without this click.
+                      */}
+                      <div className="flex flex-wrap items-center gap-2 px-1">
+                        <span className="text-[12px] text-muted-foreground">
+                          Changed the scope since this was written?
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void writePlan()}
+                          disabled={planBusy || busy}
+                          className="text-[12px] font-medium text-primary transition-opacity hover:opacity-80 disabled:opacity-50"
+                        >
+                          {planBusy ? "Rewriting…" : "Rewrite it from the conversation"}
+                        </button>
+                      </div>
+                      {planError && (
+                        <p role="alert" className="px-1 text-[12px] text-destructive">
+                          {planError}
+                        </p>
+                      )}
+                    </div>
+                  </MessageScrollerItem>
+                )}
+
+                {/*
+                  The offer sits where the plan would, and only while there is no plan and
+                  nothing is streaming — putting it under a half-written reply would ask the
+                  founder to commit to a scope they have not finished reading.
+                */}
+                {!plan && offered && !busy && (
+                  <MessageScrollerItem scrollAnchor={false}>
+                    <div className="pt-2">
+                      <PlanOffer
+                        busy={planBusy}
+                        error={planError}
+                        missing={planMissing}
+                        onGenerate={() => void writePlan()}
+                        onDismiss={() => {
+                          setOffered(false);
+                          setPlanError(null);
+                          setPlanMissing([]);
+                        }}
+                      />
                     </div>
                   </MessageScrollerItem>
                 )}
@@ -482,14 +585,25 @@ function TurnBubble({ turn }: { turn: Turn }) {
     <div className="group/turn flex gap-3">
       <ChatMark className="mt-0.5" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {/*
+          Markdown, not a pre-wrapped string.
+
+          whitespace-pre-wrap has to go: it was what made a reply legible as plain text, and it
+          is exactly what breaks markdown - every newline the model puts between a list item and
+          its parent would survive as literal blank space on top of the list's own margins.
+          Block spacing is the renderer's job now.
+
+          It renders progressively, mid-stream, rather than waiting for the turn to finish.
+          Snapping from raw pipes to a laid-out table at the end reads as a glitch, and the
+          content is re-parsed per chunk anyway.
+        */}
         <div
           className={cn(
-            "pt-1 text-[14.5px] leading-[1.72] whitespace-pre-wrap",
-            "text-foreground/90",
+            "pt-1 text-[14.5px] leading-[1.72] text-foreground/90",
+            turn.streaming && "nexus-md-streaming",
           )}
         >
-          {turn.content}
-          {turn.streaming && <span className="vc-caret" />}
+          <Markdown>{turn.content}</Markdown>
         </div>
         {/* Withheld while the reply is still arriving: the stamp marks a finished thing, and a
             time sitting under a half-written paragraph reads as the end of the message. */}
