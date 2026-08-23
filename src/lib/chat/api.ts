@@ -199,6 +199,51 @@ export function getStats(): Promise<ChatStats> {
  * the conversation into a durable artefact, not a side effect of talking. Calling it again
  * rewrites the plan from the transcript as it now stands, which is how scope gets revised.
  */
+/**
+ * Mint a short-lived token the CLI can use to read this session's plan.
+ *
+ * Separate from the plan itself: this proves ownership while there is still a signed-in user to
+ * prove it against, so the CLI never has to authenticate.
+ */
+/** One scaffolded project on a founder's machine, with whatever it has reported. */
+export type Project = {
+  id: string;
+  name: string;
+  kit: string;
+  tier: number;
+  stack: string;
+  createdAt: string;
+  lastSeenAt: string | null;
+  steps: {
+    stepId: string;
+    /** PENDING | IN_PROGRESS | DONE | FAILED */
+    state: string;
+    /** VERIFIED (a machine checked) | ATTESTED (a person said so). */
+    source: string;
+    detail: string | null;
+  }[];
+};
+
+/**
+ * Every project this founder has installed.
+ *
+ * Never throws for the caller's benefit: the projects list is a secondary surface, and a
+ * backend hiccup should render an empty page rather than take the whole dashboard down.
+ */
+export async function listProjects(): Promise<Project[]> {
+  try {
+    return await call<Project[]>("/projects");
+  } catch {
+    return [];
+  }
+}
+
+export function installToken(sessionId: string): Promise<string> {
+  return call<{ token: string }>(`/chat/sessions/${sessionId}/install-token`, {
+    method: "POST",
+  }).then((r) => r.token);
+}
+
 export function generatePlan(sessionId: string): Promise<BuildPlan> {
   return call<{ plan: BuildPlan }>(`/chat/sessions/${sessionId}/plan`, {
     method: "POST",

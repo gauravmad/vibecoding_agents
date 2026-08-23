@@ -35,8 +35,26 @@ export function projectSlug(plan: BuildPlan | null, fallback = "my-app"): string
   return slug.length > 0 ? slug : fallback;
 }
 
-/** The full command, ready to paste. */
-export function installCommand(plan: BuildPlan | null, sessionId: string): string {
+/**
+ * The full command, ready to paste.
+ *
+ * `--token` when we have one, `--session` when we do not.
+ *
+ * The token is what lets the CLI fetch the plan and write plan.md; the session id can only be
+ * recorded. They are not interchangeable and the difference is deliberate: an install token
+ * expires in a day and grants read of one plan, while a session id is permanent and is the
+ * primary key of the founder's conversation. A command gets pasted into terminals, chat
+ * windows and screenshares, so the credential inside it should be the weak one.
+ *
+ * The session fallback stays because minting needs a round trip that can fail, and a command
+ * that scaffolds without the plan beats no command at all.
+ */
+export function installCommand(
+  plan: BuildPlan | null,
+  sessionId: string,
+  token?: string | null,
+): string {
   const tier = plan?.tier ?? 1;
-  return `npx mesa-ai-cto ${projectSlug(plan)} --tier${tier} --session=${sessionId}`;
+  const credential = token ? `--token=${token}` : `--session=${sessionId}`;
+  return `npx mesa-ai-cto ${projectSlug(plan)} --tier${tier} ${credential}`;
 }

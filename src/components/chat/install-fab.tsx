@@ -35,12 +35,12 @@ import { ScrollArea } from "@/components/ui/scroll-area";
  *
  * There are TWO ways out of here, and they are not variations of one thing:
  *
- *   - run the CLI yourself, in a terminal;
- *   - hand a short prompt to whatever coding agent is already open, and let IT run the CLI.
+ *   - hand the plan to whatever coding agent the founder already has open, and let it scaffold;
+ *   - run the CLI yourself, in a terminal.
  *
- * Both arrive at the same place — `init` writes plan.md into the project either way — so
- * neither tab restates the plan. The second leads, because it is the one most founders will
- * take and because the CLI is non-interactive precisely so an agent can drive it.
+ * Both run the same `mesa-ai-cto` command; the difference is who types it. The agent tab leads
+ * because it is the one that also carries the plan, and the plan is what the scaffold does not
+ * yet include. See the note in agent-prompt.ts.
  */
 export function InstallFab({
   plan,
@@ -52,10 +52,45 @@ export function InstallFab({
   className?: string;
 }) {
   const isMobile = useIsMobile();
-  const command = installCommand(plan, sessionId);
+
+  /*
+   * The install token, minted lazily when the sheet is opened.
+   *
+   * Not on mount: this component renders under every plan the founder scrolls past, and minting
+   * a credential for a sheet nobody opened is a request and a token issued for nothing. Not up
+   * front in the page either, for the same reason.
+   *
+   * `null` means "not yet" and the command falls back to the session id, which still scaffolds
+   * - it just cannot fetch plan.md. A failed mint therefore degrades rather than blocks.
+   */
+  const [token, setToken] = React.useState<string | null>(null);
+  const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!open || token !== null) return;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/chat/${sessionId}/install-token`, { method: "POST" });
+        const body = (await response.json().catch(() => null)) as { token?: string } | null;
+        // The guard matters: a sheet closed mid-flight would otherwise set state on a component
+        // the founder has already moved past.
+        if (!cancelled && body?.token) setToken(body.token);
+      } catch {
+        /* Falls back to the session id, which is exactly the no-token behaviour. */
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, sessionId, token]);
+
+  const command = installCommand(plan, sessionId, token);
   const prompt = React.useMemo(
-    () => agentPrompt(plan, sessionId),
-    [plan, sessionId],
+    () => agentPrompt(plan, sessionId, token),
+    [plan, sessionId, token],
   );
 
   return (
@@ -65,7 +100,7 @@ export function InstallFab({
         className,
       )}
     >
-      <Sheet>
+      <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger
           aria-label="Build this"
           className={cn(
@@ -109,8 +144,8 @@ export function InstallFab({
               Build this
             </SheetTitle>
             <SheetDescription>
-              Two ways in. Either way the CLI writes your plan into the
-              project, cuts and all.
+              Scaffold the stack in seconds, then build only what you agreed —
+              cuts included.
             </SheetDescription>
             {(plan.tier != null || plan.stack) && (
               <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -195,7 +230,7 @@ export function InstallFab({
               className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 outline-none"
             >
               <Method
-                blurb="Paste this into Claude Code, Cursor, or whichever coding agent you already use. It tells the agent to scaffold the project and read the plan before writing anything — including what you cut, so it does not quietly rebuild it."
+                blurb="Paste this into Claude Code, Cursor, or whichever coding agent you already use. It scaffolds the project with one command, then builds only what you agreed — including what you cut, so the agent does not quietly rebuild it."
                 text={prompt}
                 label="Copy prompt"
                 preview={<PromptPreview prompt={prompt} command={command} />}
@@ -207,7 +242,7 @@ export function InstallFab({
               className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 outline-none"
             >
               <Method
-                blurb="Run this in your terminal, in the folder where the project should live. It scaffolds the stack your plan settled on, already wired up."
+                blurb="Run this in your terminal, in the folder where the project should live. It scaffolds the whole stack — framework, database wiring, auth and deploy config — in about a second."
                 text={command}
                 label="Copy command"
                 preview={
@@ -260,30 +295,72 @@ function PromptPreview({ prompt, command }: { prompt: string; command: string })
      * tabs does not resize the sheet under the pointer.
      */
     <ScrollArea className="h-72 rounded-xl border border-border bg-background">
-      <div className="flex flex-col gap-3.5 p-4">
-        {blocks.map((block, i) => {
-          const text = block.trim();
-          if (text === command) {
-            return (
-              <div
-                key={i}
-                className="rounded-lg border border-primary/30 bg-[color-mix(in_oklab,var(--nexus-accent)_10%,transparent)] px-3 py-2.5"
-              >
-                <code className="block font-mono text-[11.5px] leading-relaxed break-all">
-                  <span className="mr-2 text-primary select-none">$</span>
-                  {command}
-                </code>
-              </div>
-            );
-          }
-          return (
-            <p key={i} className="text-[12.5px] leading-relaxed text-foreground/85">
-              {highlightFilenames(text)}
-            </p>
-          );
-        })}
+      <div className="flex flex-col gap-4 p-4">
+        {blocks.map((block, i) => (
+          <Block key={i} text={block.trim()} command={command} />
+        ))}
       </div>
     </ScrollArea>
+  );
+}
+
+/**
+ * One blank-line-separated block of the prompt.
+ *
+ * Rendering each block as a single <p> was not enough once the prompt carried the plan again:
+ * HTML collapses the newlines inside a block, so "WHAT THIS IS" ran into "Product: ..." and the
+ * section structure vanished. The prompt is line-oriented, so this is too — a heading line, a
+ * bullet line and a body line each get their own treatment.
+ *
+ * Presentation only. <Method> copies the raw `prompt` string, never this DOM.
+ */
+function Block({ text, command }: { text: string; command: string }) {
+  if (text === command) {
+    return (
+      <div className="rounded-lg border border-primary/30 bg-[color-mix(in_oklab,var(--nexus-accent)_10%,transparent)] px-3 py-2.5">
+        <code className="block font-mono text-[11.5px] leading-relaxed break-all">
+          <span className="mr-2 text-primary select-none">$</span>
+          {command}
+        </code>
+      </div>
+    );
+  }
+
+  const lines = text.split(/\r?\n/);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {lines.map((line, i) => {
+        // A section heading: the prompt writes these in caps on a line of their own.
+        if (/^[A-Z][A-Z0-9 ,:'—-]{3,}$/.test(line)) {
+          return (
+            <p
+              key={i}
+              className="font-mono text-[10px] tracking-[0.18em] text-primary uppercase"
+            >
+              {line}
+            </p>
+          );
+        }
+
+        if (line.startsWith("- ")) {
+          return (
+            <p key={i} className="flex gap-2 pl-1 text-[12.5px] leading-relaxed text-foreground/85">
+              <span aria-hidden className="select-none text-primary/70">
+                &bull;
+              </span>
+              <span>{highlightFilenames(line.slice(2))}</span>
+            </p>
+          );
+        }
+
+        return (
+          <p key={i} className="text-[12.5px] leading-relaxed text-foreground/85">
+            {highlightFilenames(line)}
+          </p>
+        );
+      })}
+    </div>
   );
 }
 
