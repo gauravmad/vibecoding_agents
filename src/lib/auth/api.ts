@@ -1,5 +1,7 @@
 import "server-only";
 
+import { apiBaseUrl } from "@/lib/api-base";
+
 /**
  * The typed edge of the Express backend (`ai_cto_backend`).
  *
@@ -10,8 +12,6 @@ import "server-only";
  * `server-only` is load-bearing: the backend is reached with the user's access token, and a
  * stray client import would ship that call — and the token — to the browser.
  */
-
-const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000/api/v1";
 
 /** Mirrors the backend's `publicUser` schema. */
 export type ApiUser = {
@@ -64,11 +64,15 @@ export class ApiError extends Error {
   }
 }
 
-type Envelope<T> = { data: T } | { error: { code: string; message: string; details?: unknown } };
+type Envelope<T> =
+  { data: T } | { error: { code: string; message: string; details?: unknown } };
 
 async function call<T>(
   path: string,
-  init: RequestInit & { accessToken?: string; contentType?: string | null } = {},
+  init: RequestInit & {
+    accessToken?: string;
+    contentType?: string | null;
+  } = {},
 ): Promise<T> {
   const { accessToken, contentType, ...rest } = init;
 
@@ -81,19 +85,30 @@ async function call<T>(
    * and defaulting to JSON there would make the backend's raw parser skip the body entirely.
    */
   const headers: Record<string, string> = {};
-  if (contentType !== null) headers["content-type"] = contentType ?? "application/json";
+  if (contentType !== null)
+    headers["content-type"] = contentType ?? "application/json";
   if (accessToken) headers.authorization = `Bearer ${accessToken}`;
   Object.assign(headers, rest.headers);
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${apiBaseUrl()}${path}`, {
       ...rest,
       headers,
       // Auth responses are per-user and must never land in the Next.js data cache.
       cache: "no-store",
     });
-  } catch {
+  } catch (cause) {
+    // Logged with the URL it actually tried. The message shown to a user cannot name an
+    // internal host, but a deployment log that says only "could not reach the server" is
+    // indistinguishable between "the API is down" and "nobody set API_BASE_URL, so this
+    // just tried to call localhost from a server in the cloud" — which have different fixes.
+    console.error(
+      "[auth] %s %s failed to connect: %s",
+      init.method ?? "GET",
+      `${apiBaseUrl()}${path}`,
+      cause instanceof Error ? cause.message : String(cause),
+    );
     // A dead backend must not read as "wrong password" — that sends the user off resetting a
     // password that was fine all along.
     throw new ApiError(

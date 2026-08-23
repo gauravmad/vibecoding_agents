@@ -1,5 +1,7 @@
 import "server-only";
 
+import { apiBaseUrl } from "@/lib/api-base";
+
 import { auth } from "@/auth";
 import { ApiError } from "@/lib/auth/api";
 
@@ -9,8 +11,6 @@ import { ApiError } from "@/lib/auth/api";
  * `server-only` for the same reason the auth client is: every call carries the user's access
  * token, and a stray client import would ship that token to the browser.
  */
-
-const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000/api/v1";
 
 export type ChatSessionStatus = "ACTIVE" | "PLANNED" | "ARCHIVED";
 export type ChatRole = "USER" | "ASSISTANT" | "SYSTEM";
@@ -74,7 +74,8 @@ export type ChatStats = {
   currentStack: string | null;
 };
 
-type Envelope<T> = { data: T } | { error: { code: string; message: string; details?: unknown } };
+type Envelope<T> =
+  { data: T } | { error: { code: string; message: string; details?: unknown } };
 
 /** Every call needs the signed-in user's token; there is no anonymous chat. */
 async function accessToken(): Promise<string> {
@@ -102,7 +103,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${apiBaseUrl()}${path}`, {
       ...init,
       headers: {
         "content-type": "application/json",
@@ -111,7 +112,13 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
       },
       cache: "no-store",
     });
-  } catch {
+  } catch (cause) {
+    console.error(
+      "[chat] %s %s failed to connect: %s",
+      init.method ?? "GET",
+      `${apiBaseUrl()}${path}`,
+      cause instanceof Error ? cause.message : String(cause),
+    );
     throw new ApiError(
       "NETWORK_ERROR",
       "Could not reach the server. Check that the API is running and try again.",
@@ -126,6 +133,14 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!response.ok || body === null || "error" in body) {
     const error = body && "error" in body ? body.error : null;
+    // The status and code, never the body — a chat response carries the founder's plan.
+    console.error(
+      "[chat] %s %s -> %d %s",
+      init.method ?? "GET",
+      path,
+      response.status,
+      error?.code ?? "no-error-code",
+    );
     throw new ApiError(
       error?.code ?? "UNKNOWN",
       error?.message ?? "Something went wrong. Please try again.",
@@ -255,7 +270,7 @@ export async function openMessageStream(
   content: string,
 ): Promise<Response> {
   const token = await accessToken();
-  return fetch(`${API_BASE_URL}/chat/sessions/${sessionId}/messages`, {
+  return fetch(`${apiBaseUrl()}/chat/sessions/${sessionId}/messages`, {
     method: "POST",
     headers: {
       "content-type": "application/json",

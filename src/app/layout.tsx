@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Geist_Mono, Poppins } from "next/font/google";
 import "./globals.css";
 
+import { logApiEnvironment } from "@/lib/api-base";
 import { DEFAULT_THEME, isTheme, THEME_COOKIE } from "@/lib/theme";
 import { ThemeProvider } from "@/components/shared/theme-provider";
 import { AuthProviders } from "@/components/auth/auth-providers";
@@ -26,6 +27,15 @@ export const metadata: Metadata = {
   description:
     "The build manual for non-technical founders. Pick a tier, brief your AI CTO, and ship production-grade software — auth, payments, database, deploys — in days, not months.",
 };
+
+/**
+ * Once, at module load, before any request is served.
+ *
+ * A deployment missing API_BASE_URL used to look identical to a deployment whose backend was
+ * down: every call returned "could not reach the server". This says which it is in the first
+ * line of the log, rather than after somebody has restarted a healthy API.
+ */
+logApiEnvironment();
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   /**
