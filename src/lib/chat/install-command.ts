@@ -1,6 +1,15 @@
 import type { BuildPlan } from "@/lib/chat/api";
 
 /**
+ * Where the CLI should call.
+ *
+ * NEXT_PUBLIC because this string is rendered into a command in the browser. That is safe: it
+ * is a public API host, not a secret - the credential is the install token beside it. The
+ * server-only `API_BASE_URL` stays server-only and is unrelated.
+ */
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
+
+/**
  * The one command a founder leaves with.
  *
  * Built in one place so the plan card and the floating action button cannot drift — two copies
@@ -56,5 +65,20 @@ export function installCommand(
 ): string {
   const tier = plan?.tier ?? 1;
   const credential = token ? `--token=${token}` : `--session=${sessionId}`;
-  return `npx mesa-ai-cto ${projectSlug(plan)} --tier${tier} ${credential}`;
+
+  /*
+   * The API base travels IN the command.
+   *
+   * The CLI would otherwise have to carry a hardcoded host, which is wrong the moment the API
+   * moves and stays wrong for everyone running an older version. The dashboard always knows
+   * where its own backend is, so it states it - and the same command then works against
+   * production, a staging deploy, or a laptop, with no environment variable to set.
+   *
+   * Only emitted when there is a token to use it with: without one the CLI never calls the API,
+   * so the flag would be noise in an already long command.
+   */
+  const api =
+    token && API_BASE ? ` --api=${API_BASE}` : "";
+
+  return `npx mesa-ai-cto ${projectSlug(plan)} --tier${tier} ${credential}${api}`;
 }

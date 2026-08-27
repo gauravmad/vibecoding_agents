@@ -10,6 +10,7 @@ import { ArrowRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { loginAction } from "@/lib/auth/actions";
 import { loginSchema, type LoginValues } from "@/lib/auth/schemas";
+import type { SignInNotice } from "@/lib/auth/sign-in-notice";
 import { LogoGlyph } from "@/components/shared/logo";
 import { GoogleButton } from "@/components/auth/google-button";
 import { Button } from "@/components/ui/button";
@@ -36,11 +37,18 @@ export function AuthDialog({
   open,
   onOpenChange,
   next,
+  notice,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Where the user was headed before the proxy intercepted them, if anywhere. */
   next?: string | null;
+  /**
+   * Why the dialog opened on its own, when it did. Rendered above the buttons rather than
+   * beside the password field: it explains the redirect that just happened, and half the time
+   * — a refused Google sign-in — it has nothing to do with the form below it.
+   */
+  notice?: SignInNotice | null;
 }) {
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isGooglePending, setIsGooglePending] = React.useState(false);
@@ -112,6 +120,20 @@ export function AuthDialog({
             Sign in to pick up the build path where you left it.
           </DialogDescription>
         </DialogHeader>
+
+        {notice ? (
+          <p
+            role="status"
+            className={cn(
+              "rounded-lg border px-3 py-2 text-[12.5px]",
+              notice.tone === "error"
+                ? "border-destructive/30 bg-destructive/10 text-destructive"
+                : "border-border bg-muted/50 text-muted-foreground",
+            )}
+          >
+            {notice.message}
+          </p>
+        ) : null}
 
         <GoogleButton onClick={onGoogle} pending={isGooglePending} disabled={isBusy} />
 

@@ -30,15 +30,15 @@ export default auth((request) => {
   const isCompletingProfile = pathname === COMPLETE_PROFILE;
 
   /*
-   * A session whose refresh chain has broken counts as signed out.
+   * A session carrying an error counts as signed out.
    *
    * `session.user` survives a failed refresh — the identity is deliberately kept so the UI can
    * name the user — so gating on `session?.user` alone left someone sitting on /dashboard with
    * a dead access token, every request 401ing, and no way out but a manual reload. The error
    * flag was written by the jwt callback and, until now, read by nothing at all.
    */
-  const expired = session?.error === "RefreshFailed";
-  const signedIn = session?.user != null && !expired;
+  const failure = session?.error;
+  const signedIn = session?.user != null && failure == null;
 
   // Signed out, heading somewhere private: open the sign-in dialog on the landing page and
   // keep the destination so the user resumes where they meant to go.
@@ -46,8 +46,21 @@ export default auth((request) => {
     const url = new URL("/", nextUrl);
     url.searchParams.set("auth", "signin");
     url.searchParams.set("next", pathname);
-    // Distinguishes "you were signed out" from "please sign in", so the dialog can say which.
-    if (expired) url.searchParams.set("reason", "expired");
+    /*
+     * Why the dialog is being shown, in words it can render.
+     *
+     * `expired` used to be the answer to every one of these, including "the backend refused the
+     * sign-in you completed four seconds ago" — which is how a rate-limited Google login came to
+     * announce itself as an expired session. `refused` is the honest answer for that case, and
+     * `code` carries the backend's own reason so the dialog can be specific and the user has
+     * something concrete to quote in a bug report.
+     */
+    if (failure === "GoogleSignInFailed") {
+      url.searchParams.set("reason", "refused");
+      if (session?.errorCode) url.searchParams.set("code", session.errorCode);
+    } else if (failure) {
+      url.searchParams.set("reason", "expired");
+    }
     return NextResponse.redirect(url);
   }
 

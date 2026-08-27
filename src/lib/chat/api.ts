@@ -87,8 +87,12 @@ async function accessToken(): Promise<string> {
    * Sending it produces a round trip that is guaranteed to 401, so the failure is the same
    * either way; the difference is that this one names the actual reason instead of surfacing
    * whatever the backend says about a token it has already rejected.
+   *
+   * ANY error, not one named value. This matched only `"RefreshFailed"` and so let a session
+   * from a REFUSED sign-in straight through — a session that never held a working token at
+   * all — to fail one layer further down with a less useful message.
    */
-  if (!session?.accessToken || session.error === "RefreshFailed") {
+  if (!session?.accessToken || session.error != null) {
     throw new ApiError(
       "UNAUTHENTICATED",
       "Your session expired. Please sign in again.",

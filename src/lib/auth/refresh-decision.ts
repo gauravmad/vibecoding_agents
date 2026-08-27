@@ -27,7 +27,8 @@ export type RefreshInput = {
   /** Absent on a token that has never been through sign-in. */
   accessTokenExpiresAt?: number;
   refreshToken?: string;
-  error?: "RefreshFailed";
+  /** Any value is terminal — see the check below. */
+  error?: string;
 };
 
 /**
@@ -44,8 +45,14 @@ export function refreshDecision(
    * Checked FIRST, before expiry or token presence. This is the whole fix: once the chain has
    * broken, no later condition may put us back on the refresh path. Ordering this after the
    * expiry check would restore the loop exactly.
+   *
+   * ANY error, not just "RefreshFailed". A token can also arrive here having never had a
+   * successful sign-in at all — `GoogleSignInFailed` — and it carries no refresh token to
+   * present, so attempting the refresh path with it would produce a second, more confusing
+   * failure on top of the first. Matching on one specific string meant every new error value
+   * silently re-opened the loop this module was written to close.
    */
-  if (token.error === "RefreshFailed") return "expired";
+  if (token.error) return "expired";
 
   // Never signed in, or a token shape we do not recognise: nothing to refresh, nothing to fail.
   if (!token.accessTokenExpiresAt) return "keep";

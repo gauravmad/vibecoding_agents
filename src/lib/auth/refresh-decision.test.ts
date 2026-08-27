@@ -42,6 +42,17 @@ describe("refreshDecision", () => {
     expect(refreshDecision(broken, NOW)).toBe("expired");
   });
 
+  /*
+   * A Google sign-in the backend refused never produced tokens at all, so there is nothing to
+   * refresh. Before the check was widened to "any error", only "RefreshFailed" was terminal and
+   * this token fell through to the refresh path carrying an empty refresh token.
+   */
+  it("is terminal for a sign-in that never succeeded, not only a refresh that stopped working", () => {
+    expect(
+      refreshDecision({ accessTokenExpiresAt: NOW - 1, error: "GoogleSignInFailed" }, NOW),
+    ).toBe("expired");
+  });
+
   it("is terminal when a refresh is due but there is no refresh token", () => {
     expect(
       refreshDecision({ accessTokenExpiresAt: NOW - 1 }, NOW),

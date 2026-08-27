@@ -29,12 +29,29 @@ import type { ApiSession, ApiUser } from "@/lib/auth/api";
  * re-verifies against Google's JWKS before it will mint a session.
  */
 
+/**
+ * Why a session is no longer usable. The proxy turns this into the `reason` on the sign-in URL,
+ * and the dialog turns that into a sentence — so these two values are the difference between
+ * "you were signed out" and "that sign-in was refused".
+ *
+ * They used to be one value. A Google sign-in the backend rejected reported itself as
+ * `RefreshFailed`, so a brand-new sign-in was announced to the user as an expired session, and
+ * the only place the two could be told apart was a server log line nobody was reading.
+ */
+export type SessionError = "RefreshFailed" | "GoogleSignInFailed";
+
 declare module "next-auth" {
   interface Session {
     user: ApiUser & { id: string };
     accessToken: string;
-    /** Set when the refresh chain broke — the UI reads it and forces a fresh sign-in. */
-    error?: "RefreshFailed";
+    /** Set when the session cannot be used — the UI reads it and forces a fresh sign-in. */
+    error?: SessionError;
+    /**
+     * The backend's own error code for that failure (`RATE_LIMITED`, `UNAUTHENTICATED`, …).
+     * Carried so the dialog can say something true and specific instead of "try again", and so
+     * a user reporting a problem can quote something more useful than "it didn't work".
+     */
+    errorCode?: string;
   }
 
   interface User {
@@ -49,7 +66,9 @@ declare module "next-auth/jwt" {
     refreshToken: string;
     /** Epoch ms. Compared against `Date.now()` to decide when to rotate. */
     accessTokenExpiresAt: number;
-    error?: "RefreshFailed";
+    error?: SessionError;
+    /** The backend's `error.code` for whatever went wrong. */
+    errorCode?: string;
   }
 }
 
@@ -65,8 +84,23 @@ type SessionToken = JWT;
  * `refreshDecision` already refuses on `error` alone — this is the second lock on the same door,
  * because the failure mode it prevents is an account-wide lockout rather than a bad render.
  */
-function expire(token: SessionToken): SessionToken {
-  return { ...token, refreshToken: "", error: "RefreshFailed" as const };
+function expire(
+  token: SessionToken,
+  error: SessionError = "RefreshFailed",
+  errorCode?: string,
+): SessionToken {
+  return { ...token, refreshToken: "", error, errorCode };
+}
+
+/** The backend's stable error code, when the failure came from the backend at all. */
+function codeOf(cause: unknown): string | undefined {
+  return cause instanceof ApiError ? cause.code : undefined;
+}
+
+/** One line describing a failure, whatever kind of thing was thrown. */
+function describe(cause: unknown): string {
+  if (cause instanceof ApiError) return `${cause.code} (${cause.status}) ${cause.message}`;
+  return cause instanceof Error ? cause.message : String(cause);
 }
 
 function tokenFromSession(session: ApiSession) {
@@ -155,10 +189,25 @@ export const authConfig = {
   session: { strategy: "jwt" },
 
   pages: {
-    // There is no standalone /login page by design: signing in happens in a dialog anywhere on
-    // the site. A proxy redirect therefore lands on the landing page with the dialog opened.
-    signIn: "/?auth=signin",
-    error: "/?auth=signin",
+    /*
+     * There is no standalone /login page by design: signing in happens in a dialog anywhere on
+     * the site, so both of these are the landing page.
+     *
+     * NO QUERY STRING HERE. NextAuth appends its own parameters by concatenation — it builds
+     * `${page}?${params}` — so `"/?auth=signin"` produced
+     *
+     *   /?auth=signin?error=Configuration
+     *
+     * where the second `?` is just a character inside the value of `auth`. The error was
+     * unreadable by anything, and the dialog opened on an `auth` parameter it could not match.
+     * Plain `/` lets NextAuth build a valid URL, and `AuthDialogProvider` opens the dialog on
+     * the `error` parameter as well as on `auth=signin`.
+     *
+     * The proxy is unaffected: it constructs its redirect with `URLSearchParams` and can keep
+     * using `?auth=signin&next=…` safely.
+     */
+    signIn: "/",
+    error: "/",
   },
 
   callbacks: {
@@ -172,30 +221,34 @@ export const authConfig = {
         const idToken = account.id_token;
         if (!idToken) {
           console.error("[auth] Google returned no id_token — nothing to exchange");
-          return { ...token, error: "RefreshFailed" as const };
+          return expire(token, "GoogleSignInFailed", "NO_ID_TOKEN");
         }
         try {
-          return { ...token, ...tokenFromSession(await api.loginWithGoogle(idToken)) };
+          // `error`/`errorCode` are cleared explicitly. Spreading `token` first carries forward
+          // whatever the previous attempt left behind, and a successful sign-in that still
+          // reports an error is a session the proxy will bounce straight back out again.
+          return {
+            ...token,
+            ...tokenFromSession(await api.loginWithGoogle(idToken)),
+            error: undefined,
+            errorCode: undefined,
+          };
         } catch (cause) {
           /*
-           * This branch is why a *sign-in* failure reports itself as `RefreshFailed`: there is
-           * one error slot on the token and the proxy turns it into `reason=expired`. So a
-           * rejected id_token and a genuinely stale session look identical from the browser,
-           * and the only way to tell them apart is this line.
+           * A REFUSED SIGN-IN, not an expired session — the two used to share `RefreshFailed`,
+           * which is how a rate-limited login came to tell users their session had expired
+           * seconds after they signed in. `GoogleSignInFailed` and the backend's own code now
+           * travel as far as the dialog, so the screen says what the log says.
            *
-           * The likeliest cause is an audience mismatch — the backend verifies the token
-           * against its own GOOGLE_CLIENT_ID, so if the two halves are configured with
-           * different client IDs every login is refused with a perfectly valid token.
+           * Things that land here, in rough order of likelihood:
+           *   RATE_LIMITED    — the backend refused the volume, not the identity
+           *   UNAUTHENTICATED — the id_token did not verify; usually the two halves are
+           *                     configured with different GOOGLE_CLIENT_IDs, so the audience
+           *                     check fails on a perfectly valid token
+           *   NETWORK_ERROR   — nobody set API_BASE_URL, or the backend is down
            */
-          console.error(
-            "[auth] Google sign-in rejected by the backend: %s",
-            cause instanceof ApiError
-              ? `${cause.code} (${cause.status}) ${cause.message}`
-              : cause instanceof Error
-                ? cause.message
-                : String(cause),
-          );
-          return { ...token, error: "RefreshFailed" as const };
+          console.error("[auth] Google sign-in rejected by the backend: %s", describe(cause));
+          return expire(token, "GoogleSignInFailed", codeOf(cause));
         }
       }
 
@@ -221,20 +274,18 @@ export const authConfig = {
       if (decision === "expired") return expire(token);
 
       try {
-        return { ...token, ...tokenFromSession(await api.refresh(token.refreshToken!)), error: undefined };
+        return {
+          ...token,
+          ...tokenFromSession(await api.refresh(token.refreshToken!)),
+          error: undefined,
+          errorCode: undefined,
+        };
       } catch (cause) {
         // Logged before the token is discarded. A bare catch here made this failure
         // invisible: the user is bounced to sign-in with `reason=expired`, and nothing
         // anywhere recorded whether the backend said 401, was unreachable, or returned
         // something unparseable — three different problems with three different fixes.
-        console.error(
-          "[auth] refresh failed, signing the session out: %s",
-          cause instanceof ApiError
-            ? `${cause.code} (${cause.status}) ${cause.message}`
-            : cause instanceof Error
-              ? cause.message
-              : String(cause),
-        );
+        console.error("[auth] refresh failed, signing the session out: %s", describe(cause));
         /*
          * The chain is broken — revoked, expired, or replayed.
          *
@@ -248,7 +299,7 @@ export const authConfig = {
          * The identity is kept so the UI can say "your session expired" to a named user rather
          * than dumping them on a blank page.
          */
-        return expire(token);
+        return expire(token, "RefreshFailed", codeOf(cause));
       }
     },
 
@@ -258,6 +309,7 @@ export const authConfig = {
       }
       session.accessToken = token.accessToken;
       if (token.error) session.error = token.error;
+      if (token.errorCode) session.errorCode = token.errorCode;
       return session;
     },
   },
