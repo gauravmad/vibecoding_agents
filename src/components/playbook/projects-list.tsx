@@ -44,7 +44,7 @@ export function ProjectsList({ initial }: { initial: Page<Project> }) {
     setNextCursor(result.data.nextCursor);
   }
 
-  if (items.length === 0) {
+  if (initial.total === 0) {
     return (
       <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed bg-card/20 px-6 py-10">
         <FolderGitIcon className="size-5 text-muted-foreground" />
