@@ -30,6 +30,13 @@ const REFUSAL_MESSAGES: Record<string, string> = {
   // reported to the user as an expired session.
   RATE_LIMITED: "Too many sign-in attempts just now. Give it a minute and try again.",
   NETWORK_ERROR: "We could not reach the server. Try again in a moment.",
+  /*
+   * Not a user problem at all — the deployment is calling the API over http://, which it
+   * refuses. Worded so a founder reports something useful rather than retrying forever, since
+   * no amount of retrying will change it.
+   */
+  HTTPS_REQUIRED:
+    "Sign-in is misconfigured on our side, not yours. Please report this — the API is being called insecurely.",
   NO_ID_TOKEN: "Google did not complete the sign-in. Try again.",
   UPSTREAM_ERROR: "Google sign-in is unavailable right now. Use your email and password instead.",
   UNAUTHENTICATED:

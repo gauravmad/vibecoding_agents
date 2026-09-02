@@ -16,16 +16,59 @@ import "server-only";
 
 const DEV_FALLBACK = "http://localhost:4000/api/v1";
 
-/** Logged once, not per request — a failing page would otherwise emit this dozens of times. */
-let warned = false;
+/** Logged once each, not per request — a failing page would otherwise emit these dozens of times. */
+let warnedMissing = false;
+let warnedScheme = false;
+
+/** A local backend is reached over plain http on purpose; only real hosts must be https. */
+function isLocal(host: string): boolean {
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".local");
+}
+
+/**
+ * An `http://` base pointed at a real host is a total outage, so it is corrected here.
+ *
+ * The backend runs `forceHttps`, which answers any plaintext request with
+ * `403 HTTPS_REQUIRED` — it will not serve one and cannot safely redirect a POST that carries a
+ * body. So a single missing "s" in `API_BASE_URL` does not degrade the product, it stops it
+ * dead: every login, every Google sign-in, every chat call, all 403, all of them reported to
+ * the user as "your session expired".
+ *
+ * That is exactly what happened in production, and it was invisible from the outside: the
+ * requests left, arrived, and were refused at the door, so every "is the backend up?" check
+ * passed while nothing worked. Upgrading the scheme is a smaller surprise than an outage, and
+ * the log line below says what to fix so the deployment config does not stay wrong.
+ */
+function requireHttps(url: string): string {
+  if (!url.startsWith("http://")) return url;
+
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return url; // Not parseable — leave it be and let the fetch fail with its own message.
+  }
+  if (isLocal(host)) return url;
+
+  if (!warnedScheme) {
+    warnedScheme = true;
+    console.error(
+      "[api] API_BASE_URL is http:// for a non-local host (%s). The API refuses plaintext " +
+        "with 403 HTTPS_REQUIRED, so EVERY backend call would fail — sign-in included. " +
+        "Using https:// instead; fix the environment variable to make this permanent.",
+      host,
+    );
+  }
+  return `https://${url.slice("http://".length)}`;
+}
 
 export function apiBaseUrl(): string {
   const configured = process.env.API_BASE_URL?.trim();
 
-  if (configured) return configured.replace(/\/+$/, "");
+  if (configured) return requireHttps(configured.replace(/\/+$/, ""));
 
-  if (process.env.NODE_ENV === "production" && !warned) {
-    warned = true;
+  if (process.env.NODE_ENV === "production" && !warnedMissing) {
+    warnedMissing = true;
     console.error(
       "[api] API_BASE_URL is not set. Falling back to %s, which will not resolve in " +
         "production — every backend call will fail as a network error. Set API_BASE_URL to " +
