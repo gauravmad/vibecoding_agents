@@ -94,7 +94,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
                  * eye already is. Once the transcript outgrows the viewport the rule stops
                  * applying on its own, because the content is no longer shorter than the box.
                  */
-                className="mx-auto w-full max-w-3xl justify-end px-4 py-8 md:px-6"
+                className="mx-auto w-full max-w-5xl justify-end px-4 py-8 md:px-6"
               >
                 {/*
                   The anchor is live ONLY while a reply is in flight.
@@ -201,7 +201,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
 
       {!empty && (
         <div className="shrink-0 border-t border-border/70 bg-background/70 px-4 py-3 backdrop-blur md:px-6">
-          <div className="mx-auto w-full max-w-3xl">
+          <div className="mx-auto w-full max-w-5xl">
             {error && (
               <p
                 role="alert"

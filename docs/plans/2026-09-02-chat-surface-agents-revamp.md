@@ -18,6 +18,7 @@
 - **Tests are node-environment and component-free.** `vitest.config.ts` sets `environment: "node"` and `include: ["src/**/*.test.ts"]` — `.test.tsx` is not collected, and neither jsdom nor `@testing-library/*` is installed. Do not add them. Only pure logic in `src/lib/**` gets unit tests; components are verified in a real browser.
 - **`npx tsc --noEmit` must be clean** at the end of every task.
 - **The existing suite must stay green:** 46 tests across 6 files.
+- **Chat column width is `max-w-5xl`** on BOTH the transcript content column and the composer wrapper. They must stay equal or the composer stops lining up under the messages.
 - Nexus classes to preserve: `nexus-bubble-user` (user bubble), `nexus-animated-border` (composer wrapper), `nexus-btn-3d` (send button), `nexus-md-streaming` (assistant markdown while streaming).
 - Commit after every task.
 
@@ -663,7 +664,7 @@ export function Transcript({
       onFollowChange={onFollowChange}
       label="Conversation transcript"
       className="min-h-0 flex-1"
-      contentClassName="mx-auto w-full max-w-3xl justify-end px-4 py-8 md:px-6"
+      contentClassName="mx-auto w-full max-w-5xl justify-end px-4 py-8 md:px-6"
     >
       <MessageGroup>
         {turns.map((turn, i) => (
