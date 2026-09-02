@@ -1,7 +1,13 @@
 import { CheckIcon, CircleDashedIcon, XIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { istFull } from "@/lib/time";
 import type { Project } from "@/lib/chat/api";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 /**
  * How far one installed project has got.
@@ -23,12 +29,28 @@ const JOURNEY: { stepId: string; label: string }[] = [
   { stepId: "journey.deployed", label: "Live on the internet" },
 ];
 
-type Step = Project["steps"][number];
+export type Step = Project["steps"][number] & { updatedAt?: string };
 
-function Row({ label, step }: { label: string; step: Step | undefined }) {
+/**
+ * One step, rendered as a status dot plus its label — shared with `ProjectGates`, whose
+ * expandable gate rows are exactly this same treatment applied to a different list.
+ */
+export function StepRow({
+  label,
+  step,
+  showTimes,
+}: {
+  label: string;
+  step: Step | undefined;
+  showTimes?: boolean;
+}) {
   const state = step?.state ?? "PENDING";
   const done = state === "DONE";
   const failed = state === "FAILED";
+
+  const labelNode = (
+    <span className={cn(!done && !failed && "text-muted-foreground")}>{label}</span>
+  );
 
   return (
     <li className="flex items-start gap-2.5 py-1.5">
@@ -51,7 +73,20 @@ function Row({ label, step }: { label: string; step: Step | undefined }) {
       </span>
 
       <span className="flex-1 text-[13px] leading-snug">
-        <span className={cn(!done && !failed && "text-muted-foreground")}>{label}</span>
+        {/*
+          The timestamp is worth surfacing only once a step has actually happened — a tooltip
+          on a step that is still pending has nothing to say.
+        */}
+        {showTimes && step?.updatedAt ? (
+          <Tooltip>
+            <TooltipTrigger className="cursor-default underline decoration-dotted underline-offset-2">
+              {labelNode}
+            </TooltipTrigger>
+            <TooltipContent>{istFull(step.updatedAt)}</TooltipContent>
+          </Tooltip>
+        ) : (
+          labelNode
+        )}
         {step?.detail && (
           <span className="ml-1.5 text-muted-foreground">— {step.detail}</span>
         )}
@@ -72,7 +107,14 @@ function Row({ label, step }: { label: string; step: Step | undefined }) {
   );
 }
 
-export function ProjectProgress({ steps }: { steps: Project["steps"] }) {
+export function ProjectProgress({
+  steps,
+  showTimes,
+}: {
+  steps: Step[];
+  /** When true, a done step's label carries a tooltip with its `updatedAt`, in IST. */
+  showTimes?: boolean;
+}) {
   const byId = new Map(steps.map((s) => [s.stepId, s]));
   const known = new Set(JOURNEY.map((j) => j.stepId));
   const extra = steps.filter((s) => !known.has(s.stepId));
@@ -80,10 +122,10 @@ export function ProjectProgress({ steps }: { steps: Project["steps"] }) {
   return (
     <ul className="mt-1">
       {JOURNEY.map((j) => (
-        <Row key={j.stepId} label={j.label} step={byId.get(j.stepId)} />
+        <StepRow key={j.stepId} label={j.label} step={byId.get(j.stepId)} showTimes={showTimes} />
       ))}
       {extra.map((s) => (
-        <Row key={s.stepId} label={s.stepId} step={s} />
+        <StepRow key={s.stepId} label={s.stepId} step={s} showTimes={showTimes} />
       ))}
     </ul>
   );

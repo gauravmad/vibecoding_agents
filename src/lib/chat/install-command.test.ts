@@ -64,4 +64,12 @@ describe("installCommand", () => {
   it("still produces a runnable command when the plan is missing", () => {
     expect(installCommand(null, "abc")).toBe("npx mesa-ai-cto my-app --tier1 --session=abc");
   });
+
+  it("uses the project's own name when reinstalling", () => {
+    expect(installCommand({ title: "Tutor marketplace", tier: 1 }, "sid", "tok", { name: "acme" })).toMatch(/^npx mesa-ai-cto acme --tier1 --token=tok/);
+  });
+
+  it("slugifies a project name that is not shell-safe", () => {
+    expect(installCommand(null, "sid", null, { name: "My App!" })).toMatch(/^npx mesa-ai-cto my-app --tier1 --session=sid$/);
+  });
 });

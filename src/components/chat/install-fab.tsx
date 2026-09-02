@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { copyText } from "@/lib/clipboard";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { BuildPlan } from "@/lib/chat/api";
 import { agentPrompt } from "@/lib/chat/agent-prompt";
@@ -408,25 +409,7 @@ function Method({
   );
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      /*
-       * The clipboard API needs a secure context and a permission that can be refused. Falling
-       * back to a hidden textarea keeps the button working on plain http and in locked-down
-       * browsers, where the alternative is a button that silently does nothing.
-       */
-      const field = document.createElement("textarea");
-      field.value = text;
-      field.setAttribute("readonly", "");
-      field.style.position = "fixed";
-      field.style.opacity = "0";
-      document.body.appendChild(field);
-      field.select();
-      document.execCommand("copy");
-      document.body.removeChild(field);
-    }
-
+    await copyText(text);
     setCopied(true);
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopied(false), 2000);

@@ -62,9 +62,14 @@ export function installCommand(
   plan: BuildPlan | null,
   sessionId: string,
   token?: string | null,
+  options: { name?: string } = {},
 ): string {
   const tier = plan?.tier ?? 1;
   const credential = token ? `--token=${token}` : `--session=${sessionId}`;
+  // Reinstalling names the directory after the project itself, not the plan title that
+  // produced it — the two can have drifted (a rename, a plan revised since) and the founder
+  // typing this into a terminal is standing in front of the project, not the plan.
+  const dir = options.name ? projectSlug({ title: options.name }) : projectSlug(plan);
 
   /*
    * The API base travels IN the command.
@@ -80,5 +85,5 @@ export function installCommand(
   const api =
     token && API_BASE ? ` --api=${API_BASE}` : "";
 
-  return `npx mesa-ai-cto ${projectSlug(plan)} --tier${tier} ${credential}${api}`;
+  return `npx mesa-ai-cto ${dir} --tier${tier} ${credential}${api}`;
 }
