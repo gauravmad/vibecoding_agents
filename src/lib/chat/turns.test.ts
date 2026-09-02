@@ -34,6 +34,10 @@ function sessionWith(plan: ChatSession["plan"]): ChatSession {
     messageCount: 2,
     createdAt: "2026-09-02T09:00:00.000Z",
     lastMessageAt: null,
+    pinnedAt: null,
+    modes: { search: false, think: false, research: false },
+    planVersion: 1,
+    hasReview: false,
   };
 }
 
