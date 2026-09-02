@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 
+import { errorResponse } from "@/lib/api-route";
 import { ApiError } from "@/lib/auth/api";
 import { createSession, deleteSession, listSessions } from "@/lib/chat/api";
 
@@ -58,11 +59,4 @@ export async function DELETE(request: NextRequest): Promise<Response> {
     if (error instanceof ApiError) return errorResponse(error.code, error.message, error.status || 502);
     return errorResponse("UPSTREAM_ERROR", "Could not delete that session.", 502);
   }
-}
-
-function errorResponse(code: string, message: string, status: number): Response {
-  return new Response(JSON.stringify({ error: { code, message } }), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
 }
