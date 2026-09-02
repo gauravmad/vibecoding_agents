@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { listSessions } from "@/lib/chat/api";
+import { listSessions, type ChatSession } from "@/lib/chat/api";
 import { ApiError } from "@/lib/auth/api";
 import { SessionList } from "@/components/chat/session-list";
 import { NewSessionButton } from "@/components/chat/new-session-button";
@@ -25,11 +25,11 @@ export default async function ChatIndexPage() {
    * sessions", which is a lie, and a founder who has just written three plans would
    * reasonably conclude the product had lost them.
    */
-  let sessions: Awaited<ReturnType<typeof listSessions>> = [];
+  let sessions: ChatSession[] = [];
   let failure: string | null = null;
 
   try {
-    sessions = await listSessions();
+    sessions = (await listSessions()).items;
   } catch (error) {
     failure =
       error instanceof ApiError

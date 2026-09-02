@@ -34,7 +34,9 @@ export default async function DashboardLayout({
   // The default limit, deliberately: the page inside this layout asks for the same url, and
   // Next collapses the pair into one backend request. A narrower limit here would be a second
   // round trip for a subset of the same rows.
-  const sessions = await listSessions().catch(() => []);
+  const sessions = await listSessions()
+    .then((page) => page.items)
+    .catch(() => []);
 
   return (
     <TooltipProvider>

@@ -36,7 +36,7 @@ function ago(iso: string): string {
 }
 
 export default async function ProjectsPage() {
-  const projects = await listProjects();
+  const projects = (await listProjects()).items;
 
   return (
     <ScrollablePage>

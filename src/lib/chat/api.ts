@@ -43,6 +43,8 @@ export type BuildPlan = {
   firstMilestone?: string;
 };
 
+export type Modes = { search: boolean; think: boolean; research: boolean };
+
 export type ChatSession = {
   id: string;
   title: string;
@@ -55,6 +57,11 @@ export type ChatSession = {
   messageCount: number;
   createdAt: string;
   lastMessageAt: string | null;
+  /** When the founder pinned this session to the top of the rail, or null if they haven't. */
+  pinnedAt: string | null;
+  modes: Modes;
+  planVersion: number;
+  hasReview: boolean;
 };
 
 export type ChatMessage = {
@@ -76,6 +83,13 @@ export type ChatStats = {
 
 type Envelope<T> =
   { data: T } | { error: { code: string; message: string; details?: unknown } };
+
+/** One page of a list endpoint — the shape every paged route answers with. */
+export type Page<T> = { items: T[]; nextCursor: string | null; total: number };
+
+type PagedEnvelope<T> =
+  | { data: T[]; meta?: { nextCursor?: string | null; total?: number } }
+  | { error: { code: string; message: string; details?: unknown } };
 
 /** Every call needs the signed-in user's token; there is no anonymous chat. */
 async function accessToken(): Promise<string> {
@@ -102,7 +116,13 @@ async function accessToken(): Promise<string> {
   return session.accessToken;
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+/**
+ * The fetch-and-error-mapping core, shared by `call` (one resource) and `callPaged` (a page of
+ * them). `T` is whatever envelope shape the caller expects back — `Envelope<X>` or
+ * `PagedEnvelope<X>` — so this function stays agnostic of "data" vs "items"/"meta" and just
+ * hands the parsed envelope up unopened.
+ */
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await accessToken();
 
   let response: Response;
@@ -133,7 +153,9 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   // 204 has no body to parse — archiving returns one.
   if (response.status === 204) return undefined as T;
 
-  const body = (await response.json().catch(() => null)) as Envelope<T> | null;
+  const body = (await response.json().catch(() => null)) as
+    | (T & { error?: { code: string; message: string; details?: unknown } })
+    | null;
 
   if (!response.ok || body === null || "error" in body) {
     const error = body && "error" in body ? body.error : null;
@@ -153,7 +175,40 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     );
   }
 
+  return body as T;
+}
+
+/**
+ * Builds the thrown error from a backend `error` object.
+ *
+ * In practice `request` above has already thrown for every error `fetch` can actually produce
+ * (non-2xx, an unparsable body, or `error` in the body — the same check regardless of status);
+ * this only exists so `call`/`callPaged` can narrow `Envelope<T>`/`PagedEnvelope<T>` down to
+ * their `data` arm without an unsound cast. `path` is unused at runtime for that reason — kept
+ * so a future caller reached some other way still logs with it.
+ */
+function toApiError(
+  error: { code: string; message: string; details?: unknown },
+  _path: string,
+): ApiError {
+  return new ApiError(error.code, error.message, 200, error.details);
+}
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const body = await request<Envelope<T>>(path, init);
+  if (body === undefined) return undefined as T; // 204
+  if ("error" in body) throw toApiError(body.error, path);
   return body.data;
+}
+
+async function callPaged<T>(path: string): Promise<Page<T>> {
+  const body = await request<PagedEnvelope<T>>(path);
+  if ("error" in body) throw toApiError(body.error, path);
+  return {
+    items: body.data,
+    nextCursor: body.meta?.nextCursor ?? null,
+    total: body.meta?.total ?? body.data.length,
+  };
 }
 
 export function createSession(message?: string): Promise<ChatSession> {
@@ -163,20 +218,26 @@ export function createSession(message?: string): Promise<ChatSession> {
   });
 }
 
+export type SessionListParams = {
+  limit?: number;
+  cursor?: string;
+  q?: string;
+  status?: "ACTIVE" | "PLANNED" | "ARCHIVED" | "ALL";
+};
+
 /**
- * The founder's sessions, newest first.
+ * One page of the founder's sessions, pinned first.
  *
- * `limit` has a default and callers should almost always take it. Next memoises identical
- * fetches within one render pass, so a layout and its page asking for the SAME url costs one
- * backend request — and asking for different limits costs two. The sidebar wanted 12, the
- * index wanted 30 and the home wanted 8, which meant every dashboard navigation made two or
- * three calls for overlapping data and contributed to a 429 under nothing more than a founder
- * clicking around.
- *
- * Ask for the default and slice locally.
+ * Call it with NO params from the layout and the pages beneath it: Next dedupes identical
+ * URLs within one render, so the shell and the page share a single backend request. Pass
+ * params only from client-driven fetches (later pages, search).
  */
-export function listSessions(limit = 30): Promise<ChatSession[]> {
-  return call<ChatSession[]>(`/chat/sessions?limit=${limit}`);
+export function listSessions(params: SessionListParams = {}): Promise<Page<ChatSession>> {
+  const search = new URLSearchParams({ limit: String(params.limit ?? 20) });
+  if (params.cursor) search.set("cursor", params.cursor);
+  if (params.q) search.set("q", params.q);
+  if (params.status) search.set("status", params.status);
+  return callPaged<ChatSession>(`/chat/sessions?${search.toString()}`);
 }
 
 export function getSession(id: string): Promise<ChatSessionDetail> {
@@ -193,6 +254,38 @@ export function renameSession(id: string, title: string): Promise<ChatSession> {
 /** Hides a session without destroying the plan behind it. */
 export function archiveSession(id: string): Promise<void> {
   return call<void>(`/chat/sessions/${id}/archive`, { method: "POST" });
+}
+
+/** Brings an archived session back into the active rail. */
+export function unarchiveSession(id: string): Promise<void> {
+  return call<void>(`/chat/sessions/${id}/unarchive`, { method: "POST" });
+}
+
+/** Pins or unpins a session at the top of the rail. */
+export function pinSession(id: string, pinned: boolean): Promise<ChatSession> {
+  return call<ChatSession>(`/chat/sessions/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ pinned }),
+  });
+}
+
+/** Toggles the advisor's search / think / research modes for a session. */
+export function updateModes(id: string, modes: Partial<Modes>): Promise<ChatSession> {
+  return call<ChatSession>(`/chat/sessions/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ modes }),
+  });
+}
+
+/** The plan as markdown — the same text the CLI writes to plan.md. */
+export async function getPlanMarkdown(id: string): Promise<string> {
+  const token = await accessToken();
+  const response = await fetch(`${apiBaseUrl()}/chat/sessions/${id}/plan.md`, {
+    headers: { authorization: `Bearer ${token}`, accept: "text/markdown" },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new ApiError("NOT_FOUND", "That session has no plan yet.", response.status);
+  return response.text();
 }
 
 /** Removes the session, its transcript and its memory. Irreversible. */
@@ -243,24 +336,49 @@ export type Project = {
   }[];
 };
 
+/** A journey or gate step, as reported with the timestamp of its last update. */
+export type ProjectStep = Project["steps"][number] & { updatedAt: string };
+
+/** A single project's full detail: its plan, its owning session, and its checklist progress. */
+export type ProjectDetail = Project & {
+  session: { id: string; title: string; planVersion: number };
+  plan: BuildPlan | null;
+  journey: ProjectStep[];
+  gates: { gate: string; steps: ProjectStep[] }[];
+  reportKeyPrefix: string;
+};
+
 /**
- * Every project this founder has installed.
+ * One page of this founder's installed projects.
  *
  * Never throws for the caller's benefit: the projects list is a secondary surface, and a
  * backend hiccup should render an empty page rather than take the whole dashboard down.
  */
-export async function listProjects(): Promise<Project[]> {
+export async function listProjects(params: { limit?: number; cursor?: string } = {}): Promise<Page<Project>> {
+  const search = new URLSearchParams({ limit: String(params.limit ?? 20) });
+  if (params.cursor) search.set("cursor", params.cursor);
   try {
-    return await call<Project[]>("/projects");
+    return await callPaged<Project>(`/projects?${search.toString()}`);
   } catch {
-    return [];
+    return { items: [], nextCursor: null, total: 0 };
   }
+}
+
+export function getProject(id: string): Promise<ProjectDetail> {
+  return call<ProjectDetail>(`/projects/${id}`);
 }
 
 export function installToken(sessionId: string): Promise<string> {
   return call<{ token: string }>(`/chat/sessions/${sessionId}/install-token`, {
     method: "POST",
   }).then((r) => r.token);
+}
+
+/** Mints a short-lived install token scoped to one project, for re-installing or a new machine. */
+export function projectInstallToken(id: string): Promise<{ token: string; expiresAt: string }> {
+  return call<{ token: string; expiresAt: string }>(`/projects/${id}/install-token`, {
+    method: "POST",
+  });
 }
 
 export function generatePlan(sessionId: string): Promise<BuildPlan> {
