@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+
+import type { ChatSession } from "@/lib/chat/api";
+import {
+  applyChatEvent,
+  upsertStreamingTurn,
+  type ChatTurnsState,
+  type StreamIds,
+} from "@/lib/chat/turns";
+
+const IDS: StreamIds = { optimisticId: "pending-1", assistantId: "assistant-1" };
+const NOW = () => "2026-09-02T10:00:00.000Z";
+
+const base: ChatTurnsState = {
+  turns: [
+    { id: "pending-1", role: "USER", content: "hi", createdAt: "2026-09-02T09:59:00.000Z" },
+  ],
+  plan: null,
+  planJustLanded: false,
+  offered: false,
+  error: null,
+};
+
+/** A session as the trailing `session` event carries it. */
+function sessionWith(plan: ChatSession["plan"]): ChatSession {
+  return {
+    id: "s1",
+    title: "Untitled",
+    status: "ACTIVE",
+    planReady: plan !== null,
+    tier: null,
+    stack: null,
+    plan,
+    messageCount: 2,
+    createdAt: "2026-09-02T09:00:00.000Z",
+    lastMessageAt: null,
+  };
+}
+
+describe("applyChatEvent", () => {
+  it("adopts the server's id and timestamp for the optimistic user turn", () => {
+    const next = applyChatEvent(
+      base,
+      {
+        type: "user-message",
+        message: { id: "real-1", content: "hi", createdAt: "2026-09-02T09:59:30.000Z" },
+      },
+      IDS,
+      NOW,
+    );
+    expect(next.turns[0].id).toBe("real-1");
+    expect(next.turns[0].createdAt).toBe("2026-09-02T09:59:30.000Z");
+  });
+
+  /*
+   * The smoother owns the visible text, so a delta must not touch state — otherwise the
+   * reveal animation and the reducer both write the same bubble and race over it.
+   */
+  it("leaves state untouched on delta, because the smoother owns the visible text", () => {
+    const next = applyChatEvent(base, { type: "delta", text: "hel" }, IDS, NOW);
+    expect(next).toBe(base);
+  });
+
+  it("settles the streamed bubble onto the authoritative text and persisted id", () => {
+    const streaming: ChatTurnsState = {
+      ...base,
+      turns: [
+        ...base.turns,
+        { id: "assistant-1", role: "ASSISTANT", content: "hel", createdAt: NOW(), streaming: true },
+      ],
+    };
+    const next = applyChatEvent(
+      streaming,
+      { type: "message-complete", id: "real-2", content: "hello" },
+      IDS,
+      NOW,
+    );
+    expect(next.turns[1]).toMatchObject({ id: "real-2", content: "hello", streaming: false });
+  });
+
+  /*
+   * A reply that produced no deltas at all has no bubble to settle into. Without this branch
+   * the founder's question sits there answered by nothing.
+   */
+  it("creates the assistant turn when message-complete arrives with no deltas before it", () => {
+    const next = applyChatEvent(
+      base,
+      { type: "message-complete", id: "real-2", content: "hello" },
+      IDS,
+      NOW,
+    );
+    expect(next.turns).toHaveLength(2);
+    expect(next.turns[1]).toMatchObject({ id: "real-2", content: "hello", role: "ASSISTANT" });
+    expect(next.turns[1].streaming).toBeFalsy();
+  });
+
+  it("records an arriving plan and marks the moment", () => {
+    const next = applyChatEvent(base, { type: "plan", plan: { title: "x" } }, IDS, NOW);
+    expect(next.plan).toEqual({ title: "x" });
+    expect(next.planJustLanded).toBe(true);
+  });
+
+  it("raises the offer", () => {
+    expect(applyChatEvent(base, { type: "plan-offer" }, IDS, NOW).offered).toBe(true);
+  });
+
+  /*
+   * The trailing catch-up event fires on every turn once a plan exists, so it must not
+   * re-announce a plan the founder already watched arrive.
+   */
+  it("adopts a plan from the session event without marking it as just landed", () => {
+    const next = applyChatEvent(
+      base,
+      { type: "session", session: sessionWith({ title: "y" }) },
+      IDS,
+      NOW,
+    );
+    expect(next.plan).toEqual({ title: "y" });
+    expect(next.planJustLanded).toBe(false);
+  });
+
+  it("ignores a session event carrying no plan", () => {
+    const withPlan: ChatTurnsState = { ...base, plan: { title: "keep" } };
+    const next = applyChatEvent(
+      withPlan,
+      { type: "session", session: sessionWith(null) },
+      IDS,
+      NOW,
+    );
+    expect(next.plan).toEqual({ title: "keep" });
+  });
+
+  it("surfaces an error event", () => {
+    expect(applyChatEvent(base, { type: "error", message: "boom" }, IDS, NOW).error).toBe("boom");
+  });
+});
+
+describe("upsertStreamingTurn", () => {
+  it("creates the assistant bubble on the first painted frame", () => {
+    const turns = upsertStreamingTurn(base.turns, "assistant-1", "he", NOW);
+    expect(turns).toHaveLength(2);
+    expect(turns[1]).toMatchObject({ id: "assistant-1", content: "he", streaming: true });
+  });
+
+  /*
+   * The smoother passes the full visible prefix, so the updater assigns rather than
+   * accumulates — which is also what keeps it pure under React StrictMode, where every state
+   * updater is invoked twice.
+   */
+  it("assigns the full visible prefix rather than accumulating it", () => {
+    const once = upsertStreamingTurn(base.turns, "assistant-1", "he", NOW);
+    const twice = upsertStreamingTurn(once, "assistant-1", "hell", NOW);
+    expect(twice).toHaveLength(2);
+    expect(twice[1].content).toBe("hell");
+  });
+
+  it("keeps the timestamp from when the reply started, not the latest frame", () => {
+    const once = upsertStreamingTurn(
+      base.turns,
+      "assistant-1",
+      "he",
+      () => "2026-09-02T10:00:00.000Z",
+    );
+    const twice = upsertStreamingTurn(
+      once,
+      "assistant-1",
+      "hello",
+      () => "2026-09-02T10:05:00.000Z",
+    );
+    expect(twice[1].createdAt).toBe("2026-09-02T10:00:00.000Z");
+  });
+});
