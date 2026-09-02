@@ -6,15 +6,18 @@ import { ArrowLeftIcon } from "lucide-react";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
-import { SessionMenu } from "@/components/chat/session-menu";
 import { routes } from "@/lib/routes";
 
 /**
  * The workspace topbar, ported from Mesa-LMS's Nexus AI.
  *
- * Sticky, one line, and deliberately quiet: a trigger, the title, and the way out. The route
- * name comes from the path rather than being threaded down as a prop, so a new page cannot ship
- * with a stale heading.
+ * Sticky, one line, and deliberately quiet: a trigger, the section label, and the way out. The
+ * route name comes from the path rather than being threaded down as a prop, so a new page cannot
+ * ship with a stale heading.
+ *
+ * A session's own title and its actions menu live in `ChatSessionView`'s header instead of here
+ * — this component is rendered once by the layout, above every route, so it never has a session
+ * object to act on; only `/dashboard/plan/<id>` does, and that page renders its own header row.
  *
  * "View site" sits top-right rather than in the sidebar footer, because leaving is a
  * destination, not a session — and the footer belongs to the signed-in user. Glass rather than
@@ -37,28 +40,15 @@ function sectionLabel(pathname: string): string {
   return match ? match[1] : "AI CTO";
 }
 
-export function Topbar({ sessionTitle }: { sessionTitle?: string } = {}) {
+export function Topbar() {
   const pathname = usePathname();
-
-  // `/dashboard/plan/<uuid>` — the only route with a session to act on.
-  const match = /^\/dashboard\/plan\/([0-9a-f-]{36})$/.exec(pathname);
-  const sessionId = match?.[1];
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur">
       <SidebarTrigger />
       <h1 className="min-w-0 flex-1 truncate font-heading text-sm font-semibold tracking-tight">
-        {sessionTitle ?? sectionLabel(pathname)}
+        {sectionLabel(pathname)}
       </h1>
-
-      {sessionId && (
-        <SessionMenu
-          sessionId={sessionId}
-          title={sessionTitle ?? "this session"}
-          // Nothing to render once it is gone, so leave for the workspace home.
-          redirectTo="/dashboard"
-        />
-      )}
 
       <ThemeSwitch />
 

@@ -3,7 +3,6 @@ import { ArrowUpRightIcon, MessageCircleIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { ChatSession } from "@/lib/chat/api";
-import { SessionMenu } from "@/components/chat/session-menu";
 import { routes } from "@/lib/routes";
 
 /**
@@ -78,7 +77,6 @@ export function SessionList({ sessions }: { sessions: ChatSession[] }) {
                     </span>
                   )}
                   <ArrowUpRightIcon className="size-3.5 text-muted-foreground/60 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
-                  <SessionMenu sessionId={session.id} title={session.title} />
                 </span>
               </div>
 

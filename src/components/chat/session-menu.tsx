@@ -1,15 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { ArchiveIcon, MoreHorizontalIcon, PencilLineIcon, Trash2Icon } from "lucide-react";
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  MoreHorizontalIcon,
+  PencilLineIcon,
+  PinIcon,
+  PinOffIcon,
+  Trash2Icon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import {
-  archiveSessionAction,
-  deleteSessionAction,
-  renameSessionAction,
-} from "@/lib/chat/actions";
+import type { ChatSession } from "@/lib/chat/api";
+import type { useSessionActions } from "@/lib/chat/use-session-actions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,93 +44,54 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
- * Per-session actions: rename, archive, delete.
+ * Per-session actions: pin, rename, archive (or restore, once archived), delete.
  *
  * Only delete is behind a confirmation, because only delete is irreversible — the transcript and
  * the embedded memory go with the session, and a founder who has spent twenty minutes reaching a
- * plan should not lose it to a mis-click on a row they were trying to open. Archive only moves
- * the session out of the way, so gating it too would be ceremony for its own sake.
+ * plan should not lose it to a mis-click on a row they were trying to open. Archive and delete
+ * both get an undo toast from `actions`, which is where the irreversibility actually lives now;
+ * the confirm dialog here is just a second gate in front of it.
  *
- * `redirectTo` is passed when the menu is rendered inside the session being acted on: once it is
- * deleted or archived there is nothing left to render, so the caller says where to go instead.
+ * `actions` is `useSessionActions()`, called once by the surface that owns this menu (the rail,
+ * the table, the session view) — never once per row. This component only reads it.
+ *
+ * `onRenameInline` lets a caller with its own inline editor (the rail) take over the rename
+ * affordance instead of the dialog below.
  */
 export function SessionMenu({
-  sessionId,
-  title,
-  redirectTo,
+  session,
+  actions,
+  onRenameInline,
   className,
+  align = "end",
 }: {
-  sessionId: string;
-  title: string;
-  redirectTo?: string;
+  session: ChatSession;
+  actions: ReturnType<typeof useSessionActions>;
+  onRenameInline?: () => void;
   className?: string;
+  align?: "start" | "end";
 }) {
-  const router = useRouter();
   const [renaming, setRenaming] = React.useState(false);
   const [confirming, setConfirming] = React.useState(false);
-  const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-
-  /**
-   * Every action revalidates the layout server-side, so the sidebar and the list drop or
-   * relabel the row on their own. All this has to decide is whether the route the user is
-   * currently on still exists afterwards.
-   */
-  function settle(rowIsGone: boolean) {
-    if (rowIsGone && redirectTo) router.push(redirectTo);
-    else router.refresh();
-  }
+  const pending = actions.busy.has(session.id);
+  const archived = session.status === "ARCHIVED";
 
   async function onRename(nextTitle: string) {
     setError(null);
-    setPending(true);
-
-    const result = await renameSessionAction(sessionId, nextTitle);
-    setPending(false);
-
+    const result = await actions.rename(session.id, nextTitle.trim());
     if (!result.ok) {
       setError(result.message);
       return;
     }
-
     setRenaming(false);
-    settle(false);
-  }
-
-  async function onArchive() {
-    setError(null);
-    setPending(true);
-
-    const result = await archiveSessionAction(sessionId);
-    setPending(false);
-
-    // The menu has already closed, so there is nowhere to surface an inline error. A failed
-    // archive simply leaves the row exactly where it was, which is the honest outcome.
-    if (!result.ok) return;
-    settle(true);
-  }
-
-  async function onDelete() {
-    setError(null);
-    setPending(true);
-
-    const result = await deleteSessionAction(sessionId);
-
-    if (!result.ok) {
-      setPending(false);
-      setError(result.message);
-      return;
-    }
-
-    setConfirming(false);
-    settle(true);
   }
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={`Actions for ${title}`}
+          aria-label={`Actions for ${session.title}`}
           onClick={(event) => {
             // The row is a link; without this the menu opens and then navigates away from it.
             event.preventDefault();
@@ -142,26 +107,50 @@ export function SessionMenu({
           <MoreHorizontalIcon className="size-4" />
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuContent align={align} className="w-44">
+          <DropdownMenuItem
+            onClick={(event) => {
+              event.preventDefault();
+              void actions.pin(session.id, !session.pinnedAt);
+            }}
+          >
+            {session.pinnedAt ? <PinOffIcon /> : <PinIcon />}
+            {session.pinnedAt ? "Unpin" : "Pin"}
+          </DropdownMenuItem>
+
           <DropdownMenuItem
             onClick={(event) => {
               event.preventDefault();
               setError(null);
-              setRenaming(true);
+              if (onRenameInline) onRenameInline();
+              else setRenaming(true);
             }}
           >
             <PencilLineIcon />
             Rename
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={(event) => {
-              event.preventDefault();
-              void onArchive();
-            }}
-          >
-            <ArchiveIcon />
-            Archive
-          </DropdownMenuItem>
+
+          {archived ? (
+            <DropdownMenuItem
+              onClick={(event) => {
+                event.preventDefault();
+                void actions.restore(session);
+              }}
+            >
+              <ArchiveRestoreIcon />
+              Restore
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              onClick={(event) => {
+                event.preventDefault();
+                actions.archive(session);
+              }}
+            >
+              <ArchiveIcon />
+              Archive
+            </DropdownMenuItem>
+          )}
 
           <DropdownMenuSeparator />
 
@@ -181,44 +170,36 @@ export function SessionMenu({
 
       <RenameDialog
         open={renaming}
-        title={title}
+        title={session.title}
         pending={pending}
         error={error}
         onOpenChange={(open) => !pending && setRenaming(open)}
         onSubmit={onRename}
       />
 
-      <AlertDialog open={confirming} onOpenChange={(open) => !pending && setConfirming(open)}>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this session?</AlertDialogTitle>
             <AlertDialogDescription>
-              <span className="font-medium text-foreground">{title}</span> and everything in it —
-              the conversation and any plan it produced — will be removed. This cannot be undone.
+              <span className="font-medium text-foreground">{session.title}</span> and everything
+              in it — the conversation and any plan it produced — will be removed. This cannot be
+              undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          {error && <InlineError>{error}</InlineError>}
-
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Keep it</AlertDialogCancel>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
-              disabled={pending}
-              onClick={(event) => {
-                // Held open while the request runs: closing on click would hide the spinner and
-                // any error the delete comes back with.
-                event.preventDefault();
-                void onDelete();
+              onClick={() => {
+                // Optimistic and deferred: the request itself does not go out until the undo
+                // toast expires, so there is nothing to wait for here — close right away.
+                actions.remove(session);
+                setConfirming(false);
               }}
               className="bg-destructive text-white hover:bg-destructive/90"
             >
-              {pending ? (
-                <>
-                  <Spinner /> Deleting…
-                </>
-              ) : (
-                "Delete"
-              )}
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

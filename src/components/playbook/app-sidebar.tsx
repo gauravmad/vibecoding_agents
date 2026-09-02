@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SessionMenu } from "@/components/chat/session-menu";
+import { useSessionActions } from "@/lib/chat/use-session-actions";
 import {
   WorkspaceBrand,
   WorkspaceMark,
@@ -89,6 +90,9 @@ function isActiveNav(pathname: string, href: string): boolean {
  */
 export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
   const pathname = usePathname();
+  // One instance for the whole rail — every row's menu shares it, rather than each row owning
+  // its own undo timer.
+  const sessionActions = useSessionActions({ redirectTo: routes.plan });
 
   return (
     <Sidebar collapsible="icon" variant="inset">
@@ -182,11 +186,8 @@ export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
                         left the row for the popup.
                       */}
                       <SessionMenu
-                        sessionId={session.id}
-                        title={session.title}
-                        // Deleting or archiving the session you are looking at leaves the route
-                        // pointing at nothing; the others just re-render the list in place.
-                        redirectTo={active ? routes.plan : undefined}
+                        session={session}
+                        actions={sessionActions}
                         className={cn(
                           "absolute top-1/2 right-1 -translate-y-1/2",
                           // `transition` rather than `transition-opacity`: the trigger's own

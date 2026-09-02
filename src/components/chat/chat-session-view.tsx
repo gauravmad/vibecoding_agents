@@ -4,11 +4,14 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 import type { ChatSessionDetail } from "@/lib/chat/api";
+import { routes } from "@/lib/routes";
 import { PlanCard, PlanOffer, PlanReadyBanner } from "@/components/chat/plan-card";
 import { InstallFab } from "@/components/chat/install-fab";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatEmptyState } from "@/components/chat/chat-empty-state";
+import { SessionMenu } from "@/components/chat/session-menu";
 import { useChatSession } from "@/lib/chat/use-chat-session";
+import { useSessionActions } from "@/lib/chat/use-session-actions";
 import { Transcript } from "@/components/chat/session/transcript";
 import { Composer } from "@/components/chat/session/composer";
 
@@ -40,6 +43,10 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     writePlan,
     dismissOffer,
   } = useChatSession(session);
+
+  // Once this session is gone (archived or deleted from its own menu), there is nothing left
+  // to render here — send the founder back to the session index instead.
+  const sessionActions = useSessionActions({ redirectTo: routes.plan });
 
 
   /*
@@ -123,6 +130,18 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     <div className="relative isolate flex h-full min-h-0 flex-col">
       {/* Decorative only — the conversation reads identically without it. */}
       <div aria-hidden className="chat-glow -z-10" />
+
+      {/*
+        The topbar above this view is rendered once by the layout, before any page has a
+        session to show — so the session's own title and its actions menu live here instead,
+        beside the transcript they belong to.
+      */}
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border/60 px-4">
+        <h1 className="min-w-0 flex-1 truncate font-heading text-sm font-semibold">
+          {session.title}
+        </h1>
+        <SessionMenu session={session} actions={sessionActions} />
+      </div>
 
       {empty ? (
         <ChatEmptyState composer={composer} onPick={(prompt) => void send(prompt)} disabled={busy} />
