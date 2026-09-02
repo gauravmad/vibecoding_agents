@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ChatSession } from "@/lib/chat/api";
 import { sessionClient } from "@/lib/chat/session-client";
 import type { ActionResult } from "@/lib/chat/session-client";
-import { DeferredActions } from "@/lib/chat/deferred-actions";
+import { pendingSessionDeletes } from "@/lib/chat/deferred-actions";
 import { toast } from "@/components/ui/toast";
 import { routes } from "@/lib/routes";
 
@@ -18,9 +18,10 @@ import { routes } from "@/lib/routes";
  * needs a refresh. Callers supply how THEIR list reacts (`onRemoved`, `onRestored`) and nothing
  * else.
  *
- * Called once per surface — not once per row. A hook instance owns one `DeferredActions`
- * timer map; a per-row instance would give every row its own undo clock instead of one shared
- * by the list it belongs to.
+ * Called once per surface — not once per row. Deferred deletes are queued on the module-level
+ * `pendingSessionDeletes` (see `deferred-actions.ts`), not on anything owned by this hook, so a
+ * scheduled delete survives this component unmounting — which is exactly what happens when
+ * deleting the session on screen navigates the founder away from it.
  */
 export type SessionActionHandlers = {
   onRemoved?: (id: string) => void;
@@ -36,19 +37,15 @@ const UNDO_MS = 5000;
 export function useSessionActions(handlers: SessionActionHandlers = {}) {
   const router = useRouter();
   const pathname = usePathname();
-  const deferred = React.useRef<DeferredActions | null>(null);
-  deferred.current ??= new DeferredActions({ delayMs: UNDO_MS });
   const [busy, setBusy] = React.useState<Set<string>>(() => new Set());
 
-  // A tab closed mid-countdown must still honour the delete the founder did not undo.
-  React.useEffect(() => {
-    const flush = () => void deferred.current?.flush();
-    window.addEventListener("pagehide", flush);
-    return () => {
-      window.removeEventListener("pagehide", flush);
-      flush();
-    };
-  }, []);
+  // Read through a ref rather than closing over `handlers` directly: the five callbacks below
+  // are memoised once and then fired later — by a timer, by an Undo click — by which point a
+  // re-render may have handed this hook a new `handlers` object. Closing over the object itself
+  // would call whichever `onRemoved`/`onRestored` was current at *schedule* time; the ref always
+  // reads the one current at *fire* time.
+  const handlersRef = React.useRef(handlers);
+  handlersRef.current = handlers;
 
   const mark = React.useCallback((id: string, on: boolean) => {
     setBusy((prev) => {
@@ -61,9 +58,11 @@ export function useSessionActions(handlers: SessionActionHandlers = {}) {
 
   const leaveIfCurrent = React.useCallback(
     (id: string) => {
-      if (pathname === routes.planSession(id)) router.push(handlers.redirectTo ?? routes.plan);
+      if (pathname === routes.planSession(id)) {
+        router.push(handlersRef.current.redirectTo ?? routes.plan);
+      }
     },
-    [pathname, router, handlers.redirectTo],
+    [pathname, router],
   );
 
   const rename = React.useCallback(
@@ -72,47 +71,48 @@ export function useSessionActions(handlers: SessionActionHandlers = {}) {
       const result = await sessionClient.rename(id, title);
       mark(id, false);
       if (result.ok) {
-        handlers.onRenamed?.(id, result.data.title);
+        handlersRef.current.onRenamed?.(id, result.data.title);
         router.refresh();
       }
       return result;
     },
-    [handlers, mark, router],
+    [mark, router],
   );
 
   const pin = React.useCallback(
     async (id: string, pinned: boolean): Promise<ActionResult<ChatSession>> => {
       const result = await sessionClient.pin(id, pinned);
       if (result.ok) {
-        handlers.onPinned?.(result.data);
+        handlersRef.current.onPinned?.(result.data);
         router.refresh();
       } else {
         toast.add({ type: "error", title: result.message });
       }
       return result;
     },
-    [handlers, router],
+    [router],
   );
 
   const archive = React.useCallback(
     (session: ChatSession) => {
-      handlers.onRemoved?.(session.id);
+      handlersRef.current.onRemoved?.(session.id);
       leaveIfCurrent(session.id);
       void sessionClient.archive(session.id).then((result) => {
         if (!result.ok) {
-          handlers.onRestored?.(session);
+          handlersRef.current.onRestored?.(session);
           toast.add({ type: "error", title: result.message });
           return;
         }
-        toast.add({
+        const toastId = toast.add({
           title: "Session archived",
           description: session.title,
           timeout: UNDO_MS,
           actionProps: {
             children: "Undo",
             onClick: () => {
+              toast.close(toastId);
               void sessionClient.unarchive(session.id).then((undo) => {
-                if (undo.ok) handlers.onRestored?.(session);
+                if (undo.ok) handlersRef.current.onRestored?.(session);
                 else toast.add({ type: "error", title: undo.message });
                 router.refresh();
               });
@@ -122,34 +122,35 @@ export function useSessionActions(handlers: SessionActionHandlers = {}) {
         });
       });
     },
-    [handlers, leaveIfCurrent, router],
+    [leaveIfCurrent, router],
   );
 
   const remove = React.useCallback(
     (session: ChatSession) => {
-      handlers.onRemoved?.(session.id);
+      handlersRef.current.onRemoved?.(session.id);
       leaveIfCurrent(session.id);
-      deferred.current!.schedule(session.id, async () => {
+      pendingSessionDeletes.schedule(session.id, async () => {
         const result = await sessionClient.remove(session.id, { keepalive: true });
         if (!result.ok) {
-          handlers.onRestored?.(session);
+          handlersRef.current.onRestored?.(session);
           toast.add({ type: "error", title: result.message });
         }
         router.refresh();
       });
-      toast.add({
+      const toastId = toast.add({
         title: "Session deleted",
         description: session.title,
         timeout: UNDO_MS,
         actionProps: {
           children: "Undo",
           onClick: () => {
-            if (deferred.current!.undo(session.id)) handlers.onRestored?.(session);
+            toast.close(toastId);
+            if (pendingSessionDeletes.undo(session.id)) handlersRef.current.onRestored?.(session);
           },
         },
       });
     },
-    [handlers, leaveIfCurrent, router],
+    [leaveIfCurrent, router],
   );
 
   /** For the archived table: bring a session back without the delete-style undo toast. */
@@ -157,13 +158,13 @@ export function useSessionActions(handlers: SessionActionHandlers = {}) {
     async (session: ChatSession) => {
       const result = await sessionClient.unarchive(session.id);
       if (result.ok) {
-        handlers.onRestored?.(session);
+        handlersRef.current.onRestored?.(session);
         router.refresh();
       } else {
         toast.add({ type: "error", title: result.message });
       }
     },
-    [handlers, router],
+    [router],
   );
 
   return { rename, pin, archive, remove, restore, busy };

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DeferredActions } from "@/lib/chat/deferred-actions";
+import { DeferredActions, pendingSessionDeletes } from "@/lib/chat/deferred-actions";
 
 describe("DeferredActions", () => {
   it("runs the action after the delay", () => {
@@ -53,6 +53,31 @@ describe("DeferredActions", () => {
     expect(d.pending()).toEqual([]);
     vi.advanceTimersByTime(6000);
     expect(a).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+});
+
+describe("pendingSessionDeletes", () => {
+  it("is the same instance across every import, not a fresh one per consumer", async () => {
+    const reimported = await import("@/lib/chat/deferred-actions");
+    expect(reimported.pendingSessionDeletes).toBe(pendingSessionDeletes);
+  });
+
+  it("keeps a scheduled delete pending independent of any one consumer's lifecycle", () => {
+    vi.useFakeTimers();
+    const run = vi.fn();
+    // The bug this guards against: a per-hook-instance queue gets flushed when the component
+    // that owns it unmounts (e.g. because deleting the session on screen navigates away from
+    // it), firing the delete immediately and making the undo toast's button do nothing. This
+    // queue has no owning component to unmount, so nothing flushes it early — it only fires on
+    // its own timer or an explicit `undo`/`flush` call.
+    pendingSessionDeletes.schedule("singleton-test", run);
+    vi.advanceTimersByTime(4000);
+    expect(run).not.toHaveBeenCalled();
+    expect(pendingSessionDeletes.pending()).toContain("singleton-test");
+
+    // Leave the shared queue clean for any other test that touches it.
+    pendingSessionDeletes.undo("singleton-test");
     vi.useRealTimers();
   });
 });

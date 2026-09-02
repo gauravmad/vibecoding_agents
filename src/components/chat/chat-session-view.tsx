@@ -48,7 +48,6 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
   // to render here — send the founder back to the session index instead.
   const sessionActions = useSessionActions({ redirectTo: routes.plan });
 
-
   /*
    * Two composers, deliberately. The empty state's hero variant is a centred, oversized
    * invitation with its own layout, and is out of scope here; the docked one under a live

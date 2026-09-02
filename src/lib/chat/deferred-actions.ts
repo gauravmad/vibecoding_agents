@@ -53,3 +53,25 @@ export class DeferredActions {
     return true;
   }
 }
+
+/**
+ * The one deferred-delete queue for this tab.
+ *
+ * A `useSessionActions()` instance lives inside whichever component rendered it — and deleting
+ * the session currently on screen navigates away, unmounting that component. If the timer lived
+ * on the hook instance, that unmount would flush the delete immediately: the undo toast would
+ * still be sitting there, but the DELETE would already be in flight and Undo would do nothing.
+ * A module-level singleton outlives every component that schedules against it, so navigating
+ * away mid-countdown no longer defeats Undo.
+ */
+export const pendingSessionDeletes = new DeferredActions({ delayMs: 5000 });
+
+// Registered once, at module scope, rather than once per hook instance — otherwise every
+// surface that calls useSessionActions() would add its own listener flushing the same shared
+// queue. Guarded because this module can be imported outside a browser (tests, SSR), where
+// `window` does not exist.
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => {
+    void pendingSessionDeletes.flush();
+  });
+}
