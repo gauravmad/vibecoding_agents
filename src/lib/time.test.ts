@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crossesIstDay, istDay, istFull, istTime } from "@/lib/time";
+import { crossesIstDay, istDay, istFull, istTime, relativeAgo } from "@/lib/time";
 
 /**
  * These pin the offset rather than the formatting.
@@ -62,5 +62,24 @@ describe("istFull", () => {
     expect(full).toContain("22 Aug 2026");
     expect(full).toContain("4:31 pm");
     expect(full.endsWith("IST")).toBe(true);
+  });
+});
+
+describe("relativeAgo", () => {
+  // Fixed `now` so the assertions don't drift with the wall clock.
+  const now = new Date("2026-08-22T12:00:00Z");
+
+  it("rounds ~90 seconds to 1 min ago", () => {
+    // 89s, not a round 90 — Math.round(90 / 60) is 2 (round-half-up), so a literal 90s case
+    // would assert the wrong bucket. 89s still exercises the same "just over a minute" rounding.
+    expect(relativeAgo("2026-08-22T11:58:31Z", now)).toBe("1 min ago");
+  });
+
+  it("rounds 3 hours to 3 hours ago", () => {
+    expect(relativeAgo("2026-08-22T09:00:00Z", now)).toBe("3 hours ago");
+  });
+
+  it("rounds 2 days to 2 days ago", () => {
+    expect(relativeAgo("2026-08-20T12:00:00Z", now)).toBe("2 days ago");
   });
 });

@@ -71,3 +71,20 @@ export function istDay(iso: string): string {
 export function crossesIstDay(previousIso: string, iso: string): boolean {
   return istDay(previousIso) !== istDay(iso);
 }
+
+/**
+ * "2 hours ago", roughly. Precision past the hour is noise on a page about weeks of work.
+ *
+ * `now` defaults to the current instant but takes an explicit override so callers (tests, and
+ * anything rendering a batch of timestamps against one shared "now") get a deterministic
+ * result instead of one that drifts between calls.
+ */
+export function relativeAgo(iso: string, now: Date = new Date()): string {
+  const minutes = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
