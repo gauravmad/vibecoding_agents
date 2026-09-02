@@ -270,6 +270,7 @@ not dead and does not move.
 
 ## 8. Settings
 
+
 Profile and avatar today. It grows by exactly two things, both in M2:
 
 - **Install tokens** — list by prefix, revoke. A founder who pastes a command into a
