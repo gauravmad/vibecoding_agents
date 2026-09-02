@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 
 import { cn } from "@/lib/utils";
-import type { BuildPlan, ChatMessage, ChatSessionDetail } from "@/lib/chat/api";
+import type { ChatSessionDetail } from "@/lib/chat/api";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -23,9 +22,8 @@ import { ChatEmptyState } from "@/components/chat/chat-empty-state";
 import { ChatMark } from "@/components/chat/chat-mark";
 import { ThinkingIndicator } from "@/components/chat/thinking-indicator";
 import { crossesIstDay, istDay, istFull, istTime } from "@/lib/time";
-import { readSseStream, type ChatEvent } from "@/lib/chat/sse";
-import { createSmoothStream, type SmoothStream } from "@/lib/chat/smooth";
-import { routes } from "@/lib/routes";
+import type { Turn } from "@/lib/chat/turns";
+import { useChatSession } from "@/lib/chat/use-chat-session";
 
 /**
  * The live conversation.
@@ -35,320 +33,34 @@ import { routes } from "@/lib/routes";
  * never to the Express API directly — the access token lives server-side and must stay there.
  */
 
-type Turn = {
-  id: string;
-  role: "USER" | "ASSISTANT";
-  content: string;
-  /** ISO instant, rendered as IST. Optimistic turns stamp themselves and keep that stamp. */
-  createdAt: string;
-  /** True while deltas are still arriving, so the caret renders on this bubble only. */
-  streaming?: boolean;
-};
-
 export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const {
+    turns,
+    plan,
+    planJustLanded,
+    offered,
+    planBusy,
+    planError,
+    planMissing,
+    input,
+    setInput,
+    busy,
+    awaitingReply,
+    empty,
+    error,
+    send,
+    stop,
+    writePlan,
+    dismissOffer,
+  } = useChatSession(session);
 
-  const [turns, setTurns] = React.useState<Turn[]>(() =>
-    session.messages
-      .filter((m): m is ChatMessage & { role: "USER" | "ASSISTANT" } => m.role !== "SYSTEM")
-      .map((m) => ({ id: m.id, role: m.role, content: m.content, createdAt: m.createdAt })),
-  );
-  const [plan, setPlan] = React.useState<BuildPlan | null>(session.plan);
-  /** Set only when the plan arrives mid-conversation, so the banner marks the moment. */
-  const [planJustLanded, setPlanJustLanded] = React.useState(false);
-  /*
-   * The offer, and everything the founder does with it.
-   *
-   * `offered` is not derived from the plan being absent: the transcript being rich enough is a
-   * judgement the backend makes, and it arrives as an event. Dismissing clears it for this
-   * session view — the next turn will offer again if it is still warranted, which is the right
-   * behaviour for "not yet" rather than "no".
-   */
-  const [offered, setOffered] = React.useState(false);
-  const [planBusy, setPlanBusy] = React.useState(false);
-  const [planError, setPlanError] = React.useState<string | null>(null);
-  const [planMissing, setPlanMissing] = React.useState<string[]>([]);
-  const [input, setInput] = React.useState("");
-  const [sending, setSending] = React.useState(false);
-  /**
-   * True only for the gap between the send and the first sign of a reply.
-   *
-   * Deliberately its own flag rather than a condition derived from `sending` and the turns.
-   * The derived version — "sending, and nothing is streaming" — went true a SECOND time the
-   * moment `message-complete` cleared the streaming flag, because the request stays open after
-   * that for the trailing `plan` and `session` events. The founder watched the finished reply
-   * appear, then watched THINKING… come back underneath it for a few seconds and vanish again.
-   */
-  const [awaitingReply, setAwaitingReply] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-
-  const abortRef = React.useRef<AbortController | null>(null);
-  const smoothRef = React.useRef<SmoothStream | null>(null);
-  /** Guards the opening question against React's double-effect in development. */
-  const openedRef = React.useRef(false);
-
-  // Leaving the page must not leave a model stream running and billing, nor an animation frame
-  // scheduled against a component that no longer exists.
-  React.useEffect(
-    () => () => {
-      abortRef.current?.abort();
-      smoothRef.current?.cancel();
-    },
-    [],
-  );
-
-  /**
-   * The opening question, carried from the workspace home as `?q=`.
-   *
-   * Sent from here rather than at creation time so it goes through the ordinary send path — the
-   * one that persists the message, streams the reply and titles the session from it.
-   *
-   * `openedRef` is load-bearing: React runs effects twice in development, and without the guard
-   * the founder's first question is asked, answered, and billed twice.
-   *
-   * The `?q=` is stripped with `history.replaceState`, NOT `router.replace`. A router navigation
-   * re-renders this route, React remounts this component, and the unmount cleanup aborts the
-   * fetch that was just started — the reply dies mid-flight, and because the catch ignores
-   * AbortError it dies SILENTLY: the founder's question sits there with no answer and no error.
-   * A history swap changes the address bar without telling the router anything.
-   */
-  React.useEffect(() => {
-    const opening = searchParams.get("q");
-    if (!opening || openedRef.current || turns.length > 0) return;
-
-    /*
-     * Deferred by a tick, and the cleanup cancels the SCHEDULE rather than the request.
-     *
-     * React runs effects twice in development — mount, unmount, mount. Starting the fetch
-     * synchronously means the intermediate unmount runs this component's cleanup, which aborts
-     * the in-flight stream; the second effect run then finds `openedRef` already set and skips.
-     * The founder's question is left sitting there with no answer and, because the catch
-     * ignores AbortError, no error either.
-     *
-     * A timeout inverts that: the fake unmount clears a pending timer instead of killing a
-     * live request, and the real mount schedules it again.
-     */
-    const timer = window.setTimeout(() => {
-      openedRef.current = true;
-      // `history.replaceState`, not `router.replace`: a router navigation re-renders this
-      // route and remounts this component, which aborts the request for the same reason.
-      window.history.replaceState(null, "", routes.planSession(session.id));
-      void send(opening);
-    }, 0);
-
-    return () => window.clearTimeout(timer);
-    // Deliberately runs once, on mount: this is an arrival action, not a reaction to state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const busy = sending;
-  const empty = turns.length === 0;
-
-  /**
-   * Write the plan, because the founder asked for one.
-   *
-   * The backend re-reads the transcript and can still refuse — that is not a failure path to
-   * swallow. A PLAN_NOT_READY comes back with what is outstanding, and showing it turns the
-   * refusal into the next thing to talk about.
-   */
-  async function writePlan() {
-    if (planBusy) return;
-    setPlanBusy(true);
-    setPlanError(null);
-    setPlanMissing([]);
-
-    try {
-      const response = await fetch(`/api/chat/${session.id}/plan`, { method: "POST" });
-      const body = (await response.json().catch(() => null)) as
-        | { plan?: BuildPlan; error?: { message?: string; details?: { missing?: string[] } } }
-        | null;
-
-      if (!response.ok || !body?.plan) {
-        setPlanError(
-          body?.error?.message ?? "Could not write the plan. Please try again.",
-        );
-        setPlanMissing(body?.error?.details?.missing ?? []);
-        return;
-      }
-
-      setPlan(body.plan);
-      setPlanJustLanded(true);
-      setOffered(false);
-    } catch {
-      setPlanError("Could not reach the server. Please try again.");
-    } finally {
-      setPlanBusy(false);
-    }
-  }
-
-  async function send(content: string) {
-    const text = content.trim();
-    if (text.length === 0 || busy) return;
-
-    setError(null);
-    setInput("");
-    setSending(true);
-    setAwaitingReply(true);
-
-    // Optimistic: the founder's own words appear immediately. The id is replaced by the real
-    // one when the server echoes it back, so a later re-render cannot duplicate the bubble.
-    const optimisticId = `pending-${Date.now()}`;
-    // Stamped here rather than left blank and filled in from the server echo: the bubble is on
-    // screen for the whole round trip, and a timestamp that appears a second late draws the eye
-    // to itself. Client and server clocks are close enough that nobody can tell the difference
-    // at minute resolution, which is all this renders.
-    const sentAt = new Date().toISOString();
-    setTurns((prev) => [
-      ...prev,
-      { id: optimisticId, role: "USER", content: text, createdAt: sentAt },
-    ]);
-
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    // One stable id for the whole reply, so React reconciles a growing bubble rather than
-    // remounting it on every chunk.
-    const assistantId = `assistant-${Date.now()}`;
-
-    /**
-     * The model arrives in two or three coarse chunks after a long think, so deltas are fed
-     * through a smoother rather than rendered raw. `visible` is the full prefix that should be
-     * on screen, so the updater assigns it instead of accumulating — which also keeps the
-     * updater pure.
-     */
-    const smooth = createSmoothStream((visible) => {
-      // The first painted character is the end of the wait, whatever else the stream is still
-      // carrying. Clearing it here rather than on the raw `delta` event means the indicator
-      // hands over to actual text rather than to an empty bubble the smoother has not filled.
-      setAwaitingReply(false);
-      setTurns((prev) =>
-        prev.some((t) => t.id === assistantId)
-          ? prev.map((t) => (t.id === assistantId ? { ...t, content: visible } : t))
-          : [
-              ...prev,
-              {
-                id: assistantId,
-                role: "ASSISTANT",
-                content: visible,
-                // Stamped when the reply STARTS arriving, not when it finishes: a long stream
-                // would otherwise land a timestamp minutes after the founder watched it begin.
-                // `message-complete` carries no createdAt of its own, so this is the value that
-                // survives — which is the one worth keeping anyway.
-                createdAt: new Date().toISOString(),
-                streaming: true,
-              },
-            ],
-      );
-    });
-    smoothRef.current = smooth;
-
-    try {
-      const response = await fetch(`/api/chat/${session.id}/messages`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ content: text }),
-        signal: controller.signal,
-      });
-
-      if (!response.ok || !response.body) {
-        const body = (await response.json().catch(() => null)) as
-          | { error?: { message?: string } }
-          | null;
-        setTurns((prev) => prev.filter((t) => t.id !== optimisticId));
-        setInput(text); // hand the message back rather than losing what they typed
-        setError(body?.error?.message ?? "Could not send that message. Please try again.");
-        return;
-      }
-
-      for await (const event of readSseStream(response.body)) {
-        applyEvent(event);
-      }
-    } catch (err) {
-      smooth.cancel();
-      if ((err as Error).name !== "AbortError") {
-        setError("The connection dropped. Your message was saved — try sending again.");
-      }
-    } finally {
-      setSending(false);
-      // Belt and braces for the paths the smoother never reached: a non-OK response, a dropped
-      // connection, an abort. Leaving this set would strand THINKING… on screen forever.
-      setAwaitingReply(false);
-      abortRef.current = null;
-      smoothRef.current = null;
-      // The sidebar shows titles and progress; both may have changed during this turn.
-      router.refresh();
-    }
-
-    function applyEvent(event: ChatEvent) {
-      switch (event.type) {
-        case "user-message":
-          // Swap the optimistic id and stamp for the persisted ones. The server's clock is the
-          // one the transcript will show on every future reload, so adopting it now means the
-          // bubble does not quietly shift by a minute the next time the page is opened.
-          setTurns((prev) =>
-            prev.map((t) =>
-              t.id === optimisticId
-                ? { ...t, id: event.message.id, createdAt: event.message.createdAt }
-                : t,
-            ),
-          );
-          break;
-
-        case "delta":
-          smooth.push(event.text);
-          break;
-
-        case "message-complete":
-          // Reveal whatever is still held back, then settle on the authoritative text and swap
-          // in the persisted id. The fallback branch also covers a reply that produced no
-          // deltas at all, which would otherwise have no bubble to settle into.
-          smooth.finish(event.content);
-          setTurns((prev) =>
-            prev.some((t) => t.id === assistantId)
-              ? prev.map((t) =>
-                  t.id === assistantId
-                    ? { ...t, id: event.id, content: event.content, streaming: false }
-                    : t,
-                )
-              : [
-                  ...prev,
-                  {
-                    id: event.id,
-                    role: "ASSISTANT",
-                    content: event.content,
-                    createdAt: new Date().toISOString(),
-                  },
-                ],
-          );
-          break;
-
-        case "plan":
-          setPlan(event.plan);
-          setPlanJustLanded(true);
-          break;
-
-        case "plan-offer":
-          setOffered(true);
-          break;
-
-        case "session":
-          if (event.session.plan) setPlan(event.session.plan);
-          break;
-
-        case "error":
-          setError(event.message);
-          break;
-      }
-    }
-  }
 
   const composer = (
     <ChatComposer
       value={input}
       onChange={setInput}
       onSend={() => void send(input)}
-      onStop={() => abortRef.current?.abort()}
+      onStop={stop}
       busy={busy}
       variant={empty ? "hero" : "docked"}
       autoFocus={empty}
@@ -460,11 +172,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
                         error={planError}
                         missing={planMissing}
                         onGenerate={() => void writePlan()}
-                        onDismiss={() => {
-                          setOffered(false);
-                          setPlanError(null);
-                          setPlanMissing([]);
-                        }}
+                        onDismiss={dismissOffer}
                       />
                     </div>
                   </MessageScrollerItem>
