@@ -218,7 +218,7 @@ what it has, keeping any later pages it already loaded.
 `/dashboard/plan` becomes a table on `components/ui/table.tsx` with `pagination.tsx`:
 
 ```
-[Search…]   Status: All ▾   Sort: Last active ▾                    + New session
+[Search…]   Status: All ▾                                          + New session
 
 Title                     Status        Tier · Stack        Messages   Last active   ⋯
 Women-only ride hailing   Plan ready    T1 · nextjs-supa…   8          6 days ago    ⋯
