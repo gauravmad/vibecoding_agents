@@ -136,8 +136,11 @@ together.
 
 ```
 query   limit=20 (1..50)  cursor?  q?  status?=ACTIVE|PLANNED|ARCHIVED|ALL  (default: not ARCHIVED)
-reply   { items: ChatSession[], nextCursor: string | null, total: number }
+reply   { data: ChatSession[], meta: { nextCursor: string | null, total: number } }
 ```
+
+The reply uses the backend's existing `paginated()` envelope. The frontend's server client maps
+it to `Page<T> = { items, nextCursor, total }`, which is the shape every component sees.
 
 - **Order** is `pinnedAt DESC NULLS LAST, COALESCE(lastMessageAt, createdAt) DESC, id DESC`.
 - **Cursor** is base64url of `{ p: pinnedAt | null, t: activityAt, id }`, and the WHERE clause
