@@ -10,6 +10,7 @@ import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatEmptyState } from "@/components/chat/chat-empty-state";
 import { useChatSession } from "@/lib/chat/use-chat-session";
 import { Transcript } from "@/components/chat/session/transcript";
+import { Composer } from "@/components/chat/session/composer";
 
 /**
  * The live conversation.
@@ -41,15 +42,28 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
   } = useChatSession(session);
 
 
-  const composer = (
+  /*
+   * Two composers, deliberately. The empty state's hero variant is a centred, oversized
+   * invitation with its own layout, and is out of scope here; the docked one under a live
+   * transcript is what moves to PromptInput.
+   */
+  const composer = empty ? (
     <ChatComposer
       value={input}
       onChange={setInput}
       onSend={() => void send(input)}
       onStop={stop}
       busy={busy}
-      variant={empty ? "hero" : "docked"}
-      autoFocus={empty}
+      variant="hero"
+      autoFocus
+    />
+  ) : (
+    <Composer
+      value={input}
+      onValueChange={setInput}
+      onSubmit={(next) => void send(next)}
+      onStop={stop}
+      busy={busy}
     />
   );
 
