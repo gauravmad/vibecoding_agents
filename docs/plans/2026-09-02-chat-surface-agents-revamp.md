@@ -39,6 +39,37 @@
 
 ---
 
+### Task 0: Commit the vendored library as it arrived
+
+Discovered at execution time, not planning time. The whole library is untracked:
+`components/agents/`, `components/motion/`, `lib/ease.ts`, `lib/favicon.ts`, `lib/hooks/`,
+`lib/text-shimmer.ts`, `lib/touch.ts`, plus the `shiki` dependency and the `@beui` registry
+entry in `components.json`.
+
+Without this, Task 1 commits `text-shimmer.tsx` on its own and orphans it from the
+`lib/text-shimmer.ts` it imports. Vendoring it first also keeps the history honest: what
+arrived, then what was wrong with it.
+
+**Files:**
+- Add: all untracked paths above, `components.json`, `package.json`, `package-lock.json`
+
+- [ ] **Step 1: Confirm nothing unrelated is swept in**
+
+Run: `git status --short`
+Expected: exactly the paths named above and nothing else. Anything unexpected gets excluded.
+
+- [ ] **Step 2: Commit, broken import and all**
+
+```bash
+git add components.json package.json package-lock.json         src/components/agents src/components/motion         src/lib/ease.ts src/lib/favicon.ts src/lib/hooks         src/lib/text-shimmer.ts src/lib/touch.ts
+git commit -m "Vendor the beui agents and motion components"
+```
+
+The repo does not typecheck at this commit. That is deliberate and Task 1 is the fix — a
+vendoring commit should record what was pulled in, not a doctored version of it.
+
+---
+
 ### Task 1: Repair the vendored text-shimmer import
 
 The library does not compile. `src/components/motion/text-shimmer.tsx` imports `TEXT_SHIMMER_CLASS_NAME`, `TEXT_SHIMMER_KEYFRAMES` and `textShimmerStyle` from **itself** instead of from `@/lib/text-shimmer`, which exists and exports all three. Five TypeScript errors. `loading-states/thinking-shimmer.tsx` depends on this file, so nothing else can proceed.
