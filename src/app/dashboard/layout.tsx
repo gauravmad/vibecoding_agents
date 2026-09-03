@@ -30,14 +30,16 @@ export default async function DashboardLayout({
   if (!session.user.profileComplete) redirect("/register/complete");
 
   // Fetched here so the sidebar's session list is present on first paint on every route.
-  // A failure must not take the whole shell down — an empty list is a survivable degradation,
+  // A failure must not take the whole shell down — an empty page is a survivable degradation,
   // an error boundary over the entire dashboard is not.
   // The default limit, deliberately: the page inside this layout asks for the same url, and
   // Next collapses the pair into one backend request. A narrower limit here would be a second
   // round trip for a subset of the same rows.
-  const sessions = await listSessions()
-    .then((page) => page.items)
-    .catch(() => []);
+  const sessions = await listSessions().catch(() => ({
+    items: [],
+    nextCursor: null,
+    total: 0,
+  }));
 
   return (
     <TooltipProvider>
@@ -46,7 +48,7 @@ export default async function DashboardLayout({
       <WorkspaceTheme />
       <Toaster>
         <SidebarProvider className="h-svh overflow-hidden">
-          <AppSidebar sessions={sessions.slice(0, 12)} />
+          <AppSidebar initial={sessions} />
           <SidebarInset className="min-h-0 overflow-hidden">
             <Topbar />
             {children}

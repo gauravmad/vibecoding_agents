@@ -2,17 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
-  BookOpenIcon,
   ChevronsUpDownIcon,
   ExternalLinkIcon,
-  FolderGitIcon,
-  LayoutDashboardIcon,
-  Loader2Icon,
   LogOutIcon,
-  MessageSquareIcon,
+  Loader2Icon,
   PlusIcon,
   SettingsIcon,
 } from "lucide-react";
@@ -21,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { logoutAction } from "@/lib/auth/actions";
 import { startSession, sessionHref } from "@/lib/chat/start-session";
 import { initialsOf } from "@/lib/initials";
-import type { ChatSession } from "@/lib/chat/api";
+import type { ChatSession, Page } from "@/lib/chat/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -36,64 +32,30 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SessionMenu } from "@/components/chat/session-menu";
-import { useSessionActions } from "@/lib/chat/use-session-actions";
+import { PrimaryNav } from "@/components/playbook/primary-nav";
+import { SessionRail } from "@/components/playbook/session-rail";
 import {
   WorkspaceBrand,
   WorkspaceMark,
 } from "@/components/chat/workspace-brand";
-import { routes } from "@/lib/routes";
-
-/**
- * The four surfaces, in the order a founder meets them.
- *
- * Named for what they are doing rather than for the data behind them — "MVP Plan", not
- * "Sessions" — because the label is the promise, and a founder arrives wanting a plan, not
- * wanting to manage conversations.
- */
-const NAV = [
-  { href: routes.dashboard, label: "Dashboard", icon: LayoutDashboardIcon },
-  { href: routes.plan, label: "MVP Plan", icon: MessageSquareIcon },
-  { href: routes.projects, label: "Projects", icon: FolderGitIcon },
-  { href: routes.docs, label: "Documentation", icon: BookOpenIcon },
-] as const;
-
-/**
- * `/dashboard` is a prefix of every other route, so a plain `startsWith` would light up the
- * whole nav at once. It alone matches exactly; the rest own their subtrees, which is what
- * keeps "MVP Plan" highlighted while reading one session.
- */
-function isActiveNav(pathname: string, href: string): boolean {
-  return href === routes.dashboard
-    ? pathname === href
-    : pathname.startsWith(href);
-}
 
 /**
  * The workspace sidebar, ported from Mesa-LMS's Nexus AI.
  *
- * Same structure: the brand lockup, a 3D "New session" button, then the sessions themselves as
- * two-line rows — title over a "when · how many messages" line. The chat list IS the navigation
- * here, so there is no separate nav section competing with it.
+ * Same structure: the brand lockup, a 3D "New session" button, the primary nav, then the
+ * session rail — grouped by recency, searchable, infinitely paginated. The chat list IS
+ * navigation here, so it sits directly under the four surfaces rather than behind a separate
+ * "sessions" page.
  *
  * `collapsible="icon"` keeps an icon rail when collapsed. The default ("offcanvas") slides the
  * whole sidebar away, which loses the session list entirely and leaves nothing to navigate with.
  */
-export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
-  const pathname = usePathname();
-  // One instance for the whole rail — every row's menu shares it, rather than each row owning
-  // its own undo timer.
-  const sessionActions = useSessionActions({ redirectTo: routes.plan });
-
+export function AppSidebar({ initial }: { initial: Page<ChatSession> }) {
   return (
     <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader className="gap-3">
@@ -104,108 +66,9 @@ export function AppSidebar({ sessions }: { sessions: ChatSession[] }) {
 
       {/* No nested ScrollArea: SidebarContent already scrolls, and a scroll-area viewport sizes
           itself to its content — which stops long titles truncating. */}
-      <SidebarContent className="min-h-0">
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {NAV.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    tooltip={item.label}
-                    isActive={isActiveNav(pathname, item.href)}
-                    render={<Link href={item.href} />}
-                  >
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {sessions.length === 0 ? (
-          <p className="px-4 py-3 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-            No sessions yet. Start one to begin.
-          </p>
-        ) : (
-          <SidebarGroup>
-            <SidebarGroupLabel>Recent</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {sessions.map((session) => {
-                  const href = routes.planSession(session.id);
-                  const active = pathname === href;
-                  return (
-                    <SidebarMenuItem key={session.id}>
-                      <SidebarMenuButton
-                        // The tooltip is what makes the collapsed rail usable — an icon alone
-                        // cannot distinguish one session from another.
-                        tooltip={session.title}
-                        isActive={active}
-                        className={cn(
-                          // pr-8 reserves the action's column: without it a long title truncates
-                          // underneath the trigger instead of before it.
-                          "relative h-auto min-w-0 py-2 pr-8 group-data-[collapsible=icon]:pr-2",
-                          active &&
-                            "bg-sidebar-primary/10 text-sidebar-primary before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary",
-                        )}
-                        render={<Link href={href} />}
-                      >
-                        <MessageSquareIcon className="size-4 shrink-0" />
-                        {/*
-                          The two-line label needs its own min-w-0 chain. SidebarMenuButton
-                          truncates its last child, which here is the flex COLUMN — and
-                          `truncate` on a flex column does nothing for its children.
-                        */}
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden group-data-[collapsible=icon]:hidden">
-                          <span className="truncate text-sm leading-tight">
-                            {session.title}
-                          </span>
-                          <span className="truncate text-[0.6875rem] leading-tight text-muted-foreground">
-                            {relativeDay(
-                              session.lastMessageAt ?? session.createdAt,
-                            )}{" "}
-                            · {session.messageCount} message
-                            {session.messageCount === 1 ? "" : "s"}
-                            {session.tier !== null
-                              ? ` · Tier ${session.tier}`
-                              : ""}
-                          </span>
-                        </span>
-                      </SidebarMenuButton>
-
-                      {/*
-                        A sibling of the row rather than a child of it: the row IS the
-                        <Link>, and a button nested inside an anchor is invalid HTML that
-                        navigates on click no matter how many events you swallow.
-
-                        Hidden until the row is hovered or something inside it takes focus, so
-                        thirty sessions do not read as thirty dot-menus — but forced visible
-                        while its own menu is open, or it would vanish the moment the pointer
-                        left the row for the popup.
-                      */}
-                      <SessionMenu
-                        session={session}
-                        actions={sessionActions}
-                        className={cn(
-                          "absolute top-1/2 right-1 -translate-y-1/2",
-                          // `transition` rather than `transition-opacity`: the trigger's own
-                          // base class is transition-colors, and tailwind-merge keeps only the
-                          // last transition-* — the plain one covers both.
-                          "opacity-0 transition group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 aria-expanded:opacity-100 data-popup-open:opacity-100",
-                          // Coarse pointers never hover, so on touch the action is always there.
-                          "max-md:opacity-100",
-                          "group-data-[collapsible=icon]:hidden",
-                        )}
-                      />
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )}
+      <SidebarContent className="min-h-0 gap-0">
+        <PrimaryNav />
+        <SessionRail initial={initial} />
       </SidebarContent>
 
       <SidebarFooter>
@@ -357,19 +220,4 @@ function SidebarUserMenu() {
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
-
-function relativeDay(iso: string): string {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days} days ago`;
-  // Same IST pin as the transcript's stamps. Unpinned, this formatted in whatever zone the
-  // process happened to run in — so a session started at 2am IST rendered as the previous day
-  // on a UTC server, and the sidebar disagreed with the timestamps inside the session.
-  return new Date(iso).toLocaleDateString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-  });
 }
