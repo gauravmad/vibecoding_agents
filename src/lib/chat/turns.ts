@@ -159,7 +159,13 @@ function settledSources(
   existing: Source[] | undefined,
 ): Source[] | undefined {
   if (eventSources && eventSources.length > 0) return eventSources;
-  if (eventResearch && research?.sources?.length) return research.sources;
+  // The run id must match: `research` is whatever live run this send last saw, which is not
+  // necessarily the one that produced this event. Not reachable today under the enforced
+  // single-flight send, but Phase 4 introduces a second concurrent producer, and this is one
+  // line of defence against reading another run's pool onto this reply.
+  if (eventResearch && research?.runId === eventResearch.runId && research.sources?.length) {
+    return research.sources;
+  }
   return eventSources ?? existing;
 }
 
@@ -316,7 +322,14 @@ export function applyChatEvent(
     case "session":
       return event.session.plan ? { ...state, plan: event.session.plan } : state;
 
-    case "error":
-      return { ...state, error: event.message };
+    case "error": {
+      // A run that faults, or whose every query fails, never emits `research-done` — the
+      // backend just ends the stream with this instead. Left alone, `ResearchCard` keys off
+      // `research && !research.done` and would sit at "Researching…" forever, underneath the
+      // answer that has since arrived. A run already settled (`done: true`) is left untouched.
+      const research =
+        state.research && !state.research.done ? { ...state.research, done: true } : state.research;
+      return { ...state, error: event.message, research };
+    }
   }
 }

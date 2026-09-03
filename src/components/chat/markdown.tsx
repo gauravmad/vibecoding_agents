@@ -250,12 +250,17 @@ const REHYPE_PLUGINS = [rehypeRaw, [rehypeSanitize, SANITIZE_SCHEMA]] as const;
  *
  * These anchors are built here, in the component layer, on children `rehype-sanitize` has
  * already approved — they are never nodes IN the sanitised tree, so its allowlist has nothing
- * to say about their `target`/`rel`. That mirrors the `a` component below, which also always
- * sets `target`/`rel` in JSX rather than reading them off the sanitised node: no schema change
- * was needed for either. Checked directly against `rehype-sanitize`'s default schema, which
- * permits `href` on `a` but not `target`/`rel` — confirming those two attributes really do only
- * ever reach the DOM because this file hardcodes them, not because the sanitiser passed them
- * through.
+ * to say about their `target`/`rel`/`aria-label`. That mirrors the `a` component below, which
+ * also always sets `target`/`rel` in JSX rather than reading them off the sanitised node: no
+ * schema change was needed for any of the three. Checked directly against `rehype-sanitize`'s
+ * default schema, which permits `href` on `a` but not `target`/`rel`/`aria-label` — confirming
+ * those attributes really do only ever reach the DOM because this file hardcodes them, not
+ * because the sanitiser passed them through.
+ *
+ * The `aria-label` itself exists because a bare `[n]` marker has no accessible name of its own
+ * — a screen reader announces "link, bracket one bracket", indistinguishable from every other
+ * citation in the reply. Naming it after the source it resolves to (title, and domain when the
+ * source has one) is what makes the citation list navigable by ear.
  */
 function citationChildren(children: React.ReactNode, sources: Source[]): React.ReactNode {
   return React.Children.map(children, (child) => {
@@ -274,12 +279,23 @@ function citationChildren(children: React.ReactNode, sources: Source[]): React.R
         // link to nowhere.
         return <React.Fragment key={i}>{`[${token.n}]`}</React.Fragment>;
       }
+      // `href` alone confirms the source exists (same lookup `citationHref` just did), so the
+      // full record is here for the label — the title, and the domain when there is one.
+      // Without this, a screen reader announces nothing but "link, bracket one bracket": no
+      // source name, no domain, indistinguishable from every other citation in the reply.
+      const source = sources.find((s) => s.n === token.n);
+      const label = source
+        ? source.domain
+          ? `Source: ${source.title} (${source.domain})`
+          : `Source: ${source.title}`
+        : `Source ${token.n}`;
       return (
         <a
           key={i}
           href={href}
           target="_blank"
           rel="noreferrer"
+          aria-label={label}
           className="ml-0.5 align-super text-[0.7em] font-medium text-primary no-underline hover:underline"
         >
           [{token.n}]

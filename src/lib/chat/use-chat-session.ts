@@ -253,6 +253,14 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
        * be on screen, so `upsertStreamingTurn` assigns instead of accumulating — which is also
        * what keeps the updater pure.
        */
+      // Distinguishes the two ways an abort can land. Before this flips, Stop has caught the
+      // turn mid-research: nothing about it is persisted (the research request deliberately
+      // does not save the message), so the founder must not be left staring at their own
+      // optimistic bubble with no way to get the text back. Once it flips, the message POST is
+      // in flight and the turn IS persisted server-side, so an abort there only needs to stop
+      // the reply stream — the existing behaviour below is already correct for that case.
+      let messagePosted = false;
+
       const smooth = createSmoothStream((visible) => {
         // The first painted character is the end of the wait, whatever else the stream is
         // still carrying. Clearing it here rather than on the raw `delta` event means the
@@ -303,6 +311,7 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
           }
         }
 
+        messagePosted = true;
         const response = await fetch(`/api/chat/${session.id}/messages`, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -340,7 +349,20 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
         });
       } catch (err) {
         smooth.cancel();
-        if ((err as Error).name !== "AbortError") {
+        if ((err as Error).name === "AbortError") {
+          if (!messagePosted) {
+            // Stop landed during the research phase, before the message POST was ever issued.
+            // Nothing was persisted, so the optimistic bubble is a lie if left on screen — pull
+            // it back and hand the founder their words back rather than losing them to Stop.
+            setState((prev) => ({
+              ...prev,
+              turns: prev.turns.filter((t) => t.id !== optimisticId),
+            }));
+            setInput(text);
+          }
+          // Once messagePosted, the turn is already persisted server-side; only the reply
+          // stream was interrupted, and that needs no error and no restored input.
+        } else {
           setState((prev) => ({
             ...prev,
             error: "The connection dropped. Your message was saved — try sending again.",
@@ -353,6 +375,11 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
         setAwaitingReply(false);
         abortRef.current = null;
         smoothRef.current = null;
+        // The live research card is scoped to this send. Clearing it here — success, error, or
+        // abort alike — is what stops a run that never reached `research-done` (Stop landing
+        // mid-research) from leaving `ResearchCard` spinning under a turn that has already
+        // settled or moved on.
+        setState((prev) => (prev.research ? { ...prev, research: null } : prev));
         // The sidebar shows titles and progress; both may have changed during this turn.
         router.refresh();
       }

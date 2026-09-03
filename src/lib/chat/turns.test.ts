@@ -489,4 +489,72 @@ describe("applyChatEvent — intelligence events", () => {
     state = applyChatEvent(state, { type: "research-done", runId: "other", sources: [] }, ids, now);
     expect(state.research?.done).toBe(false);
   });
+
+  /*
+   * Every query failing, or the run faulting outright, ends the stream with `error` instead of
+   * `research-done`. `ResearchCard` renders while `research && !research.done`, so without this
+   * the card is left "Researching…" forever, underneath the answer that has since arrived.
+   */
+  it("settles an in-flight research run when the stream ends in error", () => {
+    let state = applyChatEvent(
+      base(),
+      { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }] },
+      ids,
+      now,
+    );
+    state = applyChatEvent(state, { type: "error", message: "every query failed" }, ids, now);
+    expect(state.research?.done).toBe(true);
+    expect(state.error).toBe("every query failed");
+  });
+
+  it("leaves an already-settled research run unaffected by a later error", () => {
+    let state = applyChatEvent(
+      base(),
+      { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }] },
+      ids,
+      now,
+    );
+    const sources = [{ n: 1, title: "A", url: "https://a.example", domain: "a.example" }];
+    state = applyChatEvent(state, { type: "research-done", runId: "r1", sources }, ids, now);
+    const settled = state.research;
+    state = applyChatEvent(state, { type: "error", message: "boom" }, ids, now);
+    expect(state.research).toEqual(settled);
+    expect(state.research?.done).toBe(true);
+  });
+
+  /*
+   * `research` on state can be left over from a PRIOR run once run ids stop lining up — Phase 4
+   * introduces a second concurrent producer. `settledSources` must not hand this reply another
+   * run's source pool just because both happen to carry a research summary.
+   */
+  it("does not fall back to a mismatched run's source pool", () => {
+    let state = applyChatEvent(
+      base(),
+      { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }] },
+      ids,
+      now,
+    );
+    state = applyChatEvent(
+      state,
+      { type: "research-done", runId: "r1", sources: [{ n: 1, title: "A", url: "https://a.example", domain: "a.example" }] },
+      ids,
+      now,
+    );
+    const research = { runId: "r2", goal: "g2", queries: [{ q: "a", why: "x", status: "done" as const, sourceCount: 0 }] };
+    state = applyChatEvent(
+      state,
+      {
+        type: "message-complete",
+        id: "m1",
+        content: "Answer citing [1].",
+        thinking: null,
+        sources: [],
+        research,
+        modes: { search: true, think: false, research: true },
+      },
+      ids,
+      now,
+    );
+    expect(state.turns.at(-1)?.sources).toEqual([]);
+  });
 });
