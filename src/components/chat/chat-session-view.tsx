@@ -14,6 +14,7 @@ import { useChatSession } from "@/lib/chat/use-chat-session";
 import { useSessionActions } from "@/lib/chat/use-session-actions";
 import { Transcript } from "@/components/chat/session/transcript";
 import { Composer } from "@/components/chat/session/composer";
+import { ModeChips } from "@/components/chat/session/mode-chips";
 
 /**
  * The live conversation.
@@ -42,6 +43,8 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     stop,
     writePlan,
     dismissOffer,
+    modes,
+    setMode,
   } = useChatSession(session);
 
   // Once this session is gone (archived or deleted from its own menu), there is nothing left
@@ -54,15 +57,24 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
    * transcript is what moves to PromptInput.
    */
   const composer = empty ? (
-    <ChatComposer
-      value={input}
-      onChange={setInput}
-      onSend={() => void send(input)}
-      onStop={stop}
-      busy={busy}
-      variant="hero"
-      autoFocus
-    />
+    <div className="flex flex-col gap-3">
+      <ChatComposer
+        value={input}
+        onChange={setInput}
+        onSend={() => void send(input)}
+        onStop={stop}
+        busy={busy}
+        variant="hero"
+        autoFocus
+      />
+      {/*
+        The hero composer has no toolbar row to hold these, so they sit beneath it instead —
+        still ahead of the first message, so the founder chooses before they ever send.
+      */}
+      <div className="flex justify-center">
+        <ModeChips modes={modes} onChange={setMode} disabled={busy} />
+      </div>
+    </div>
   ) : (
     <Composer
       value={input}
@@ -70,6 +82,8 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
       onSubmit={(next) => void send(next)}
       onStop={stop}
       busy={busy}
+      modes={modes}
+      onModeChange={setMode}
     />
   );
 

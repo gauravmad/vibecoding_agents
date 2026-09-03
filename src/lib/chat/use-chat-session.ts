@@ -3,12 +3,13 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import type { BuildPlan, ChatMessage, ChatSessionDetail } from "@/lib/chat/api";
-import { readSseStream } from "@/lib/chat/sse";
+import type { BuildPlan, ChatMessage, ChatSessionDetail, Modes } from "@/lib/chat/api";
+import { readSseStream, type ChatEvent } from "@/lib/chat/sse";
 import { createSmoothStream, type SmoothStream } from "@/lib/chat/smooth";
 import {
   applyChatEvent,
   upsertStreamingTurn,
+  type ActiveResearch,
   type ChatTurnsState,
   type StreamIds,
   type Turn,
@@ -45,6 +46,9 @@ export type ChatSessionController = {
   stop: () => void;
   writePlan: () => Promise<void>;
   dismissOffer: () => void;
+  modes: Modes;
+  setMode: (key: keyof Modes, on: boolean) => void;
+  research: ActiveResearch | null;
 };
 
 const nowIso = () => new Date().toISOString();
@@ -61,11 +65,10 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
     planJustLanded: false,
     offered: false,
     error: null,
-    // Wired up by Task 10, which also renders it; this line only keeps ChatTurnsState's new
-    // required field satisfied so the type-check stays clean in the meantime.
     research: null,
   }));
 
+  const [modes, setModes] = React.useState<Modes>(session.modes);
   const [planBusy, setPlanBusy] = React.useState(false);
   const [planError, setPlanError] = React.useState<string | null>(null);
   const [planMissing, setPlanMissing] = React.useState<string[]>([]);
@@ -144,6 +147,63 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
     abortRef.current?.abort();
   }, []);
 
+  /**
+   * Flip one mode, optimistically, and persist it.
+   *
+   * Research implies Search: turning Research on forces Search on too, and Search cannot be
+   * turned off while Research stays on — `ModeChips` renders that chip locked rather than
+   * letting a click silently do nothing unexplained. No debounce: a click is a click, and the
+   * PATCH is cheap enough to fire on every one.
+   */
+  const setMode = React.useCallback(
+    (key: keyof Modes, on: boolean) => {
+      if (key === "search" && !on && modes.research) return;
+
+      const previous = modes;
+      const next: Modes = { ...modes, [key]: on };
+      if (key === "research" && on) next.search = true;
+
+      setModes(next);
+
+      fetch(`/api/chat/${session.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ modes: next }),
+      })
+        .then((response) => {
+          if (!response.ok) throw new Error("mode update failed");
+        })
+        .catch(() => {
+          setModes(previous);
+          setState((prev) => ({ ...prev, error: "Could not update that setting. Please try again." }));
+        });
+    },
+    [modes, session.id],
+  );
+
+  /**
+   * The half of both requests that speak SSE.
+   *
+   * Reading the frames, handing each event to the reducer, and releasing the reader on
+   * completion or abort are identical whether the stream in question is the research run or
+   * the reply itself — only what a caller DOES with an individual event differs (the message
+   * stream also feeds the reveal smoother; the research stream also watches for its run id).
+   * `onEvent` is where that difference lives, so the loop itself is written once.
+   */
+  const consume = React.useCallback(
+    async (
+      body: ReadableStream<Uint8Array>,
+      ids: StreamIds,
+      onEvent?: (event: ChatEvent) => void,
+    ): Promise<void> => {
+      for await (const event of readSseStream(body)) {
+        onEvent?.(event);
+        setState((prev) => applyChatEvent(prev, event, ids, nowIso));
+      }
+    },
+    [],
+  );
+
   const send = React.useCallback(
     async (content: string) => {
       const text = content.trim();
@@ -194,10 +254,36 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
       smoothRef.current = smooth;
 
       try {
+        /*
+         * Research is two requests, and the founder's message belongs to the second.
+         *
+         * The first gathers notes and answers with a run id; only then is the turn sent, carrying
+         * that id. If the research fails we do not strand the founder — the message still goes,
+         * without it, and the error is shown alongside the reply rather than instead of it.
+         */
+        let researchRunId: string | undefined;
+        if (modes.research) {
+          const research = await fetch(`/api/chat/${session.id}/research`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ content: text }),
+            signal: controller.signal,
+          });
+          if (research.ok && research.body) {
+            await consume(research.body, ids, (event) => {
+              if (event.type === "research-done") researchRunId = event.runId;
+            });
+          }
+        }
+
         const response = await fetch(`/api/chat/${session.id}/messages`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ content: text }),
+          body: JSON.stringify({
+            content: text,
+            modes,
+            ...(researchRunId ? { researchRunId } : {}),
+          }),
           signal: controller.signal,
         });
 
@@ -214,13 +300,12 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
           return;
         }
 
-        for await (const event of readSseStream(response.body)) {
+        await consume(response.body, ids, (event) => {
           // The smoother is the only writer of visible text, so these two events reach it
           // directly; everything else is a pure transition.
           if (event.type === "delta") smooth.push(event.text);
           if (event.type === "message-complete") smooth.finish(event.content);
-          setState((prev) => applyChatEvent(prev, event, ids, nowIso));
-        }
+        });
       } catch (err) {
         smooth.cancel();
         if ((err as Error).name !== "AbortError") {
@@ -240,7 +325,7 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
         router.refresh();
       }
     },
-    [sending, session.id, router],
+    [sending, session.id, router, modes, consume],
   );
 
   /**
@@ -301,5 +386,8 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
     stop,
     writePlan,
     dismissOffer,
+    modes,
+    setMode,
+    research: state.research,
   };
 }

@@ -2,6 +2,8 @@
 
 import { PromptInput } from "@/components/agents/prompt-input";
 import { cn } from "@/lib/utils";
+import { ModeChips } from "@/components/chat/session/mode-chips";
+import type { Modes } from "@/lib/chat/api";
 
 /**
  * The docked composer.
@@ -29,6 +31,8 @@ export function Composer({
   onStop,
   busy,
   autoFocus,
+  modes,
+  onModeChange,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -36,6 +40,8 @@ export function Composer({
   onStop: () => void;
   busy: boolean;
   autoFocus?: boolean;
+  modes: Modes;
+  onModeChange: (key: keyof Modes, on: boolean) => void;
 }) {
   return (
     <PromptInput
@@ -51,6 +57,7 @@ export function Composer({
       maxRows={8}
       placeholder="Tell me what you're building…"
       aria-label="Message the advisor"
+      leadingAction={<ModeChips modes={modes} onChange={onModeChange} disabled={busy} />}
       className={cn(
         "nexus-animated-border vc-card border-border/70 bg-card/80 backdrop-blur",
       )}
