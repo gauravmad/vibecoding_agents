@@ -127,6 +127,13 @@ export function useSessionActions(handlers: SessionActionHandlers = {}) {
 
   const remove = React.useCallback(
     (session: ChatSession) => {
+      // The rail and the table each run their own `useSessionActions()` with their own
+      // optimistic state, so the same session can reach here twice — once per surface. The
+      // shared `pendingSessionDeletes` queue is keyed by session id and `schedule` silently
+      // replaces whatever timer and closure were already there, so a second call would cancel
+      // the first surface's delete and hand its Undo button a closure that only restores the
+      // *second* surface's list. Bail out before any of that happens.
+      if (pendingSessionDeletes.has(session.id)) return;
       handlersRef.current.onRemoved?.(session.id);
       leaveIfCurrent(session.id);
       pendingSessionDeletes.schedule(session.id, async () => {

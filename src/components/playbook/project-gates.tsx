@@ -3,7 +3,7 @@
 import { ChevronRightIcon } from "lucide-react";
 
 import type { ProjectDetail } from "@/lib/chat/api";
-import { StepRow } from "@/components/playbook/project-progress";
+import { StepRow, stepLabel } from "@/components/playbook/project-progress";
 import {
   Collapsible,
   CollapsibleContent,
@@ -20,10 +20,29 @@ import {
 
 type Gate = ProjectDetail["gates"][number];
 
+/**
+ * Display names for the gate segments the CLI's checklists use (`t1sb.sec.rls.03` groups under
+ * `sec`, per `groupSteps` on the backend). Unrecognised segments fall back to `humanize`, which
+ * keeps a future gate visible — as its raw id, formatted — instead of hidden.
+ */
+const GATE_LABELS: Record<string, string> = {
+  sec: "Security",
+  data: "Data",
+  api: "API",
+  ops: "Operations",
+  ui: "Interface",
+  auth: "Authentication",
+};
+
 /** `t1sb.sec` -> `T1sb sec`; good enough until the backend gives gates a display name. */
 function humanize(gate: string): string {
   const spaced = gate.replace(/[._-]+/g, " ").trim();
   return spaced.length > 0 ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : gate;
+}
+
+/** The gate's display name: a known label, or the humanized segment as a fallback. */
+function gateLabel(gate: string): string {
+  return GATE_LABELS[gate] ?? humanize(gate);
 }
 
 function GateRow({ gate }: { gate: Gate }) {
@@ -34,7 +53,9 @@ function GateRow({ gate }: { gate: Gate }) {
   return (
     <Collapsible className="py-1">
       <CollapsibleTrigger className="flex w-full items-center gap-3 rounded-lg px-1 py-2 text-left transition-colors hover:bg-muted/30 group">
-        <span className="min-w-0 flex-1 text-[13.5px] font-medium">{humanize(gate.gate)}</span>
+        <span className="min-w-0 flex-1 text-[13.5px] font-medium" title={gate.gate}>
+          {gateLabel(gate.gate)}
+        </span>
         <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
           {done}/{total}
         </span>
@@ -49,7 +70,13 @@ function GateRow({ gate }: { gate: Gate }) {
       <CollapsibleContent>
         <ul className="pl-1">
           {gate.steps.map((step) => (
-            <StepRow key={step.stepId} label={step.stepId} step={step} showTimes />
+            <StepRow
+              key={step.stepId}
+              label={stepLabel(step.stepId)}
+              title={step.stepId}
+              step={step}
+              showTimes
+            />
           ))}
         </ul>
       </CollapsibleContent>

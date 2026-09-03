@@ -41,6 +41,15 @@ export function CommandPalette() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Escape and an outside click both close the dialog through `onOpenChange` rather than
+  // through `go()`, so without this the query and its results survive a close and the next
+  // ⌘K reopens showing stale rows from a search the founder already dismissed.
+  React.useEffect(() => {
+    if (open) return;
+    setQ("");
+    setResults([]);
+  }, [open]);
+
   React.useEffect(() => {
     if (!open) return;
     const query = q.trim();

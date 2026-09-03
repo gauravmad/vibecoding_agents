@@ -351,17 +351,14 @@ export type ProjectDetail = Project & {
 /**
  * One page of this founder's installed projects.
  *
- * Never throws for the caller's benefit: the projects list is a secondary surface, and a
- * backend hiccup should render an empty page rather than take the whole dashboard down.
+ * Throws on failure like every other list call — a swallowed error here used to render as
+ * "Nothing installed yet", which is a lie a founder who has three running projects would
+ * reasonably read as data loss. Callers degrade explicitly instead (see `projects/page.tsx`).
  */
 export async function listProjects(params: { limit?: number; cursor?: string } = {}): Promise<Page<Project>> {
   const search = new URLSearchParams({ limit: String(params.limit ?? 20) });
   if (params.cursor) search.set("cursor", params.cursor);
-  try {
-    return await callPaged<Project>(`/projects?${search.toString()}`);
-  } catch {
-    return { items: [], nextCursor: null, total: 0 };
-  }
+  return callPaged<Project>(`/projects?${search.toString()}`);
 }
 
 export function getProject(id: string): Promise<ProjectDetail> {

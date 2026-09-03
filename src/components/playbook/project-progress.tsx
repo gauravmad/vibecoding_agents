@@ -31,16 +31,47 @@ const JOURNEY: { stepId: string; label: string }[] = [
 
 export type Step = Project["steps"][number] & { updatedAt?: string };
 
+/** `t1sb.sec.rls.03` -> `Rls 03`; good enough until the backend gives steps a display name. */
+function humanize(id: string): string {
+  const spaced = id.replace(/[._-]+/g, " ").trim();
+  return spaced.length > 0 ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : id;
+}
+
+/**
+ * A step id's display label: its last dot-segment, humanized (`t1sb.sec.rls.03` -> `Rls 03`)
+ * rather than the whole id. For use where the step already sits under a gate heading (like
+ * `ProjectGates`'s rows, grouped under "Security") — the gate segment there would be redundant.
+ */
+export function stepLabel(stepId: string): string {
+  const segments = stepId.split(".");
+  return humanize(segments[segments.length - 1] ?? stepId);
+}
+
+/**
+ * A step id's display label for a flat, ungrouped list — everything after the leading kit/tier
+ * segment, humanized (`t1sb.sec.rls.03` -> `Sec rls 03`). `stepLabel`'s last-segment form reads
+ * fine grouped under a gate heading, but flattened here it collapses `t1sb.sec.rls.01` and
+ * `t1sb.sec.auth.01` to the same "01" — indistinguishable at a glance on a project summary card.
+ */
+function flatStepLabel(stepId: string): string {
+  const segments = stepId.split(".");
+  const rest = segments.length > 1 ? segments.slice(1) : segments;
+  return humanize(rest.join(" "));
+}
+
 /**
  * One step, rendered as a status dot plus its label — shared with `ProjectGates`, whose
  * expandable gate rows are exactly this same treatment applied to a different list.
  */
 export function StepRow({
   label,
+  title,
   step,
   showTimes,
 }: {
   label: string;
+  /** Full id to show on hover, when `label` is a shortened form of it (e.g. a gate check). */
+  title?: string;
   step: Step | undefined;
   showTimes?: boolean;
 }) {
@@ -49,7 +80,9 @@ export function StepRow({
   const failed = state === "FAILED";
 
   const labelNode = (
-    <span className={cn(!done && !failed && "text-muted-foreground")}>{label}</span>
+    <span title={title} className={cn(!done && !failed && "text-muted-foreground")}>
+      {label}
+    </span>
   );
 
   return (
@@ -125,7 +158,7 @@ export function ProjectProgress({
         <StepRow key={j.stepId} label={j.label} step={byId.get(j.stepId)} showTimes={showTimes} />
       ))}
       {extra.map((s) => (
-        <StepRow key={s.stepId} label={s.stepId} step={s} showTimes={showTimes} />
+        <StepRow key={s.stepId} label={flatStepLabel(s.stepId)} title={s.stepId} step={s} showTimes={showTimes} />
       ))}
     </ul>
   );

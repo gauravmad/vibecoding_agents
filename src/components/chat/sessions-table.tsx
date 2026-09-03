@@ -90,7 +90,10 @@ export function SessionsTable({
   });
 
   const rows = page.items.filter((session) => !hidden.has(session.id));
-  const from = page.total === 0 ? 0 : (pageNumber - 1) * PAGE_LIMIT + 1;
+  // `rows` can be shorter than `page.items` — every row on this page can be optimistically
+  // hidden (deleted, archived) while `page.total` still reflects the server's last count. A
+  // range built from the page size regardless would read backwards, e.g. "21–20 of 47".
+  const from = rows.length === 0 || page.total === 0 ? 0 : (pageNumber - 1) * PAGE_LIMIT + 1;
   const to = from === 0 ? 0 : from + rows.length - 1;
 
   const filtered = Boolean(q) || Boolean(status);
@@ -212,7 +215,7 @@ export function SessionsTable({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[12.5px] text-muted-foreground">
-          {from}–{to} of {page.total}
+          {from === 0 ? `0 of ${page.total}` : `${from}–${to} of ${page.total}`}
         </p>
         <SessionsPagination pageNumber={pageNumber} pages={pages} q={q} status={status} />
       </div>

@@ -181,7 +181,7 @@ export function SessionRail({ initial }: { initial: Page<ChatSession> }) {
                   active={pathname === routes.planSession(session.id)}
                   editing={editing === session.id}
                   onEdit={() => setEditing(session.id)}
-                  onEditDone={() => setEditing(null)}
+                  onEditDone={(id) => setEditing((cur) => (cur === id ? null : cur))}
                   actions={actions}
                 />
               ))}
@@ -215,7 +215,7 @@ function Row({
   active: boolean;
   editing: boolean;
   onEdit: () => void;
-  onEditDone: () => void;
+  onEditDone: (id: string) => void;
   actions: ReturnType<typeof useSessionActions>;
 }) {
   const [draft, setDraft] = React.useState(session.title);
@@ -237,13 +237,13 @@ function Row({
     committingRef.current = true;
     const title = draft.trim();
     if (title && title !== session.title) await actions.rename(session.id, title);
-    onEditDone();
+    onEditDone(session.id);
   }
 
   function cancel() {
     committingRef.current = true;
     setDraft(session.title);
-    onEditDone();
+    onEditDone(session.id);
   }
 
   return (

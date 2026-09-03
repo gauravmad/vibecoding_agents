@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { listProjects } from "@/lib/chat/api";
+import { ApiError } from "@/lib/auth/api";
 import { ScrollablePage } from "@/components/playbook/scrollable-page";
 import { ProjectsList } from "@/components/playbook/projects-list";
 
@@ -22,7 +23,25 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
-  const projects = await listProjects();
+  /**
+   * Degrades rather than crashes — and rather than lying.
+   *
+   * A single unlucky response (a rate limit, a restarting API) should not replace this page
+   * with a runtime error overlay, but it also must not render as an empty list: "Nothing
+   * installed yet" is a claim a founder who has three running projects would read as data
+   * loss. The failure is shown instead.
+   */
+  let projects: Awaited<ReturnType<typeof listProjects>> | null = null;
+  let failure: string | null = null;
+
+  try {
+    projects = await listProjects();
+  } catch (error) {
+    failure =
+      error instanceof ApiError
+        ? error.message
+        : "Could not load your projects. Please try again.";
+  }
 
   return (
     <ScrollablePage>
@@ -35,7 +54,16 @@ export default async function ProjectsPage() {
           </p>
         </div>
 
-        <ProjectsList initial={projects} />
+        {failure ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-[13px] text-destructive"
+          >
+            {failure}
+          </p>
+        ) : (
+          projects && <ProjectsList initial={projects} />
+        )}
       </div>
     </ScrollablePage>
   );
