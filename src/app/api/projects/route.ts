@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { listProjects } from "@/lib/chat/api";
-import { ApiError } from "@/lib/auth/api";
+import { fromError } from "@/lib/api-route";
 
 /** Later pages of projects for the Load more button. First page is server-rendered. */
 export async function GET(request: NextRequest): Promise<Response> {
@@ -13,9 +13,9 @@ export async function GET(request: NextRequest): Promise<Response> {
     });
     return Response.json(page);
   } catch (error) {
-    const message =
-      error instanceof ApiError ? error.message : "Could not load projects. Please try again.";
-    const status = error instanceof ApiError ? error.status : 502;
-    return Response.json({ error: { code: "UPSTREAM_ERROR", message } }, { status });
+    // Same shape and status-fallback convention as every other route handler in this codebase
+    // (see `src/app/api/chat/sessions/route.ts`) — `parseResult` in `session-client.ts` reads
+    // `{ error: { code, message } }` on a non-2xx response.
+    return fromError(error, "Could not load projects. Please try again.");
   }
 }
