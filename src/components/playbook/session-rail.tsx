@@ -33,8 +33,6 @@ import { routes } from "@/lib/routes";
  * page (after a chat turn's `router.refresh()`), it is authoritative: it replaces the first
  * page and keeps any later pages already loaded, minus rows that now appear in the first page.
  */
-const PAGE = 20;
-
 type State = {
   items: ChatSession[];
   nextCursor: string | null;
@@ -61,11 +59,14 @@ export function SessionRail({ initial }: { initial: Page<ChatSession> }) {
     setState((prev) => {
       if (prev.q) return prev;
       const firstIds = new Set(initial.items.map((s) => s.id));
-      const later = prev.items.slice(PAGE).filter((s) => !firstIds.has(s.id));
+      // Slice at the actual first-page length, not a hardcoded page size — a short first page
+      // (fewer sessions than a full page) would otherwise mis-split the later pages already
+      // loaded, either dropping rows or duplicating them.
+      const later = prev.items.slice(initial.items.length).filter((s) => !firstIds.has(s.id));
       return {
         ...prev,
         items: [...initial.items, ...later],
-        nextCursor: prev.items.length > PAGE ? prev.nextCursor : initial.nextCursor,
+        nextCursor: prev.items.length > initial.items.length ? prev.nextCursor : initial.nextCursor,
       };
     });
   }, [initial]);
@@ -85,9 +86,18 @@ export function SessionRail({ initial }: { initial: Page<ChatSession> }) {
 
   const loadMore = React.useCallback(async () => {
     if (state.loading || !state.nextCursor || state.q) return;
+    // Captured at call time so the response below can tell a search that started mid-flight
+    // apart from the paged list this request was actually for — mirrors the search effect's
+    // own `p.q !== q` guard.
+    const requestQ = state.q;
+    const cursor = state.nextCursor;
     setState((p) => ({ ...p, loading: true }));
-    const result = await sessionClient.page(state.nextCursor);
+    const result = await sessionClient.page(cursor);
     setState((p) => {
+      // A search started while this request was in flight: the founder is looking at filtered
+      // results now, so this page of the *unfiltered* list must not be spliced in. `loading`
+      // still clears — otherwise it would stay stuck true and block every loadMore after.
+      if (p.q !== requestQ) return { ...p, loading: false };
       if (!result.ok) return { ...p, loading: false };
       const seen = new Set(p.items.map((s) => s.id));
       return {
@@ -211,9 +221,28 @@ function Row({
   const [draft, setDraft] = React.useState(session.title);
   React.useEffect(() => setDraft(session.title), [session.title]);
 
+  // `commit()` calls `onEditDone()`, which unmounts this input — and the resulting native blur
+  // re-enters `onBlur` (which also calls `commit()`) before React has had a chance to reflect
+  // that the edit is over. Without a guard, Enter fires `actions.rename` twice: once from the
+  // key handler, once from the blur it triggers. The ref is reset when a new edit session
+  // starts (not on every render) and is never reset mid-session — the input unmounts right
+  // after, so there is nothing left to guard once it has fired once.
+  const committingRef = React.useRef(false);
+  React.useEffect(() => {
+    if (editing) committingRef.current = false;
+  }, [editing]);
+
   async function commit() {
+    if (committingRef.current) return;
+    committingRef.current = true;
     const title = draft.trim();
     if (title && title !== session.title) await actions.rename(session.id, title);
+    onEditDone();
+  }
+
+  function cancel() {
+    committingRef.current = true;
+    setDraft(session.title);
     onEditDone();
   }
 
@@ -229,10 +258,7 @@ function Row({
           onBlur={() => void commit()}
           onKeyDown={(e) => {
             if (e.key === "Enter") void commit();
-            if (e.key === "Escape") {
-              setDraft(session.title);
-              onEditDone();
-            }
+            if (e.key === "Escape") cancel();
           }}
           className="h-8 w-full rounded-md border border-primary/50 bg-background px-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
