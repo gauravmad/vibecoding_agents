@@ -275,16 +275,31 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
          */
         let researchRunId: string | undefined;
         if (modes.research) {
-          const research = await fetch(`/api/chat/${session.id}/research`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ content: text }),
-            signal: controller.signal,
-          });
-          if (research.ok && research.body) {
-            await consume(research.body, ids, (event) => {
-              if (event.type === "research-done") researchRunId = event.runId;
+          /*
+           * A run can take most of a minute, so a dropped connection here is the likeliest
+           * failure of the whole turn — far likelier than one on the message request that
+           * follows. It must not take the founder's message down with it: an AbortError still
+           * has to escape (Stop must still stop the turn), but anything else is swallowed and
+           * the send falls through to the message POST exactly as the !research.ok branch below
+           * already does, un-researched rather than lost.
+           */
+          try {
+            const research = await fetch(`/api/chat/${session.id}/research`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ content: text }),
+              signal: controller.signal,
             });
+            if (research.ok && research.body) {
+              await consume(research.body, ids, (event) => {
+                if (event.type === "research-done") researchRunId = event.runId;
+              });
+            } else {
+              // Not consumed, so release it rather than leaving the connection open.
+              await research.body?.cancel();
+            }
+          } catch (err) {
+            if ((err as Error).name === "AbortError") throw err;
           }
         }
 
