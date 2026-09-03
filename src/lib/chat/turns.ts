@@ -194,6 +194,10 @@ export function applyChatEvent(
                     id: event.id,
                     content: event.content,
                     streaming: false,
+                    // The backend always sends these three, `null` when a mode didn't produce
+                    // one for this reply — in which case nothing streamed for it either, so
+                    // falling back to what the turn already accumulated is a no-op in practice
+                    // and keeps this deliberately null-tolerant rather than incidentally so.
                     thinking: event.thinking ?? t.thinking,
                     sources: event.sources ?? t.sources,
                     research: event.research ?? t.research,
@@ -209,9 +213,11 @@ export function applyChatEvent(
                 role: "ASSISTANT",
                 content: event.content,
                 createdAt: now(),
-                thinking: event.thinking,
-                sources: event.sources,
-                research: event.research,
+                // The backend always sends these three, `null` when a mode didn't produce one.
+                // `Turn` keeps them optional, so `null` is coerced to `undefined` on the way in.
+                thinking: event.thinking ?? undefined,
+                sources: event.sources ?? undefined,
+                research: event.research ?? undefined,
               },
             ],
       };

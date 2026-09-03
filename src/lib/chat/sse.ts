@@ -20,10 +20,10 @@ export type ChatEvent =
       type: "message-complete";
       id: string;
       content: string;
-      thinking?: string;
-      sources?: Source[];
-      research?: ResearchSummary;
-      modes?: Modes;
+      thinking: string | null;
+      sources: Source[] | null;
+      research: ResearchSummary | null;
+      modes: Modes;
     }
   | { type: "plan"; plan: BuildPlan }
   /** Enough has been established to write a plan. An offer — the founder still has to ask. */

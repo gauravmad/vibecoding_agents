@@ -76,7 +76,15 @@ describe("applyChatEvent", () => {
     };
     const next = applyChatEvent(
       streaming,
-      { type: "message-complete", id: "real-2", content: "hello" },
+      {
+        type: "message-complete",
+        id: "real-2",
+        content: "hello",
+        thinking: null,
+        sources: null,
+        research: null,
+        modes: { search: false, think: false, research: false },
+      },
       IDS,
       NOW,
     );
@@ -90,7 +98,15 @@ describe("applyChatEvent", () => {
   it("creates the assistant turn when message-complete arrives with no deltas before it", () => {
     const next = applyChatEvent(
       base,
-      { type: "message-complete", id: "real-2", content: "hello" },
+      {
+        type: "message-complete",
+        id: "real-2",
+        content: "hello",
+        thinking: null,
+        sources: null,
+        research: null,
+        modes: { search: false, think: false, research: false },
+      },
       IDS,
       NOW,
     );
@@ -195,6 +211,20 @@ describe("applyChatEvent — intelligence events", () => {
     };
   }
 
+  /** A state with no assistant turn at all — the shape a research-only reply starts from. */
+  function noAssistantTurn(): ChatTurnsState {
+    return {
+      turns: [
+        { id: "pending-1", role: "USER", content: "hi", createdAt: "2026-09-02T09:59:00.000Z" },
+      ],
+      plan: null,
+      planJustLanded: false,
+      offered: false,
+      error: null,
+      research: null,
+    };
+  }
+
   it("accumulates thought deltas on the streaming turn", () => {
     let state = base();
     state = applyChatEvent(state, { type: "thought", text: "First " }, ids, now);
@@ -231,6 +261,37 @@ describe("applyChatEvent — intelligence events", () => {
     expect(turn.id).toBe("m1");
     expect(turn.streaming).toBeFalsy();
     expect(turn.thinking).toBe("Hmm");
+    expect(turn.sources).toEqual(sources);
+    expect(turn.research).toEqual(research);
+  });
+
+  /*
+   * A research-only reply: no `thought` or `delta` ever streamed (the model answered from the
+   * research notes without narrating), so `message-complete` is the very first event to mention
+   * this turn at all. Without the "no deltas arrived" branch carrying `sources`/`research`, a
+   * research answer would land with an empty reasoning block and no citations.
+   */
+  it("settles sources and research onto a freshly appended turn when no deltas ever streamed", () => {
+    const sources = [{ n: 1, title: "T", url: "https://a.example", domain: "a.example" }];
+    const research = { runId: "r1", goal: "g", queries: [{ q: "a", why: "b", status: "done" as const, sourceCount: 1 }] };
+    const state = applyChatEvent(
+      noAssistantTurn(),
+      {
+        type: "message-complete",
+        id: "m1",
+        content: "Answer [1]",
+        thinking: null,
+        sources,
+        research,
+        modes: { search: true, think: false, research: true },
+      },
+      ids,
+      now,
+    );
+    const turn = state.turns.at(-1)!;
+    expect(turn.id).toBe("m1");
+    expect(turn.streaming).toBeFalsy();
+    expect(turn.thinking).toBeUndefined();
     expect(turn.sources).toEqual(sources);
     expect(turn.research).toEqual(research);
   });
@@ -274,5 +335,11 @@ describe("applyChatEvent — intelligence events", () => {
     let state = applyChatEvent(base(), { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }] }, ids, now);
     state = applyChatEvent(state, { type: "research-done", runId: "r1", sources: [] }, ids, now);
     expect(state.research?.done).toBe(true);
+  });
+
+  it("ignores a research-done for a run that is not the active one", () => {
+    let state = applyChatEvent(base(), { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }] }, ids, now);
+    state = applyChatEvent(state, { type: "research-done", runId: "other", sources: [] }, ids, now);
+    expect(state.research?.done).toBe(false);
   });
 });
