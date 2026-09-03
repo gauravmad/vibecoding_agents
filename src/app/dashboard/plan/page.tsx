@@ -1,35 +1,46 @@
 import type { Metadata } from "next";
 
-import { listSessions, type ChatSession } from "@/lib/chat/api";
+import { listSessions, type SessionListParams } from "@/lib/chat/api";
+import { walkToPage } from "@/lib/chat/sessions-paging";
 import { ApiError } from "@/lib/auth/api";
-import { SessionList } from "@/components/chat/session-list";
 import { NewSessionButton } from "@/components/chat/new-session-button";
+import { SessionFilters } from "@/components/chat/session-filters";
+import { SessionsTable } from "@/components/chat/sessions-table";
 import { ScrollablePage } from "@/components/playbook/scrollable-page";
 
 export const metadata: Metadata = {
   title: "Sessions",
 };
 
-/** The session index: everything the founder has started, and a way to start another. */
-export default async function ChatIndexPage() {
+const STATUS_VALUES = ["ACTIVE", "PLANNED", "ARCHIVED", "ALL"];
+
+/** The session index: everything the founder has started, searchable, filterable, paged. */
+export default async function ChatIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+}) {
+  const sp = await searchParams;
+  const status = STATUS_VALUES.includes(sp.status ?? "")
+    ? (sp.status as SessionListParams["status"])
+    : undefined;
+  const q = sp.q?.trim() || undefined;
+  const pageNumber = Number(sp.page) || 1;
+
   /**
    * Degrades rather than crashes.
    *
-   * This was the only dashboard page without a catch, so a single unlucky response — a
-   * rate limit, a restarting API — replaced the whole page with a runtime error overlay
-   * while its own sidebar sat beside it listing the sessions perfectly well. The layout
-   * and the home page both already degraded; this one did not, and the inconsistency was
-   * invisible until the API pushed back.
-   *
-   * The failure is SHOWN rather than swallowed. An empty list would read as "you have no
-   * sessions", which is a lie, and a founder who has just written three plans would
-   * reasonably conclude the product had lost them.
+   * A single unlucky response — a rate limit, a restarting API — should not replace the whole
+   * page with a runtime error overlay while the sidebar beside it lists sessions perfectly
+   * well. The failure is SHOWN rather than swallowed: an empty table would read as "you have
+   * no sessions", which is a lie a founder who has just written three plans would reasonably
+   * conclude means the product lost them.
    */
-  let sessions: ChatSession[] = [];
+  let result: Awaited<ReturnType<typeof walkToPage>> | null = null;
   let failure: string | null = null;
 
   try {
-    sessions = (await listSessions()).items;
+    result = await walkToPage(listSessions, { q, status }, pageNumber);
   } catch (error) {
     failure =
       error instanceof ApiError
@@ -39,7 +50,7 @@ export default async function ChatIndexPage() {
 
   return (
     <ScrollablePage>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-heading text-2xl font-semibold tracking-tight">
@@ -53,6 +64,8 @@ export default async function ChatIndexPage() {
           <NewSessionButton />
         </div>
 
+        <SessionFilters q={q} status={status} />
+
         {failure ? (
           <p
             role="alert"
@@ -61,7 +74,15 @@ export default async function ChatIndexPage() {
             {failure}
           </p>
         ) : (
-          <SessionList sessions={sessions} />
+          result && (
+            <SessionsTable
+              page={result.page}
+              pageNumber={result.pageNumber}
+              pages={result.pages}
+              q={q}
+              status={status}
+            />
+          )
         )}
       </div>
     </ScrollablePage>
