@@ -6,6 +6,7 @@
 // projects, mobile). Exits non-zero on any page error, console error, or failed assertion.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 
 const FRONT = process.env.SMOKE_FRONTEND ?? "http://localhost:3040";
 const API = process.env.SMOKE_API ?? "http://localhost:4010/api/v1";
@@ -16,7 +17,14 @@ const errors = [];
 const log = (msg) => console.log(msg);
 
 const email = `smoke+${Date.now()}@example.com`;
-const password = "Smoke-pass-123456";
+// Random per run, never logged. This account is against the one shared Cloud SQL database (no
+// dev/test DB — see MEMORY) and rate limiting is off until launch, so a fixed, guessable
+// password behind a guessable `smoke+<timestamp>@example.com` address used to leave a real,
+// loginable account sitting in production. The fixed prefix/suffix are cosmetic (only length
+// matters to the password policy — `passwordField` in the backend's `auth.schema.ts` is
+// `min(8).max(200)` with no composition rule) but keep the value obviously a generated secret
+// if it ever surfaces in a log or a screenshot.
+const password = `Smoke-${randomUUID()}-x1`;
 
 // ── 1. Account + sessions, through the backend directly ──────────────────────────────────────
 log(`Registering ${email} against ${API}...`);
@@ -211,8 +219,26 @@ await shot("09-mobile-plan");
 await browser.close();
 
 // ── 3. Cleanup ─────────────────────────────────────────────────────────────────────────────
-// No bulk-delete endpoint is exposed; the throwaway account and its sessions are left in place
-// (documented here) rather than deleted one at a time through a rate-limited endpoint.
+// Deletes every session this run created, through the same DELETE /chat/sessions/:id the
+// product itself uses (see chat.routes.ts), with the run's own bearer token — so cleanup can
+// never reach past what this run owns.
+//
+// This is a partial teardown, not a full one: there is no endpoint that deletes an account row
+// (see auth.routes.ts — register/login/google/refresh/logout/me/complete-profile/logout-all/
+// avatar, and nothing else), so the throwaway `smoke+<timestamp>@example.com` account itself
+// is NOT removable from here and is left behind in the one shared Cloud SQL database. What
+// this teardown removes is everything that made the old leftover risky to find and use: the
+// account's password is now a random, unlogged UUID rather than a fixed, guessable one, and
+// its sessions (which carried the actual seeded plan content) are deleted. A stray empty
+// account with an unknown password is a much smaller footprint than 25 loginable, readable
+// sessions.
+log(`Deleting ${sessionIds.length} seeded sessions...`);
+const deleteFailures = [];
+for (const id of sessionIds) {
+  const r = await fetch(`${API}/chat/sessions/${id}`, { method: "DELETE", headers: auth });
+  if (!r.ok && r.status !== 404) deleteFailures.push(`delete session ${id} failed: ${r.status}`);
+}
+if (deleteFailures.length) errors.push(...deleteFailures);
 
 if (errors.length) {
   console.error(`FAIL\n${errors.join("\n")}`);
