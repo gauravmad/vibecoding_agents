@@ -6,6 +6,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toast";
 import { AppSidebar } from "@/components/playbook/app-sidebar";
+import { CommandPalette } from "@/components/playbook/command-palette";
 import { Topbar } from "@/components/playbook/topbar";
 import { WorkspaceTheme } from "@/components/chat/workspace-theme";
 
@@ -46,6 +47,7 @@ export default async function DashboardLayout({
       {/* Applies the workspace palette to <html> for as long as this shell is mounted, so
           portalled popovers inherit it too. Removed on unmount, restoring the landing page. */}
       <WorkspaceTheme />
+      <CommandPalette />
       <Toaster>
         <SidebarProvider className="h-svh overflow-hidden">
           <AppSidebar initial={sessions} />
