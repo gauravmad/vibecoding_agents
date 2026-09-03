@@ -7,6 +7,8 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 
 import { cn } from "@/lib/utils";
+import { citationHref, splitCitations } from "@/lib/chat/citations";
+import type { Source } from "@/lib/chat/api";
 
 /**
  * The advisor's reply, rendered as markdown.
@@ -239,13 +241,82 @@ const SANITIZE_SCHEMA = {
 const REMARK_PLUGINS = [remarkGfm];
 const REHYPE_PLUGINS = [rehypeRaw, [rehypeSanitize, SANITIZE_SCHEMA]] as const;
 
+/**
+ * Renders `[n]` markers inside a text run as small superscript links, resolved against
+ * `sources`. Deliberately NOT a remark plugin — see the note on `splitCitations` in
+ * `@/lib/chat/citations` for why. Only string children are split; an already-rendered element
+ * (a real markdown link, inline code, a nested list) is left untouched, because a paragraph or
+ * list item only ever needs its own raw text runs examined.
+ *
+ * These anchors are built here, in the component layer, on children `rehype-sanitize` has
+ * already approved — they are never nodes IN the sanitised tree, so its allowlist has nothing
+ * to say about their `target`/`rel`. That mirrors the `a` component below, which also always
+ * sets `target`/`rel` in JSX rather than reading them off the sanitised node: no schema change
+ * was needed for either. Checked directly against `rehype-sanitize`'s default schema, which
+ * permits `href` on `a` but not `target`/`rel` — confirming those two attributes really do only
+ * ever reach the DOM because this file hardcodes them, not because the sanitiser passed them
+ * through.
+ */
+function citationChildren(children: React.ReactNode, sources: Source[]): React.ReactNode {
+  return React.Children.map(children, (child) => {
+    if (typeof child !== "string") return child;
+
+    const tokens = splitCitations(child);
+    if (tokens.length === 1 && "text" in tokens[0]) return child;
+
+    return tokens.map((token, i) => {
+      if ("text" in token) {
+        return token.text.length ? <React.Fragment key={i}>{token.text}</React.Fragment> : null;
+      }
+      const href = citationHref(sources, token.n);
+      if (!href) {
+        // The model cited a source it never had. Leave the marker as plain text rather than a
+        // link to nowhere.
+        return <React.Fragment key={i}>{`[${token.n}]`}</React.Fragment>;
+      }
+      return (
+        <a
+          key={i}
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          className="ml-0.5 align-super text-[0.7em] font-medium text-primary no-underline hover:underline"
+        >
+          [{token.n}]
+        </a>
+      );
+    });
+  });
+}
+
+/** `COMPONENTS`, with `p` and `li` rewritten to resolve `[n]` markers against `sources`. */
+function withCitations(sources: Source[]): Components {
+  return {
+    ...COMPONENTS,
+    p: ({ children }) => (
+      <p className="mt-3.5 first:mt-0">{citationChildren(children, sources)}</p>
+    ),
+    li: ({ children }) => (
+      <li className="pl-1 leading-[1.62]">{citationChildren(children, sources)}</li>
+    ),
+  };
+}
+
 export const Markdown = React.memo(function Markdown({
   children,
+  sources,
   className,
 }: {
   children: string;
+  /** Grounded sources this reply may cite as `[n]`. Omit, or pass none, for plain markdown. */
+  sources?: Source[];
   className?: string;
 }) {
+  const components = React.useMemo(
+    () => (sources && sources.length > 0 ? withCitations(sources) : COMPONENTS),
+    [sources],
+  );
+
   return (
     <div className={cn("min-w-0", className)}>
       <ReactMarkdown
@@ -253,7 +324,7 @@ export const Markdown = React.memo(function Markdown({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the tuple form of a
         // plugin-with-options does not narrow to PluggableList without a cast.
         rehypePlugins={REHYPE_PLUGINS as any}
-        components={COMPONENTS}
+        components={components}
       >
         {children}
       </ReactMarkdown>

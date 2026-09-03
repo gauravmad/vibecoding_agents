@@ -240,6 +240,83 @@ describe("applyChatEvent — intelligence events", () => {
     expect(state.turns.find((t) => t.id === ids.assistantId)?.thinkingDone).toBe(true);
   });
 
+  /*
+   * `thinkingMs` is the exact figure `ThinkingBlock` renders as "Thought for Ns" once it
+   * collapses — now, minus the instant the turn was stamped when the first `thought` event
+   * created it. Two different clocks here, the way `upsertStreamingTurn`'s own timestamp test
+   * does it, so the test can assert an actual elapsed duration rather than always-zero.
+   */
+  it("records the exact thinking duration in thinkingMs on the delta that ends thinking", () => {
+    let state = applyChatEvent(
+      base(),
+      { type: "thought", text: "Hmm" },
+      ids,
+      () => "2026-09-02T10:00:00.000Z",
+    );
+    state = applyChatEvent(
+      state,
+      { type: "delta", text: "Answer" },
+      ids,
+      () => "2026-09-02T10:00:04.500Z",
+    );
+    expect(state.turns.find((t) => t.id === ids.assistantId)?.thinkingMs).toBe(4500);
+  });
+
+  it("does not overwrite thinkingMs on a later delta once thinking has already ended", () => {
+    let state = applyChatEvent(
+      base(),
+      { type: "thought", text: "Hmm" },
+      ids,
+      () => "2026-09-02T10:00:00.000Z",
+    );
+    state = applyChatEvent(
+      state,
+      { type: "delta", text: "Ans" },
+      ids,
+      () => "2026-09-02T10:00:04.500Z",
+    );
+    // A second delta, much later, must not restamp the duration — thinking already ended.
+    state = applyChatEvent(
+      state,
+      { type: "delta", text: "wer" },
+      ids,
+      () => "2026-09-02T10:00:30.000Z",
+    );
+    expect(state.turns.find((t) => t.id === ids.assistantId)?.thinkingMs).toBe(4500);
+  });
+
+  it("carries thinkingMs through message-complete onto the settled turn", () => {
+    let state = applyChatEvent(
+      base(),
+      { type: "thought", text: "Hmm" },
+      ids,
+      () => "2026-09-02T10:00:00.000Z",
+    );
+    state = applyChatEvent(
+      state,
+      { type: "delta", text: "Answer" },
+      ids,
+      () => "2026-09-02T10:00:02.000Z",
+    );
+    state = applyChatEvent(
+      state,
+      {
+        type: "message-complete",
+        id: "m1",
+        content: "Answer",
+        thinking: "Hmm",
+        sources: null,
+        research: null,
+        modes: { search: false, think: true, research: false },
+      },
+      ids,
+      now,
+    );
+    const turn = state.turns.at(-1)!;
+    expect(turn.id).toBe("m1");
+    expect(turn.thinkingMs).toBe(2000);
+  });
+
   it("attaches sources to the streaming turn", () => {
     const sources = [{ n: 1, title: "T", url: "https://a.example", domain: "a.example" }];
     const state = applyChatEvent(base(), { type: "sources", sources, queries: ["q"] }, ids, now);
@@ -335,6 +412,76 @@ describe("applyChatEvent — intelligence events", () => {
     let state = applyChatEvent(base(), { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }] }, ids, now);
     state = applyChatEvent(state, { type: "research-done", runId: "r1", sources: [] }, ids, now);
     expect(state.research?.done).toBe(true);
+  });
+
+  /*
+   * Found live, in browser verification: a research answer's `message-complete` carries its own
+   * `sources` as `[]` — the reply is synthesised from research notes, with no second live
+   * grounding call of its own — even though its `[n]` markers index straight into the pool
+   * `research-done` already reported. Without this fallback those markers had no source list to
+   * resolve against, so `citationHref` returned null for every one of them and every marker
+   * rendered as plain, unlinked text.
+   */
+  it("falls back to the research run's source pool when a research reply's own sources come back empty", () => {
+    const researchSources = [
+      { n: 1, title: "A", url: "https://a.example", domain: "a.example" },
+      { n: 4, title: "B", url: "https://b.example", domain: "b.example" },
+    ];
+    let state = applyChatEvent(
+      base(),
+      { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }] },
+      ids,
+      now,
+    );
+    state = applyChatEvent(state, { type: "research-done", runId: "r1", sources: researchSources }, ids, now);
+    const research = { runId: "r1", goal: "g", queries: [{ q: "a", why: "x", status: "done" as const, sourceCount: 2 }] };
+    state = applyChatEvent(
+      state,
+      {
+        type: "message-complete",
+        id: "m1",
+        content: "Costs average $500/mo [1, 4].",
+        thinking: null,
+        sources: [], // exactly what the backend actually sends for a research-linked reply
+        research,
+        modes: { search: true, think: false, research: true },
+      },
+      ids,
+      now,
+    );
+    expect(state.turns.at(-1)?.sources).toEqual(researchSources);
+  });
+
+  it("does not apply the research fallback to a reply with no research summary of its own", () => {
+    let state = applyChatEvent(
+      base(),
+      { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }] },
+      ids,
+      now,
+    );
+    state = applyChatEvent(
+      state,
+      { type: "research-done", runId: "r1", sources: [{ n: 1, title: "A", url: "https://a.example", domain: "a.example" }] },
+      ids,
+      now,
+    );
+    // An ordinary (non-research) reply that happens to land while `state.research` is still
+    // sitting there from an earlier run must not inherit that run's sources.
+    state = applyChatEvent(
+      state,
+      {
+        type: "message-complete",
+        id: "m1",
+        content: "Plain answer, no citations.",
+        thinking: null,
+        sources: [],
+        research: null,
+        modes: { search: false, think: false, research: false },
+      },
+      ids,
+      now,
+    );
+    expect(state.turns.at(-1)?.sources).toEqual([]);
   });
 
   it("ignores a research-done for a run that is not the active one", () => {

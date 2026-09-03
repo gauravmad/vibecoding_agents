@@ -29,6 +29,15 @@ export type Turn = {
   thinking?: string;
   /** True once the first answer delta has arrived, so the reasoning block can collapse. */
   thinkingDone?: boolean;
+  /**
+   * How long the model actually thought, in milliseconds — `createdAt` (stamped when the first
+   * `thought` event created this turn) against the clock at the moment thinking ended (the
+   * first answer `delta`). Set once, in the same `delta` transition that sets `thinkingDone`,
+   * and then carried through unchanged by every later patch. Absent when thinking never went
+   * through that transition (no `delta` ever streamed before the turn settled) — `ThinkingBlock`
+   * falls back to the elapsed time since the turn appeared in that case.
+   */
+  thinkingMs?: number;
   sources?: Source[];
   research?: ResearchSummary;
 };
@@ -42,6 +51,13 @@ export type ActiveResearch = {
   goal: string;
   queries: (PlannedQuery & { status: "pending" | "done" | "failed"; sourceCount: number })[];
   done: boolean;
+  /**
+   * The full source pool the run gathered, once `research-done` reports it — the flat list the
+   * eventual answer's `[n]` markers index into. Held here because the reply that cites them is
+   * a SEPARATE request from the research run, and its own `message-complete` carries no sources
+   * of its own; see `settledSources` below for where this gets read back.
+   */
+  sources?: Source[];
 };
 
 export type ChatTurnsState = {
@@ -121,6 +137,32 @@ export function withStreamingTurn(
   ];
 }
 
+/**
+ * The sources a settling turn should carry.
+ *
+ * Ordinarily just `event.sources`, falling back to whatever the turn already accumulated from
+ * a `sources` event when the backend sends `null` — a mode that produced nothing for this
+ * reply.
+ *
+ * A turn that answered from a RESEARCH run is the one exception, and needs its own fallback.
+ * Its `[n]` markers index into the pool `research-done` reported, but the reply is a SEPARATE
+ * request from the research run that gathered them — the backend answers purely from the
+ * research notes, without a second live grounding call, so that request's own
+ * `message-complete` carries no sources of its own (`[]`, not `null` — so the ordinary
+ * null-only fallback above never triggers). Reading the run's pool back off `research` here is
+ * what turns those markers into real links instead of plain, unresolved text.
+ */
+function settledSources(
+  eventSources: Source[] | null,
+  eventResearch: ResearchSummary | null,
+  research: ActiveResearch | null,
+  existing: Source[] | undefined,
+): Source[] | undefined {
+  if (eventSources && eventSources.length > 0) return eventSources;
+  if (eventResearch && research?.sources?.length) return research.sources;
+  return eventSources ?? existing;
+}
+
 export function applyChatEvent(
   state: ChatTurnsState,
   event: ChatEvent,
@@ -151,10 +193,14 @@ export function applyChatEvent(
     case "delta": {
       const turn = state.turns.find((t) => t.id === ids.assistantId);
       if (!turn?.thinking || turn.thinkingDone) return state;
+      // The exact thinking duration: now, minus the instant this turn was stamped when the
+      // first `thought` event created it. Computed here rather than left to the UI to guess
+      // from elapsed wall-clock time, so a slow re-render never inflates what the founder sees.
+      const thinkingMs = Math.max(0, Date.parse(now()) - Date.parse(turn.createdAt));
       return {
         ...state,
         turns: state.turns.map((t) =>
-          t.id === ids.assistantId ? { ...t, thinkingDone: true } : t,
+          t.id === ids.assistantId ? { ...t, thinkingDone: true, thinkingMs } : t,
         ),
       };
     }
@@ -199,7 +245,7 @@ export function applyChatEvent(
                     // falling back to what the turn already accumulated is a no-op in practice
                     // and keeps this deliberately null-tolerant rather than incidentally so.
                     thinking: event.thinking ?? t.thinking,
-                    sources: event.sources ?? t.sources,
+                    sources: settledSources(event.sources, event.research, state.research, t.sources),
                     research: event.research ?? t.research,
                   }
                 : t,
@@ -216,7 +262,7 @@ export function applyChatEvent(
                 // The backend always sends these three, `null` when a mode didn't produce one.
                 // `Turn` keeps them optional, so `null` is coerced to `undefined` on the way in.
                 thinking: event.thinking ?? undefined,
-                sources: event.sources ?? undefined,
+                sources: settledSources(event.sources, event.research, state.research, undefined),
                 research: event.research ?? undefined,
               },
             ],
@@ -252,7 +298,7 @@ export function applyChatEvent(
     case "research-done": {
       const research = state.research;
       if (!research || research.runId !== event.runId) return state;
-      return { ...state, research: { ...research, done: true } };
+      return { ...state, research: { ...research, done: true, sources: event.sources } };
     }
 
     case "plan":

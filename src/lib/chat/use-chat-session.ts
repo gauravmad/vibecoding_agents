@@ -60,7 +60,19 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
   const [state, setState] = React.useState<ChatTurnsState>(() => ({
     turns: session.messages
       .filter((m): m is ChatMessage & { role: "USER" | "ASSISTANT" } => m.role !== "SYSTEM")
-      .map((m) => ({ id: m.id, role: m.role, content: m.content, createdAt: m.createdAt })),
+      .map((m) => ({
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        createdAt: m.createdAt,
+        // Carried straight from the persisted message, so a reload redraws the thinking block,
+        // the sources footer and the research card exactly as they streamed — not just the
+        // plain text. `Turn` keeps all three optional, so `null` is coerced to `undefined` here
+        // the same way `applyChatEvent` already does for a live turn settling.
+        thinking: m.thinking ?? undefined,
+        sources: m.sources ?? undefined,
+        research: m.research ?? undefined,
+      })),
     plan: session.plan,
     planJustLanded: false,
     offered: false,
@@ -305,6 +317,11 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
           // directly; everything else is a pure transition.
           if (event.type === "delta") smooth.push(event.text);
           if (event.type === "message-complete") smooth.finish(event.content);
+          // Thinking is also a sign of reply, not just the first visible character. Without
+          // this, `awaitingReply` — and the generic "Thinking…" shimmer bubble it renders —
+          // stayed true for as long as the model reasoned, stacking a second, contentless
+          // "Thinking…" row underneath the real thinking block for the whole reasoning phase.
+          if (event.type === "thought") setAwaitingReply(false);
         });
       } catch (err) {
         smooth.cancel();

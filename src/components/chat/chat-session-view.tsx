@@ -15,6 +15,7 @@ import { useSessionActions } from "@/lib/chat/use-session-actions";
 import { Transcript } from "@/components/chat/session/transcript";
 import { Composer } from "@/components/chat/session/composer";
 import { ModeChips } from "@/components/chat/session/mode-chips";
+import { ResearchCard } from "@/components/chat/session/research-card";
 
 /**
  * The live conversation.
@@ -45,6 +46,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     dismissOffer,
     modes,
     setMode,
+    research,
   } = useChatSession(session);
 
   // Once this session is gone (archived or deleted from its own menu), there is nothing left
@@ -175,6 +177,15 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
       {!empty && (
         <div className="shrink-0 border-t border-border/70 bg-background/70 px-4 py-3 backdrop-blur md:px-6">
           <div className="mx-auto w-full max-w-5xl">
+            {/*
+              The run itself, before there is any assistant turn to hang it off of: research is
+              two requests, and the founder's plan-and-progress arrives ahead of the turn that
+              will eventually carry the synthesised answer. Once that turn lands, its own
+              `turn.research` card (in `transcript.tsx`) takes over and this one stops rendering
+              — `research.done` flips true in the same event that lets the second request start.
+            */}
+            {research && !research.done && <ResearchCard research={research} />}
+
             {error && (
               <p
                 role="alert"

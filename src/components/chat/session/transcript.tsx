@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 import type { Turn } from "@/lib/chat/turns";
+import { toCitationItems } from "@/lib/chat/citations";
 import { MessageScroller } from "@/components/agents/message-scroller";
 import {
   Message,
@@ -16,6 +17,8 @@ import { StreamingResponse } from "@/components/agents/streaming-response";
 import { ThinkingShimmer } from "@/components/agents/loading-states/thinking-shimmer";
 import { Markdown } from "@/components/chat/markdown";
 import { ChatMark } from "@/components/chat/chat-mark";
+import { ThinkingBlock } from "@/components/chat/session/thinking-block";
+import { ResearchCard } from "@/components/chat/session/research-card";
 import { crossesIstDay, istDay, istFull, istTime } from "@/lib/time";
 
 /**
@@ -89,6 +92,21 @@ export function Transcript({
               <Message from="assistant">
                 <ChatMark className="mt-0.5" />
                 <MessageContent>
+                  {/* The run this turn's answer drew on. Lands above the answer, not inside
+                      it — it is the work, not the reply. */}
+                  {turn.research && <ResearchCard research={turn.research} />}
+
+                  {/* A turn with Think on can still come back with zero thought events —
+                      thinking is a request, not a guarantee — so this renders nothing at all
+                      when there is nothing to show. No empty block, no "Thought for 0s". */}
+                  {turn.thinking && (
+                    <ThinkingBlock
+                      text={turn.thinking}
+                      streaming={Boolean(turn.streaming) && !turn.thinkingDone}
+                      seconds={thinkingSeconds(turn)}
+                    />
+                  )}
+
                   <StreamingResponse
                     status={turn.streaming ? "streaming" : "complete"}
                     copyText={turn.content}
@@ -97,6 +115,8 @@ export function Transcript({
                        region would read every chunk twice. */
                     announce={false}
                     className="w-full"
+                    sources={toCitationItems(turn.sources)}
+                    sourceIdPrefix={turn.id}
                   >
                     {/*
                       Markdown, not a pre-wrapped string. It renders progressively, mid-stream,
@@ -109,7 +129,7 @@ export function Transcript({
                         turn.streaming && "nexus-md-streaming",
                       )}
                     >
-                      <Markdown>{turn.content}</Markdown>
+                      <Markdown sources={turn.sources}>{turn.content}</Markdown>
                     </div>
                   </StreamingResponse>
 
@@ -165,4 +185,35 @@ function Stamp({ iso }: { iso: string }) {
       {istTime(iso)}
     </time>
   );
+}
+
+/**
+ * How long a turn thought, in seconds.
+ *
+ * `thinkingMs` is exact: the reducer stamps it at the moment thinking ends (the first answer
+ * `delta`), as now minus the turn's `createdAt` — which was itself stamped when the first
+ * `thought` event created the turn. That covers every turn rendered live, in the browser tab
+ * that watched it stream.
+ *
+ * `thinkingMs` is NOT persisted — the backend's `ChatMessage` carries `thinking` itself but no
+ * duration, so a page reload always starts every past turn from `thinkingMs: undefined`. Two
+ * different fallbacks follow from that, for two different reasons to be missing a figure:
+ *
+ * - Still streaming, no `delta` yet (thinking is running long, or never triggers the
+ *   `thinkingDone` transition before the turn settles some other way): elapsed time since the
+ *   turn appeared is at least not zero, and keeps climbing sanely on screen.
+ * - Not streaming at all (a reload, or any other turn rendered from persisted history): elapsed
+ *   time since `createdAt` would be nonsense here — minutes, hours or days, whatever the reload
+ *   happened to be. There is no wall-clock figure worth showing, so this estimates instead from
+ *   the reasoning's own length, at a fast-but-plausible reading pace. It will not match what the
+ *   founder actually watched stream, but it will not read as broken either.
+ */
+function thinkingSeconds(turn: Turn): number {
+  if (typeof turn.thinkingMs === "number") return turn.thinkingMs / 1000;
+  if (turn.streaming) {
+    const started = Date.parse(turn.createdAt);
+    return Number.isNaN(started) ? 0 : Math.max(0, Date.now() - started) / 1000;
+  }
+  const words = turn.thinking?.trim().split(/\s+/).filter(Boolean).length ?? 0;
+  return Math.max(1, Math.round(words / 12));
 }
