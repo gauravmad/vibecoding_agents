@@ -1,4 +1,4 @@
-import type { BuildPlan } from "@/lib/chat/api";
+import type { BuildPlan, PlannedQuery, ResearchSummary, Source } from "@/lib/chat/api";
 import type { ChatEvent } from "@/lib/chat/sse";
 
 /**
@@ -25,6 +25,23 @@ export type Turn = {
   createdAt: string;
   /** True while deltas are still arriving, so the caret renders on this bubble only. */
   streaming?: boolean;
+  /** The model's own reasoning, accumulated as `thought` deltas arrive. */
+  thinking?: string;
+  /** True once the first answer delta has arrived, so the reasoning block can collapse. */
+  thinkingDone?: boolean;
+  sources?: Source[];
+  research?: ResearchSummary;
+};
+
+/**
+ * A research run in progress, tracked separately from any one turn: the plan and its running
+ * query statuses arrive before the turn that will eventually carry the synthesised answer.
+ */
+export type ActiveResearch = {
+  runId: string;
+  goal: string;
+  queries: (PlannedQuery & { status: "pending" | "done" | "failed"; sourceCount: number })[];
+  done: boolean;
 };
 
 export type ChatTurnsState = {
@@ -34,6 +51,7 @@ export type ChatTurnsState = {
   planJustLanded: boolean;
   offered: boolean;
   error: string | null;
+  research: ActiveResearch | null;
 };
 
 /** The two ids one send generates: the optimistic user turn, and the reply it expects. */
@@ -74,6 +92,35 @@ export function upsertStreamingTurn(
   ];
 }
 
+/**
+ * Find-or-create the streaming assistant turn and apply a patch to it.
+ *
+ * `thought` and `sources` both need this: either can arrive before the smoother has painted a
+ * first visible character (a model that thinks for a while before saying anything), so neither
+ * can assume `upsertStreamingTurn` has already created the bubble.
+ */
+export function withStreamingTurn(
+  turns: Turn[],
+  assistantId: string,
+  now: () => string,
+  patch: (turn: Turn) => Turn,
+): Turn[] {
+  if (turns.some((t) => t.id === assistantId)) {
+    return turns.map((t) => (t.id === assistantId ? patch(t) : t));
+  }
+
+  return [
+    ...turns,
+    patch({
+      id: assistantId,
+      role: "ASSISTANT",
+      content: "",
+      createdAt: now(),
+      streaming: true,
+    }),
+  ];
+}
+
 export function applyChatEvent(
   state: ChatTurnsState,
   event: ChatEvent,
@@ -94,13 +141,46 @@ export function applyChatEvent(
       };
 
     /*
-     * Deliberately inert.
+     * Deliberately inert, save for one thing.
      *
      * The smoother owns the visible text and reports it through `upsertStreamingTurn`. Writing
-     * it here as well would give one bubble two writers racing at animation-frame cadence.
+     * it here as well would give one bubble two writers racing at animation-frame cadence. The
+     * one exception: the FIRST answer delta is also the signal that thinking has ended, so the
+     * reasoning block can collapse instead of waiting for `message-complete`.
      */
-    case "delta":
-      return state;
+    case "delta": {
+      const turn = state.turns.find((t) => t.id === ids.assistantId);
+      if (!turn?.thinking || turn.thinkingDone) return state;
+      return {
+        ...state,
+        turns: state.turns.map((t) =>
+          t.id === ids.assistantId ? { ...t, thinkingDone: true } : t,
+        ),
+      };
+    }
+
+    case "thought": {
+      // Thoughts land on the streaming turn, which the smoother has usually created already; if
+      // the model thinks before saying anything, this creates it.
+      return {
+        ...state,
+        turns: withStreamingTurn(state.turns, ids.assistantId, now, (turn) => ({
+          ...turn,
+          thinking: (turn.thinking ?? "") + event.text,
+          thinkingDone: false,
+        })),
+      };
+    }
+
+    case "sources": {
+      return {
+        ...state,
+        turns: withStreamingTurn(state.turns, ids.assistantId, now, (turn) => ({
+          ...turn,
+          sources: event.sources,
+        })),
+      };
+    }
 
     case "message-complete": {
       const started = state.turns.some((t) => t.id === ids.assistantId);
@@ -109,7 +189,15 @@ export function applyChatEvent(
         turns: started
           ? state.turns.map((t) =>
               t.id === ids.assistantId
-                ? { ...t, id: event.id, content: event.content, streaming: false }
+                ? {
+                    ...t,
+                    id: event.id,
+                    content: event.content,
+                    streaming: false,
+                    thinking: event.thinking ?? t.thinking,
+                    sources: event.sources ?? t.sources,
+                    research: event.research ?? t.research,
+                  }
                 : t,
             )
           : // No deltas arrived at all, so there is no bubble to settle into. Without this the
@@ -121,9 +209,44 @@ export function applyChatEvent(
                 role: "ASSISTANT",
                 content: event.content,
                 createdAt: now(),
+                thinking: event.thinking,
+                sources: event.sources,
+                research: event.research,
               },
             ],
       };
+    }
+
+    case "research-plan": {
+      return {
+        ...state,
+        research: {
+          runId: event.runId,
+          goal: event.goal,
+          queries: event.queries.map((q) => ({ ...q, status: "pending" as const, sourceCount: 0 })),
+          done: false,
+        },
+      };
+    }
+
+    case "research-step": {
+      const research = state.research;
+      if (!research || research.runId !== event.runId) return state;
+      return {
+        ...state,
+        research: {
+          ...research,
+          queries: research.queries.map((q, i) =>
+            i === event.index ? { ...q, status: event.status, sourceCount: event.sourceCount } : q,
+          ),
+        },
+      };
+    }
+
+    case "research-done": {
+      const research = state.research;
+      if (!research || research.runId !== event.runId) return state;
+      return { ...state, research: { ...research, done: true } };
     }
 
     case "plan":

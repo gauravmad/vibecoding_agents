@@ -45,6 +45,17 @@ export type BuildPlan = {
 
 export type Modes = { search: boolean; think: boolean; research: boolean };
 
+/** One grounded source. Mirrors the backend's Source exactly. */
+export type Source = { n: number; title: string; url: string; domain: string };
+
+export type PlannedQuery = { q: string; why: string };
+
+export type ResearchSummary = {
+  runId: string;
+  goal: string;
+  queries: { q: string; why: string; status: "done" | "failed"; sourceCount: number }[];
+};
+
 export type ChatSession = {
   id: string;
   title: string;
@@ -69,6 +80,10 @@ export type ChatMessage = {
   role: ChatRole;
   content: string;
   createdAt: string;
+  modes: Modes | null;
+  thinking: string | null;
+  sources: Source[] | null;
+  research: ResearchSummary | null;
 };
 
 export type ChatSessionDetail = ChatSession & { messages: ChatMessage[] };
@@ -387,9 +402,29 @@ export function generatePlan(sessionId: string): Promise<BuildPlan> {
 export async function openMessageStream(
   sessionId: string,
   content: string,
+  options: { modes?: Partial<Modes>; researchRunId?: string } = {},
 ): Promise<Response> {
   const token = await accessToken();
   return fetch(`${apiBaseUrl()}/chat/sessions/${sessionId}/messages`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+      accept: "text/event-stream",
+    },
+    body: JSON.stringify({
+      content,
+      ...(options.modes ? { modes: options.modes } : {}),
+      ...(options.researchRunId ? { researchRunId: options.researchRunId } : {}),
+    }),
+    cache: "no-store",
+  });
+}
+
+/** The first half of a research turn. Answers with a run id, not with prose. */
+export async function openResearchStream(sessionId: string, content: string): Promise<Response> {
+  const token = await accessToken();
+  return fetch(`${apiBaseUrl()}/chat/sessions/${sessionId}/research`, {
     method: "POST",
     headers: {
       "content-type": "application/json",

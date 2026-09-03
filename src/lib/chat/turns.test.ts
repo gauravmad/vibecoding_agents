@@ -19,6 +19,7 @@ const base: ChatTurnsState = {
   planJustLanded: false,
   offered: false,
   error: null,
+  research: null,
 };
 
 /** A session as the trailing `session` event carries it. */
@@ -172,5 +173,106 @@ describe("upsertStreamingTurn", () => {
       () => "2026-09-02T10:05:00.000Z",
     );
     expect(twice[1].createdAt).toBe("2026-09-02T10:00:00.000Z");
+  });
+});
+
+describe("applyChatEvent — intelligence events", () => {
+  const ids = IDS;
+  const now = NOW;
+
+  /** A state that already holds a streaming assistant turn, so thought/sources land on it. */
+  function base(): ChatTurnsState {
+    return {
+      turns: [
+        { id: "pending-1", role: "USER", content: "hi", createdAt: "2026-09-02T09:59:00.000Z" },
+        { id: ids.assistantId, role: "ASSISTANT", content: "", createdAt: now(), streaming: true },
+      ],
+      plan: null,
+      planJustLanded: false,
+      offered: false,
+      error: null,
+      research: null,
+    };
+  }
+
+  it("accumulates thought deltas on the streaming turn", () => {
+    let state = base();
+    state = applyChatEvent(state, { type: "thought", text: "First " }, ids, now);
+    state = applyChatEvent(state, { type: "thought", text: "then." }, ids, now);
+    const turn = state.turns.find((t) => t.id === ids.assistantId);
+    expect(turn?.thinking).toBe("First then.");
+    expect(turn?.thinkingDone).toBe(false);
+  });
+
+  it("marks thinking done when the first answer delta arrives", () => {
+    let state = applyChatEvent(base(), { type: "thought", text: "Hmm" }, ids, now);
+    state = applyChatEvent(state, { type: "delta", text: "Answer" }, ids, now);
+    expect(state.turns.find((t) => t.id === ids.assistantId)?.thinkingDone).toBe(true);
+  });
+
+  it("attaches sources to the streaming turn", () => {
+    const sources = [{ n: 1, title: "T", url: "https://a.example", domain: "a.example" }];
+    const state = applyChatEvent(base(), { type: "sources", sources, queries: ["q"] }, ids, now);
+    expect(state.turns.find((t) => t.id === ids.assistantId)?.sources).toEqual(sources);
+  });
+
+  it("message-complete settles thinking, sources and research onto the real turn", () => {
+    const sources = [{ n: 1, title: "T", url: "https://a.example", domain: "a.example" }];
+    const research = { runId: "r1", goal: "g", queries: [{ q: "a", why: "b", status: "done" as const, sourceCount: 1 }] };
+    let state = applyChatEvent(base(), { type: "thought", text: "Hmm" }, ids, now);
+    state = applyChatEvent(state, { type: "delta", text: "Answer" }, ids, now);
+    state = applyChatEvent(
+      state,
+      { type: "message-complete", id: "m1", content: "Answer [1]", thinking: "Hmm", sources, research, modes: { search: true, think: true, research: true } },
+      ids,
+      now,
+    );
+    const turn = state.turns.at(-1)!;
+    expect(turn.id).toBe("m1");
+    expect(turn.streaming).toBeFalsy();
+    expect(turn.thinking).toBe("Hmm");
+    expect(turn.sources).toEqual(sources);
+    expect(turn.research).toEqual(research);
+  });
+
+  it("research-plan opens an active run with every query pending", () => {
+    const state = applyChatEvent(
+      base(),
+      { type: "research-plan", runId: "r1", goal: "decide", queries: [{ q: "a", why: "x" }, { q: "b", why: "y" }] },
+      ids,
+      now,
+    );
+    expect(state.research).toEqual({
+      runId: "r1",
+      goal: "decide",
+      queries: [
+        { q: "a", why: "x", status: "pending", sourceCount: 0 },
+        { q: "b", why: "y", status: "pending", sourceCount: 0 },
+      ],
+      done: false,
+    });
+  });
+
+  it("research-step settles one query by index and leaves the others", () => {
+    let state = applyChatEvent(
+      base(),
+      { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }, { q: "b", why: "y" }] },
+      ids,
+      now,
+    );
+    state = applyChatEvent(state, { type: "research-step", runId: "r1", index: 1, status: "failed", sourceCount: 0 }, ids, now);
+    expect(state.research?.queries.map((q) => q.status)).toEqual(["pending", "failed"]);
+  });
+
+  it("ignores a research-step for a run that is not the active one", () => {
+    let state = applyChatEvent(base(), { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }] }, ids, now);
+    state = applyChatEvent(state, { type: "research-step", runId: "other", index: 0, status: "done", sourceCount: 3 }, ids, now);
+    expect(state.research?.queries[0]!.status).toBe("pending");
+  });
+
+  it("research-done marks the run complete", () => {
+    let state = applyChatEvent(base(), { type: "research-plan", runId: "r1", goal: "g", queries: [{ q: "a", why: "x" }] }, ids, now);
+    state = applyChatEvent(state, { type: "research-done", runId: "r1", sources: [] }, ids, now);
+    expect(state.research?.done).toBe(true);
   });
 });

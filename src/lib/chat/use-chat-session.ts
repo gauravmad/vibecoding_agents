@@ -61,6 +61,9 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
     planJustLanded: false,
     offered: false,
     error: null,
+    // Wired up by Task 10, which also renders it; this line only keeps ChatTurnsState's new
+    // required field satisfied so the type-check stays clean in the meantime.
+    research: null,
   }));
 
   const [planBusy, setPlanBusy] = React.useState(false);

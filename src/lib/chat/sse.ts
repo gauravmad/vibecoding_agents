@@ -1,4 +1,4 @@
-import type { BuildPlan, ChatSession } from "@/lib/chat/api";
+import type { BuildPlan, ChatSession, Modes, PlannedQuery, ResearchSummary, Source } from "@/lib/chat/api";
 
 /**
  * Reading the reply stream.
@@ -12,11 +12,29 @@ import type { BuildPlan, ChatSession } from "@/lib/chat/api";
 export type ChatEvent =
   | { type: "user-message"; message: { id: string; content: string; createdAt: string } }
   | { type: "delta"; text: string }
-  | { type: "message-complete"; id: string; content: string }
+  /** The model's own reasoning, streamed ahead of the answer. Only present under `think`. */
+  | { type: "thought"; text: string }
+  /** Grounded sources for the reply in progress. Only present under `search`/`research`. */
+  | { type: "sources"; sources: Source[]; queries: string[] }
+  | {
+      type: "message-complete";
+      id: string;
+      content: string;
+      thinking?: string;
+      sources?: Source[];
+      research?: ResearchSummary;
+      modes?: Modes;
+    }
   | { type: "plan"; plan: BuildPlan }
   /** Enough has been established to write a plan. An offer — the founder still has to ask. */
   | { type: "plan-offer" }
   | { type: "session"; session: ChatSession }
+  /** A research run has been planned; every query starts pending. */
+  | { type: "research-plan"; runId: string; goal: string; queries: PlannedQuery[] }
+  /** One planned query has settled, by index into the plan's `queries`. */
+  | { type: "research-step"; runId: string; index: number; status: "done" | "failed"; sourceCount: number }
+  /** The run is complete; these are every source it gathered. */
+  | { type: "research-done"; runId: string; sources: Source[] }
   | { type: "error"; message: string };
 
 /**
