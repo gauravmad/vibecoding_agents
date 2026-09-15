@@ -6,6 +6,7 @@ const base: ChatSession = {
   id: "x", title: "t", status: "ACTIVE", planReady: false, tier: null, stack: null, plan: null,
   messageCount: 0, createdAt: "2026-09-01T00:00:00.000Z", lastMessageAt: null,
   pinnedAt: null, modes: { search: false, think: false, research: false }, planVersion: 0, hasReview: false,
+  reviewVersion: null,
 };
 const s = (id: string, last: string, extra: Partial<ChatSession> = {}): ChatSession => ({ ...base, id, lastMessageAt: last, ...extra });
 

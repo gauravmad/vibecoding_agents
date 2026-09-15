@@ -50,6 +50,9 @@ export type Source = { n: number; title: string; url: string; domain: string };
 
 export type PlannedQuery = { q: string; why: string };
 
+/** One entry in the plan's version history — what the version picker lists. */
+export type PlanRevisionView = { version: number; reason: string; createdAt: string };
+
 export type ResearchSummary = {
   runId: string;
   goal: string;
@@ -73,6 +76,8 @@ export type ChatSession = {
   modes: Modes;
   planVersion: number;
   hasReview: boolean;
+  /** The plan version the current review was written against, or null when there is none. */
+  reviewVersion: number | null;
 };
 
 export type ChatMessage = {
@@ -292,15 +297,57 @@ export function updateModes(id: string, modes: Partial<Modes>): Promise<ChatSess
   });
 }
 
-/** The plan as markdown — the same text the CLI writes to plan.md. */
-export async function getPlanMarkdown(id: string): Promise<string> {
+/**
+ * The plan as markdown — the same text the CLI writes to plan.md.
+ *
+ * Pass `version` to render an older revision instead of the current plan; omit it for the
+ * current one.
+ */
+export async function getPlanMarkdown(id: string, version?: number): Promise<string> {
   const token = await accessToken();
-  const response = await fetch(`${apiBaseUrl()}/chat/sessions/${id}/plan.md`, {
+  const search = version !== undefined ? `?version=${version}` : "";
+  const response = await fetch(`${apiBaseUrl()}/chat/sessions/${id}/plan.md${search}`, {
     headers: { authorization: `Bearer ${token}`, accept: "text/markdown" },
     cache: "no-store",
   });
   if (!response.ok) throw new ApiError("NOT_FOUND", "That session has no plan yet.", response.status);
   return response.text();
+}
+
+/** The plan's version history, newest first — what the version picker lists. */
+export function listPlanRevisions(id: string): Promise<PlanRevisionView[]> {
+  return call<PlanRevisionView[]>(`/chat/sessions/${id}/revisions`);
+}
+
+/**
+ * The review's first half: plan and run the searches, streamed as SSE.
+ *
+ * No request body — the backend re-reads the current plan off the session itself. Returns the
+ * raw `Response` like `openMessageStream`, for the same reason: the caller is a route handler
+ * that pipes the body straight through rather than parsing it here and defeating the stream.
+ */
+export async function openReviewStream(sessionId: string): Promise<Response> {
+  const token = await accessToken();
+  return fetch(`${apiBaseUrl()}/chat/sessions/${sessionId}/plan/review`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, accept: "text/event-stream" },
+    cache: "no-store",
+  });
+}
+
+/** The review's second half: write it, store it, and stream the refreshed session back. */
+export async function openReviewWriteStream(sessionId: string, runId: string): Promise<Response> {
+  const token = await accessToken();
+  return fetch(`${apiBaseUrl()}/chat/sessions/${sessionId}/plan/review/write`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+      accept: "text/event-stream",
+    },
+    body: JSON.stringify({ runId }),
+    cache: "no-store",
+  });
 }
 
 /** Removes the session, its transcript and its memory. Irreversible. */

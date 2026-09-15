@@ -16,6 +16,7 @@ export const routes = {
   /** The advisor conversation and the plan it produces. */
   plan: "/dashboard/plan",
   planSession: (id: string) => `/dashboard/plan/${id}`,
+  planDocument: (id: string) => `/dashboard/plan/${id}/document`,
 
   /** Installed projects — what exists on disk, and later on the internet. */
   projects: "/dashboard/projects",

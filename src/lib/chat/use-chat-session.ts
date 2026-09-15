@@ -32,6 +32,8 @@ export type ChatSessionController = {
   turns: Turn[];
   plan: BuildPlan | null;
   planJustLanded: boolean;
+  /** The most recent revision — a plan CHANGING, not first appearing. */
+  planUpdate: { version: number; reason: string } | null;
   offered: boolean;
   planBusy: boolean;
   planError: string | null;
@@ -78,6 +80,7 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
     offered: false,
     error: null,
     research: null,
+    planUpdate: null,
   }));
 
   const [modes, setModes] = React.useState<Modes>(session.modes);
@@ -431,6 +434,7 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
     turns: state.turns,
     plan: state.plan,
     planJustLanded: state.planJustLanded,
+    planUpdate: state.planUpdate,
     offered: state.offered,
     planBusy,
     planError,

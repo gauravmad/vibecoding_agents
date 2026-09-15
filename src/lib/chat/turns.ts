@@ -68,6 +68,8 @@ export type ChatTurnsState = {
   offered: boolean;
   error: string | null;
   research: ActiveResearch | null;
+  /** The most recent revision — a plan CHANGING, not first appearing. Replaced, never accumulated. */
+  planUpdate: { version: number; reason: string } | null;
 };
 
 /** The two ids one send generates: the optimistic user turn, and the reply it expects. */
@@ -312,6 +314,11 @@ export function applyChatEvent(
 
     case "plan-offer":
       return { ...state, offered: true };
+
+    case "plan-updated": {
+      // Not `planJustLanded`: that banner announces a plan appearing, and this is one changing.
+      return { ...state, plan: event.plan, planUpdate: { version: event.version, reason: event.reason } };
+    }
 
     /*
      * The trailing catch-up event, which fires on every turn once a plan exists.

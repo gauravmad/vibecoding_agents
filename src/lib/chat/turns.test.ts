@@ -20,6 +20,7 @@ const base: ChatTurnsState = {
   offered: false,
   error: null,
   research: null,
+  planUpdate: null,
 };
 
 /** A session as the trailing `session` event carries it. */
@@ -39,6 +40,7 @@ function sessionWith(plan: ChatSession["plan"]): ChatSession {
     modes: { search: false, think: false, research: false },
     planVersion: 1,
     hasReview: false,
+    reviewVersion: null,
   };
 }
 
@@ -208,6 +210,7 @@ describe("applyChatEvent — intelligence events", () => {
       offered: false,
       error: null,
       research: null,
+      planUpdate: null,
     };
   }
 
@@ -222,6 +225,7 @@ describe("applyChatEvent — intelligence events", () => {
       offered: false,
       error: null,
       research: null,
+      planUpdate: null,
     };
   }
 
@@ -556,5 +560,24 @@ describe("applyChatEvent — intelligence events", () => {
       now,
     );
     expect(state.turns.at(-1)?.sources).toEqual([]);
+  });
+
+  it("records a plan update and adopts the new plan", () => {
+    const state = applyChatEvent(
+      base(),
+      { type: "plan-updated", plan: { title: "Revised" }, version: 3, reason: "dropped payments from P0" },
+      ids,
+      now,
+    );
+    expect(state.plan).toEqual({ title: "Revised" });
+    expect(state.planUpdate).toEqual({ version: 3, reason: "dropped payments from P0" });
+    // A revision is not the same event as a plan first landing — the banner must not fire again.
+    expect(state.planJustLanded).toBe(false);
+  });
+
+  it("keeps only the most recent plan update", () => {
+    let state = applyChatEvent(base(), { type: "plan-updated", plan: { title: "A" }, version: 2, reason: "first" }, ids, now);
+    state = applyChatEvent(state, { type: "plan-updated", plan: { title: "B" }, version: 3, reason: "second" }, ids, now);
+    expect(state.planUpdate).toEqual({ version: 3, reason: "second" });
   });
 });

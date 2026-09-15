@@ -28,6 +28,8 @@ export type ChatEvent =
   | { type: "plan"; plan: BuildPlan }
   /** Enough has been established to write a plan. An offer — the founder still has to ask. */
   | { type: "plan-offer" }
+  /** The conversation changed the plan, and a new revision was written. */
+  | { type: "plan-updated"; plan: BuildPlan; version: number; reason: string }
   | { type: "session"; session: ChatSession }
   /** A research run has been planned; every query starts pending. */
   | { type: "research-plan"; runId: string; goal: string; queries: PlannedQuery[] }
