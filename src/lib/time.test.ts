@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crossesIstDay, istDay, istFull, istTime, relativeAgo } from "@/lib/time";
+import { crossesIstDay, istDay, istFull, istShortDay, istTime, relativeAgo } from "@/lib/time";
 
 /**
  * These pin the offset rather than the formatting.
@@ -36,6 +36,17 @@ describe("istDay", () => {
     // 21:00 UTC on the 21st is already 02:30 on the 22nd in India.
     expect(istDay("2026-08-21T21:00:00Z")).toBe("22 Aug 2026");
     expect(istDay("2026-08-21T18:00:00Z")).toBe("21 Aug 2026");
+  });
+});
+
+describe("istShortDay", () => {
+  it("reads as a day and a three-letter month, September included", () => {
+    // en-IN ICU spells September "Sept"; this label must not depend on which ICU is running.
+    expect(istShortDay("2026-09-12T06:00:00Z")).toBe("12 Sep");
+  });
+
+  it("rolls at IST midnight", () => {
+    expect(istShortDay("2026-09-11T19:00:00Z")).toBe("12 Sep");
   });
 });
 

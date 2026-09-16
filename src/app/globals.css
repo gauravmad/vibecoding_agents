@@ -1744,3 +1744,77 @@
   line-height: 1;
   color: color-mix(in oklab, var(--tier) 70%, transparent);
 }
+
+/*
+ * The plan is the one thing in here somebody prints or turns into a PDF, usually to hand to a
+ * cofounder or an investor. Everything that is chrome on screen is noise on paper.
+ */
+@media print {
+  [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-print-hide] {
+    display: none !important;
+  }
+  [data-print-document] {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  /*
+   * On screen the shell is exactly one viewport tall and each page scrolls inside its own
+   * ScrollArea. On paper that is a clip: only the first screenful of the plan would print, however
+   * long it is. Every box between <body> and the document gives up its height and overflow.
+   */
+  [data-slot="sidebar-wrapper"],
+  [data-slot="sidebar-inset"],
+  [data-slot="scroll-area"],
+  [data-slot="scroll-area-viewport"] {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  [data-slot="scroll-area-scrollbar"] {
+    display: none !important;
+  }
+
+  /*
+   * Paper is white whatever the theme. The dark tokens are light text for a dark ground, and a
+   * browser drops backgrounds when printing unless told otherwise — so without this a founder in
+   * dark mode prints near-white text on white paper. `color` on body alone does not reach it:
+   * `strong`, table headers and quotes all set their colour from these tokens directly.
+   */
+  :root,
+  :root.dark {
+    color-scheme: light;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --muted-foreground: oklch(0.45 0 0);
+    --border: oklch(0.85 0 0);
+  }
+
+  /* A heading stranded at the foot of a page, its section on the next, reads as a layout bug. */
+  [data-print-document] :is(h4, h5) {
+    break-after: avoid;
+  }
+  [data-print-document] :is(li, tr, blockquote) {
+    break-inside: avoid;
+  }
+}
+
+@page {
+  margin: 16mm 14mm;
+}

@@ -44,7 +44,10 @@ export function Topbar() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur">
+    <header
+      data-print-hide
+      className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur"
+    >
       <SidebarTrigger />
       <h1 className="min-w-0 flex-1 truncate font-heading text-sm font-semibold tracking-tight">
         {sectionLabel(pathname)}

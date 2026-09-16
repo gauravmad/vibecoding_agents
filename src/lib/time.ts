@@ -61,6 +61,26 @@ export function istDay(iso: string): string {
   return day.format(new Date(iso));
 }
 
+/*
+ * Numeric parts only, with the month named from a fixed table. ICU's short month names are not
+ * stable across runtimes — en-IN spells September "Sept" in Node — and a label rendered on the
+ * server and again in the browser has to be the same string in both.
+ */
+const dayMonth = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: IST,
+  day: "numeric",
+  month: "numeric",
+});
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** `12 Sep` — for dates that sit in a short list together, like the plan's version picker. */
+export function istShortDay(iso: string): string {
+  const parts = dayMonth.formatToParts(new Date(iso));
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  const month = MONTHS[Number(parts.find((part) => part.type === "month")?.value) - 1] ?? "";
+  return `${day} ${month}`.trim();
+}
+
 /**
  * Whether two instants land on different IST calendar days.
  *
