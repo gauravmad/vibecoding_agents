@@ -51,7 +51,11 @@ export default async function DashboardLayout({
       <Toaster>
         <SidebarProvider className="h-svh overflow-hidden">
           <AppSidebar initial={sessions} />
-          <SidebarInset className="min-h-0 overflow-hidden">
+          {/* bg-app-canvas, not bg-background: cards are `bg-card`, so the content ground has
+              to be a shade darker for them to read as raised objects rather than as outlined
+              regions of the same paper. The sidebar is darker again — three surfaces, each
+              lighter than the one beneath. */}
+          <SidebarInset className="min-h-0 overflow-hidden bg-app-canvas">
             <Topbar />
             {children}
           </SidebarInset>

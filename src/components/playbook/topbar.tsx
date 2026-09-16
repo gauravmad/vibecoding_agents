@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
+import { crumbsFor, type Crumb } from "@/lib/config/navigation";
 import { routes } from "@/lib/routes";
 
 /**
@@ -24,24 +25,34 @@ import { routes } from "@/lib/routes";
  * the 3D fill, so it never competes with the composer's send button for attention.
  */
 
-// Longest prefix first: `/dashboard/docs/install` must not be matched by `/dashboard/docs`,
-// and `/dashboard` would swallow everything if it came before its own children.
-const SECTION_LABELS: [string, string][] = [
-  [routes.docsInstall, "Installation guide"],
-  [routes.docs, "Documentation"],
-  [routes.projects, "Projects"],
-  [routes.plan, "MVP Plan"],
-  [routes.settings, "Profile & settings"],
-  [routes.dashboard, "Dashboard"],
+/**
+ * Settings sits outside NAV_SECTIONS — it is reached from the account menu, not the nav — so
+ * it needs its own trail. Everything else derives from the nav config.
+ */
+const STANDALONE: [string, string, string][] = [
+  [routes.settings, "Account", "Profile & settings"],
+  [routes.docsInstall, "Library", "Installation guide"],
 ];
 
-function sectionLabel(pathname: string): string {
-  const match = SECTION_LABELS.find(([prefix]) => pathname.startsWith(prefix));
-  return match ? match[1] : "AI CTO";
+function trailFor(pathname: string): Crumb[] {
+  const standalone = STANDALONE.find(([prefix]) => pathname.startsWith(prefix));
+  if (standalone) {
+    const [href, section, label] = standalone;
+    return [
+      { label: "Dashboard", href: routes.dashboard },
+      { label: section },
+      { label, href },
+    ];
+  }
+  return crumbsFor(pathname);
 }
 
 export function Topbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const trail = trailFor(pathname);
+  // Nothing to go back to from the front door; every other surface sits under it.
+  const canGoBack = pathname !== routes.dashboard;
 
   return (
     <header
@@ -49,9 +60,56 @@ export function Topbar() {
       className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur"
     >
       <SidebarTrigger />
-      <h1 className="min-w-0 flex-1 truncate font-heading text-sm font-semibold tracking-tight">
-        {sectionLabel(pathname)}
-      </h1>
+
+      {canGoBack && (
+        <button
+          type="button"
+          onClick={() => router.back()}
+          aria-label="Go back"
+          className="nexus-btn-glass hidden size-8 shrink-0 items-center justify-center rounded-lg border text-foreground/70 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex"
+        >
+          <ChevronLeftIcon className="size-4" />
+        </button>
+      )}
+
+      {/* The trail, not a single heading: on a nested page a lone label says where you are but
+          not what you are inside, which is the question a founder three clicks deep is asking. */}
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        <ol className="flex min-w-0 items-center gap-1.5 text-sm">
+          {trail.map((crumb, i) => {
+            const last = i === trail.length - 1;
+            return (
+              <li key={`${crumb.label}-${i}`} className="flex min-w-0 items-center gap-1.5">
+                {i > 0 && (
+                  <ChevronRightIcon
+                    aria-hidden
+                    className="size-3.5 shrink-0 text-muted-foreground/50"
+                  />
+                )}
+                {crumb.href && !last ? (
+                  <Link
+                    href={crumb.href}
+                    className="hidden shrink-0 text-muted-foreground transition-colors hover:text-foreground sm:inline"
+                  >
+                    {crumb.label}
+                  </Link>
+                ) : (
+                  <span
+                    aria-current={last ? "page" : undefined}
+                    className={
+                      last
+                        ? "truncate font-heading font-semibold tracking-tight"
+                        : "hidden shrink-0 text-muted-foreground sm:inline"
+                    }
+                  >
+                    {crumb.label}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
       <ThemeSwitch />
 

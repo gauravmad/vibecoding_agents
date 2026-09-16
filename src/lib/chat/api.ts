@@ -101,6 +101,24 @@ export type ChatStats = {
   currentStack: string | null;
 };
 
+/** The three windows the activity band offers. All day-bucketed — see the backend's schema. */
+export type ActivityWindow = 7 | 30 | 90;
+
+export type ActivityPoint = {
+  /** `YYYY-MM-DD`. A day bucket, never an instant — do not hand this to `new Date()` and format. */
+  day: string;
+  sessions: number;
+  plans: number;
+  messages: number;
+};
+
+export type ChatActivity = {
+  days: number;
+  points: ActivityPoint[];
+  totals: { sessions: number; plans: number; messages: number };
+  standing: { planned: number; inProgress: number; archived: number };
+};
+
 type Envelope<T> =
   { data: T } | { error: { code: string; message: string; details?: unknown } };
 
@@ -357,6 +375,16 @@ export function deleteSession(id: string): Promise<void> {
 
 export function getStats(): Promise<ChatStats> {
   return call<ChatStats>("/chat/stats");
+}
+
+/**
+ * The dashboard's activity band.
+ *
+ * `days` is one of three fixed widths, matching the toggle and the backend's enum — anything
+ * else is a 422, so the caller is not free to invent a window.
+ */
+export function getActivity(days: ActivityWindow = 30): Promise<ChatActivity> {
+  return call<ChatActivity>(`/chat/activity?days=${days}`);
 }
 
 /**

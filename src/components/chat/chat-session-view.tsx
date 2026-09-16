@@ -62,21 +62,20 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
    * transcript is what moves to PromptInput.
    */
   const composer = empty ? (
-    <div className="flex flex-col gap-3">
+    // `bare`: the empty state supplies the card, so that its header strip and this composer
+    // sit inside one border. The chips go in the card's own toolbar row rather than floating
+    // under it — still ahead of the first message, so the founder chooses before they send.
+    <div className="flex flex-col">
       <ChatComposer
         value={input}
         onChange={setInput}
         onSend={() => void send(input)}
         onStop={stop}
         busy={busy}
-        variant="hero"
+        variant="bare"
         autoFocus
       />
-      {/*
-        The hero composer has no toolbar row to hold these, so they sit beneath it instead —
-        still ahead of the first message, so the founder chooses before they ever send.
-      */}
-      <div className="flex justify-center">
+      <div className="flex justify-start px-2.5 pb-2.5">
         <ModeChips modes={modes} onChange={setMode} disabled={busy} />
       </div>
     </div>

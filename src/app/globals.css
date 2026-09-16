@@ -13,6 +13,31 @@
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-ink: var(--brand-ink);
+
+  /* One brand hue — blue — as a full 50→900 ramp. A ramp beats the three ad-hoc tokens
+     above it: `bg-brand-50` for a wash, `text-brand-700` for text on light, `bg-brand-600`
+     for the action. Re-theming the workspace is editing these ten values (and the .dark
+     block) — nothing downstream references a hue.
+
+     Steps 400, 600 and 800 ARE the three Nexus tones, byte for byte. That is deliberate:
+     those values were measured against contrast targets (see .theme-nexus), so the ramp
+     had to be built around them rather than the other way round. */
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+
+  /* The ground the workspace content sits on — a shade darker than `--card` in BOTH themes,
+     so cards read as objects lifted off a surface rather than as outlined regions of the
+     same paper. `--muted` cannot do this job: in dark it is *lighter* than the card, which
+     would invert the relationship. */
+  --color-app-canvas: var(--app-canvas);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -56,6 +81,42 @@
   --brand: oklch(0.67 0.185 262);
   --brand-strong: oklch(0.51 0.21 263);
   --brand-ink: oklch(0.21 0.07 265);
+
+  /* ── The three anchors ────────────────────────────────────────────────────────────────
+     The workspace accent, in the only place it is written down. Each was measured against a
+     contrast target, not picked by eye (the reasoning is kept beside .theme-nexus, which
+     reads these):
+
+       --brand-accent         a fill deep enough that white text on it passes
+       --brand-accent-bright  the luminous tone — glow, borders, gradient stops ONLY,
+                              never a fill, because nothing has to be read on top of it
+       --brand-accent-deep    the readable-on-white tone, for charts and small text
+
+     These hold still across the light/dark toggle. That is the difference between them and
+     the ramp below: a fill under white text cannot move when the theme does. */
+  --brand-accent: oklch(0.6 0.19 256);
+  --brand-accent-bright: oklch(0.76 0.16 238);
+  --brand-accent-deep: oklch(0.48 0.17 262);
+
+  /* Brand ramp — blue. Lightness descends evenly; chroma peaks at 700 where the hue is most
+     usable; hue climbs monotonically 236 → 266, cyan at the light end and indigo at the dark,
+     which is the same drift the workspace gradient already makes across its arc.
+
+     Steps 400, 600 and 800 ARE the three anchors in light mode — the ramp was fitted around
+     them rather than the other way round, so the two systems agree wherever they overlap. */
+  --brand-50: oklch(0.975 0.01 236);
+  --brand-100: oklch(0.945 0.028 237);
+  --brand-200: oklch(0.9 0.055 238);
+  --brand-300: oklch(0.84 0.1 238);
+  --brand-400: var(--brand-accent-bright);
+  --brand-500: oklch(0.68 0.18 248);
+  --brand-600: var(--brand-accent);
+  --brand-700: oklch(0.54 0.2 260);
+  --brand-800: var(--brand-accent-deep);
+  --brand-900: oklch(0.41 0.135 266);
+
+  /* Outside the workspace the canvas is the page itself — .theme-nexus rebinds it. */
+  --app-canvas: var(--background);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -91,6 +152,21 @@
 }
 
 .dark {
+  /* The ramp inverts in ROLE, not in hue: 50 is now the deepest wash and 400/500 carry the
+     accent, so `bg-brand-50` stays a subtle background in both themes rather than glaring,
+     and `text-brand-700` stays readable rather than disappearing. Every utility keeps its
+     meaning across the toggle, which is the whole point of inverting here instead of asking
+     each component to branch on the theme. */
+  --brand-50: oklch(0.27 0.06 262);
+  --brand-100: oklch(0.33 0.085 260);
+  --brand-200: oklch(0.41 0.12 258);
+  --brand-300: oklch(0.52 0.165 257);
+  --brand-400: oklch(0.62 0.19 254);
+  --brand-500: oklch(0.72 0.17 248);
+  --brand-600: oklch(0.79 0.14 244);
+  --brand-700: oklch(0.85 0.105 242);
+  --brand-800: oklch(0.905 0.07 240);
+  --brand-900: oklch(0.95 0.038 240);
   --background: oklch(0.115 0.006 262);
   --foreground: oklch(0.97 0.004 255);
   --card: oklch(0.16 0.008 262);
@@ -1004,9 +1080,16 @@
    * the luminous tone, used only for glow, borders and gradient stops where
    * nothing has to be read on top of it. Using the bright tone as a fill is
    * exactly what made the green version look like a highlighter. */
-  --nexus-accent: oklch(0.6 0.19 256);
-  --nexus-accent-bright: oklch(0.76 0.16 238);
-  --nexus-accent-deep: oklch(0.48 0.17 262);
+  /* These three now read the ANCHORS, not ramp steps — see the anchor block in :root.
+     The values are unchanged; what changed is that they are declared in exactly one place.
+
+     Deliberately NOT `var(--brand-600)` and friends. The ramp inverts its roles in dark, so
+     --brand-600 is L 0.79 there — and --nexus-accent is a FILL UNDER WHITE TEXT, which at
+     L 0.79 fails contrast outright. The anchors hold still across the theme toggle, which is
+     what these three need; the ramp moves, which is what a wash like bg-brand-50 needs. */
+  --nexus-accent: var(--brand-accent);
+  --nexus-accent-bright: var(--brand-accent-bright);
+  --nexus-accent-deep: var(--brand-accent-deep);
 
   /* The founder's own bubble — a third tone, deeper again than --accent.
    *
@@ -1033,8 +1116,16 @@
   --nexus-grad-via: oklch(0.62 0.19 256);
   --nexus-grad-to: oklch(0.54 0.2 272);
 
-  /* Tinted sidebar canvas — barely-there wash. */
-  --sidebar: color-mix(in oklab, var(--nexus-accent) 5%, white);
+  /* Tinted sidebar canvas — barely-there wash. The ground of the three surfaces; the panel
+     (--app-canvas) floats on it and cards (white) float on the panel, each lighter than the
+     one beneath. --muted cannot be the panel: in dark it is lighter than the card, which
+     would invert the relationship exactly where it matters most.
+
+     Mixed into a light GREY, not into white. Mixed into white the sidebar lands at L 0.98 —
+     lighter than the panel it is supposed to sit behind — and the three surfaces collapse
+     into two. Against 0.962 it lands at 0.944, so the order holds: 0.944 < 0.978 < 1.0. */
+  --sidebar: color-mix(in oklab, var(--nexus-accent) 5%, oklch(0.962 0 0));
+  --app-canvas: oklch(0.978 0.003 262);
   --sidebar-foreground: var(--foreground);
   --sidebar-accent: color-mix(in oklab, var(--nexus-accent) 11%, white);
   --sidebar-accent-foreground: var(--foreground);
@@ -1050,11 +1141,20 @@
  * light-mode tokens and renders as a white rail beside a black panel. */
 .dark .theme-nexus,
 .dark.theme-nexus {
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  /* Three surfaces, and the ORDER is the whole point — it is what makes the shell read as
+     layers: the sidebar is the ground, the content panel floats on it, and cards float on
+     the panel. Each step is lighter than the one beneath.
+
+     This used to be 0.205 — LIGHTER than both the card (0.16) and the panel behind it, so
+     the rail read as the nearest surface while sitting furthest back, and the inset panel
+     lost its edge against it. The tint stays (AI CTO's dark is blue-cast, not true black);
+     only the ordering changed. */
+  --sidebar: oklch(0.095 0.006 262);
+  --app-canvas: oklch(0.13 0.007 262);
+  --sidebar-foreground: oklch(0.97 0.004 255);
+  --sidebar-accent: oklch(0.19 0.01 262);
+  --sidebar-accent-foreground: oklch(0.97 0.004 255);
+  --sidebar-border: oklch(1 0 0 / 9%);
 }
 
 /* ---- Animated gradient border (the chat composer) -------------------------
@@ -1180,6 +1280,119 @@
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.2),
     inset 0 -1px 0 rgb(0 0 0 / 0.2);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   .nav-gloss — the selected nav item.
+   A flat grey fill reads as "disabled row", which is the opposite of selected. This is the
+   same material logic as .nexus-btn-3d, pitched much darker: a gradient face, a 1px lit top
+   edge, a hairline inner ring, and a thin accent bar at the left. In dark it goes to
+   near-black glass so the selection sits FORWARD of the sidebar rather than lifting off it
+   as a grey patch.
+   ────────────────────────────────────────────────────────────────────────── */
+.nav-gloss {
+  position: relative;
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--primary) 13%, transparent) 0%,
+    color-mix(in oklch, var(--primary) 6%, transparent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.55),
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 16%, transparent),
+    0 1px 2px oklch(0 0 0 / 0.05);
+}
+
+/* Derived in the workspace's own blue, NOT copied. The source of this treatment had two
+   hardcoded orange stops here (hue 45); reusing them would have put a warm cast on the one
+   element the eye returns to most. Same lightness curve, hue 262 — AI CTO's dark cast. */
+.dark .nav-gloss {
+  background-image: linear-gradient(
+    180deg,
+    oklch(0.255 0.014 262) 0%,
+    oklch(0.185 0.01 262) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.09),
+    inset 0 0 0 1px oklch(1 0 0 / 0.05),
+    0 2px 8px -2px oklch(0 0 0 / 0.6);
+}
+
+/* The accent bar. A pseudo-element rather than a border, so the item's box never changes
+   width between states and nothing shifts as the selection moves. */
+.nav-gloss::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  translate: 0 -50%;
+  height: 60%;
+  /* 3px/1px hairlines — the px values the rem-only rule exempts. */
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--primary) 70%, white),
+    var(--primary)
+  );
+  box-shadow: 0 0 10px color-mix(in oklch, var(--primary) 60%, transparent);
+}
+
+/* Collapsed to the icon rail there is no label edge for the bar to sit against. */
+.group[data-collapsible="icon"] .nav-gloss::before {
+  display: none;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   .nexus-orb — the mark at the top of an empty session.
+   A lit sphere, not a flat circle: a specular highlight up and left, a shaded underside, and
+   a coloured bloom cast onto the page beneath it. Built from the workspace gradient stops, so
+   it carries the same hue arc as the composer's animated border rather than a second blue.
+   ────────────────────────────────────────────────────────────────────────── */
+.nexus-orb {
+  position: relative;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 27%, oklch(1 0 0 / 0.6), transparent 44%),
+    linear-gradient(
+      150deg,
+      var(--nexus-grad-from),
+      var(--nexus-grad-via) 52%,
+      var(--nexus-grad-to)
+    );
+  box-shadow:
+    inset 0 -0.375rem 0.875rem oklch(0 0 0 / 0.32),
+    inset 0 0.0625rem 0 oklch(1 0 0 / 0.4),
+    0 0.625rem 1.875rem -0.25rem
+      color-mix(in oklab, var(--nexus-accent) 65%, transparent);
+}
+
+/* The bloom. A pseudo-element so it costs no markup and never takes a pointer event. */
+.nexus-orb::before {
+  content: "";
+  position: absolute;
+  inset: -55%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--nexus-accent-bright) 26%, transparent) 0%,
+    transparent 68%
+  );
+  pointer-events: none;
+}
+
+/* The small satellite dot, lower-left, that keeps the sphere from reading as a plain ball. */
+.nexus-orb::after {
+  content: "";
+  position: absolute;
+  bottom: 14%;
+  left: 12%;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+  background: oklch(1 0 0 / 0.85);
+  box-shadow: 0 0 0.5rem oklch(1 0 0 / 0.6);
 }
 
 /* Glass variant — for secondary actions that should not compete with the

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { auth } from "@/auth";
-import { getStats, listSessions } from "@/lib/chat/api";
+import { getActivity, getStats, listSessions } from "@/lib/chat/api";
 import { WorkspaceHome } from "@/components/chat/workspace-home";
 import { DashboardOverview } from "@/components/playbook/dashboard-overview";
 import { ScrollablePage } from "@/components/playbook/scrollable-page";
@@ -32,11 +32,15 @@ export default async function DashboardPage() {
 
   // Neither failure may take the workspace down. An empty list degrades to the first-run
   // hero, which is a survivable wrong answer; an error boundary over the home is not.
-  const [stats, sessions] = await Promise.all([
+  const [stats, sessions, activity] = await Promise.all([
     getStats().catch(() => null),
     listSessions()
       .then((page) => page.items)
       .catch(() => []),
+    // Same rule as the other two: a failed aggregate drops the activity band and leaves the
+    // rest of the page standing. Charts are the most expendable thing here — a founder can act
+    // on the stat tiles and the continue list without them.
+    getActivity(30).catch(() => null),
   ]);
 
   // The first-run hero manages its own full-height layout and atmosphere, so it must NOT be
@@ -52,6 +56,7 @@ export default async function DashboardPage() {
         firstName={firstName}
         stats={stats}
         sessions={sessions}
+        activity={activity}
       />
     </ScrollablePage>
   );

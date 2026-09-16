@@ -3,13 +3,16 @@ import {
   ArrowRightIcon,
   FolderGitIcon,
   MessageSquareIcon,
+  MessagesSquareIcon,
   SparklesIcon,
+  type LucideIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { istTime } from "@/lib/time";
-import type { ChatSession, ChatStats } from "@/lib/chat/api";
+import type { ChatActivity, ChatSession, ChatStats } from "@/lib/chat/api";
+import { ActivityGrid } from "@/components/playbook/activity-grid";
 
 /**
  * The analytics home.
@@ -22,26 +25,64 @@ import type { ChatSession, ChatStats } from "@/lib/chat/api";
  * first screen: it tells a founder, accurately and uselessly, that they have done nothing.
  */
 
+/**
+ * A figure, with the icon carrying the accent.
+ *
+ * The number leads and the label sits under it, not above: the eye lands on the tile, then the
+ * figure, then what it counts. Label-first made a row of four read as a form.
+ *
+ * The caption is the part that earns the card. "0" alone is a fact a founder can do nothing
+ * with; "none installed yet" tells them whether that is a problem.
+ */
 function Stat({
+  icon: Icon,
   label,
   value,
-  hint,
+  caption,
 }: {
+  icon: LucideIcon;
   label: string;
-  value: number;
-  hint?: string;
+  value: number | string;
+  caption?: string;
 }) {
   return (
-    <div className="rounded-xl border bg-card/50 px-4 py-3.5">
-      <p className="font-mono text-[10.5px] tracking-[0.14em] text-muted-foreground uppercase">
-        {label}
-      </p>
-      <p className="mt-1.5 font-heading text-2xl font-semibold tabular-nums">
-        {value}
-      </p>
-      {hint && (
-        <p className="mt-0.5 text-[11.5px] text-muted-foreground">{hint}</p>
+    <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-4">
+      <div className="flex items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
+          <Icon className="size-4.5" />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="font-heading text-2xl leading-none font-semibold tabular-nums">
+            {value}
+          </span>
+          <span className="mt-1 truncate text-[13px] text-muted-foreground">
+            {label}
+          </span>
+        </span>
+      </div>
+      {caption && (
+        <p className="truncate text-[11.5px] text-muted-foreground/80">
+          {caption}
+        </p>
       )}
+    </div>
+  );
+}
+
+/** An uppercase rule above a band of content — the workspace's section marker. */
+function SectionLabel({
+  children,
+  action,
+}: {
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
+        {children}
+      </h2>
+      {action}
     </div>
   );
 }
@@ -50,53 +91,91 @@ export function DashboardOverview({
   firstName,
   stats,
   sessions,
+  activity,
 }: {
   firstName: string | null;
   stats: ChatStats | null;
   sessions: ChatSession[];
+  /** Null when the activity query failed — the band is dropped, the rest of the page stands. */
+  activity: ChatActivity | null;
 }) {
   const withPlan = sessions.filter((s) => s.planReady);
   const recent = sessions.slice(0, 4);
 
+  const plansReady = stats?.plansReady ?? withPlan.length;
+  const sessionCount = stats?.sessions ?? sessions.length;
+
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-      <div>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">
-          {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
-        </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          Where things stand, and what to pick up next.
-        </p>
+    <div className="@container/dash mx-auto flex w-full max-w-6xl flex-col gap-6">
+      {/* Title row, with the primary action on it. A founder arriving here is either picking
+          something up or starting something new, and the second had no affordance on this page
+          at all — it lived only in the sidebar. */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">
+            {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Where things stand, and what to pick up next.
+          </p>
+        </div>
+        <Link
+          href={routes.plan}
+          className="nexus-btn-3d inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <SparklesIcon className="size-4" />
+          New session
+        </Link>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Sessions" value={stats?.sessions ?? sessions.length} />
+      <div className="grid gap-3 @md/dash:grid-cols-2 @4xl/dash:grid-cols-4">
         <Stat
-          label="Plans ready"
-          value={stats?.plansReady ?? withPlan.length}
+          icon={MessageSquareIcon}
+          label="Sessions"
+          value={sessionCount}
+          caption={sessionCount === 1 ? "one idea in progress" : "ideas in progress"}
         />
-        <Stat label="Messages" value={stats?.messages ?? 0} />
+        <Stat
+          icon={SparklesIcon}
+          label="Plans ready"
+          value={plansReady}
+          caption={plansReady === 0 ? "keep talking to reach one" : "ready to build from"}
+        />
+        <Stat
+          icon={MessagesSquareIcon}
+          label="Messages"
+          value={stats?.messages ?? 0}
+          caption="across every session"
+        />
         {/*
           Projects is zero until the CLI reports an install. Shown at zero rather than hidden,
           because a founder with a plan and no project is exactly who should notice the gap —
           and hiding the tile would hide the next thing they need to do.
         */}
-        <Stat label="Projects" value={0} hint="none installed yet" />
+        <Stat
+          icon={FolderGitIcon}
+          label="Projects"
+          value={0}
+          caption="none installed yet"
+        />
       </div>
+
+      {activity && <ActivityGrid initial={activity} />}
 
       {recent.length > 0 && (
         <section className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-heading text-sm font-semibold tracking-tight">
-              Continue
-            </h2>
-            <Link
-              href={routes.plan}
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-            >
-              All sessions <ArrowRightIcon className="size-3" />
-            </Link>
-          </div>
+          <SectionLabel
+            action={
+              <Link
+                href={routes.plan}
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                All sessions <ArrowRightIcon className="size-3" />
+              </Link>
+            }
+          >
+            Continue
+          </SectionLabel>
 
           <ul className="flex flex-col gap-2">
             {recent.map((session) => (
@@ -135,9 +214,7 @@ export function DashboardOverview({
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-sm font-semibold tracking-tight">
-          Projects
-        </h2>
+        <SectionLabel>Projects</SectionLabel>
         <Link
           href={routes.projects}
           className="flex items-center gap-3 rounded-xl border border-dashed bg-card/20 px-4 py-5 text-sm text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"

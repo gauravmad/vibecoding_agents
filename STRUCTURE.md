@@ -58,13 +58,23 @@ src/
 
 1. **Content edits happen in `lib/guide/`** — pages render data; they don't own it.
 2. **`components/ui/` is vendored.** Wrap or extend in `shared/`/`playbook/`, never edit in place.
-3. **Theming is tokens only.** Brand = `--brand` / `--brand-strong` / `--brand-ink` in
-   `globals.css`; components use `text-brand`, `bg-brand/10`, etc. No hex in components.
+3. **Theming is tokens only.** Landing brand = `--brand` / `--brand-strong` / `--brand-ink`.
+   The workspace uses the blue ramp `--brand-50`…`--brand-900` (`bg-brand-50`,
+   `text-brand-700`, …), plus three fixed anchors — `--brand-accent`,
+   `--brand-accent-bright`, `--brand-accent-deep` — which `.theme-nexus` reads. The ramp
+   inverts its ROLES in dark so a utility keeps its meaning across the toggle; the anchors
+   hold still, because a fill under white text cannot move when the theme does. Re-theming
+   the workspace is editing the ramp and the three anchors. No hex in components.
 4. **Landing is dark-only** via the `.vc` scope; the dashboard follows the
    dark/light toggle (`next-themes`, class strategy, dark default).
 5. **New dashboard section?** Add the route under `app/dashboard/`, its data
-   in `lib/guide/`, its nav entry in `components/playbook/app-sidebar.tsx`,
-   and its breadcrumb label in `components/playbook/topbar.tsx`.
+   in `lib/guide/`, its nav entry in `lib/config/navigation.ts` (the sidebar and the
+   command palette both render from it), and its breadcrumb label in
+   `components/playbook/topbar.tsx`.
+6. **Three surfaces, and the order carries meaning.** `--sidebar` is the ground,
+   `--app-canvas` the panel floating on it, `--card` the objects on the panel — each lighter
+   than the one beneath, in BOTH themes. Content grounds are `bg-app-canvas`, never
+   `bg-background`, or cards stop reading as raised.
 
 ## Auth
 

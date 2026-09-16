@@ -34,10 +34,17 @@ export function ChatComposer({
   onStop?: () => void;
   busy?: boolean;
   placeholder?: string;
-  variant?: "docked" | "hero";
+  /**
+   * `bare` drops the card entirely — no border, no fill, no animated ring — for when a parent
+   * supplies them. The empty state wraps the composer in its own card so a header strip can
+   * sit inside the same border; without this there would be two rings, one sweeping inside
+   * the other.
+   */
+  variant?: "docked" | "hero" | "bare";
   autoFocus?: boolean;
 }) {
   const hero = variant === "hero";
+  const bare = variant === "bare";
 
   function onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     // Enter sends, Shift+Enter newlines — the convention every chat user already has.
@@ -50,8 +57,11 @@ export function ChatComposer({
   return (
     <div
       className={cn(
-        "nexus-animated-border vc-card flex items-end gap-2 rounded-2xl border border-border/70 bg-card/80 p-2 backdrop-blur",
-        hero && "shadow-[0_28px_60px_-32px_color-mix(in_oklab,var(--nexus-accent)_45%,transparent)]",
+        "flex items-end gap-2 p-2",
+        !bare &&
+          "nexus-animated-border vc-card rounded-2xl border border-border/70 bg-card/80 backdrop-blur",
+        hero &&
+          "shadow-[0_28px_60px_-32px_color-mix(in_oklab,var(--nexus-accent)_45%,transparent)]",
       )}
     >
       <Textarea
@@ -65,7 +75,7 @@ export function ChatComposer({
         className={cn(
           "max-h-44 min-h-10 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none",
           "field-sizing-content focus-visible:ring-0 dark:bg-transparent",
-          hero ? "text-[15px]" : "text-[14.5px]",
+          hero || bare ? "text-[15px]" : "text-[14.5px]",
         )}
       />
 

@@ -7,7 +7,7 @@ import { MessageSquareIcon, PlusIcon } from "lucide-react";
 import type { ChatSession } from "@/lib/chat/api";
 import { sessionClient } from "@/lib/chat/session-client";
 import { startSession, sessionHref } from "@/lib/chat/start-session";
-import { NAV } from "@/components/playbook/primary-nav";
+import { NAV } from "@/lib/config/navigation";
 import {
   Command,
   CommandDialog,
@@ -90,7 +90,7 @@ export function CommandPalette() {
             </CommandItem>
             {NAV.map((item) => (
               <CommandItem key={item.href} onSelect={() => go(item.href)}>
-                <item.icon /> {item.label}
+                <item.icon /> {item.title}
               </CommandItem>
             ))}
           </CommandGroup>
