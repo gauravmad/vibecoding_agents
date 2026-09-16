@@ -31,10 +31,18 @@ const DOCUMENT_END_ID = "plan-document-end";
  * the toolbar are islands handed only what they need. The session's transcript never crosses
  * into them.
  *
- * The rail appears at `lg` and sits in the margin BESIDE the document rather than inside its
- * measure: the column keeps `max-w-3xl` and the pair is centred together, so adding an outline
- * never narrows the text. Below `lg` the rail is simply absent — every heading is still in the
- * document, and a phone has no room for a second column.
+ * The rail sits in the margin BESIDE the document rather than inside its measure: the column keeps
+ * `max-w-3xl` and the pair is centred together, so adding an outline never narrows the text.
+ *
+ * Which is why the rail is gated on a CONTAINER query rather than on the viewport. `lg:block` was
+ * measurably not that promise: at a 1024–1280px viewport the rail appeared but there was no room
+ * for it, so it took its 13rem out of the column — the document rendered 424px wide at 1024px,
+ * NARROWER than the 540px it got at 900px where the rail was hidden. Widening the window made the
+ * text column smaller. `@5xl/main` asks the page's own content area (`ScrollablePage`'s
+ * `@container/main`, which already accounts for the sidebar being open or collapsed) whether it
+ * has 64rem — enough for a full-measure column, the gap and the rail — and the rail appears only
+ * then. Below that it is simply absent: every heading is still in the document, and a narrow
+ * window has no room for a second column.
  */
 export function PlanDocument({
   session,
@@ -57,13 +65,20 @@ export function PlanDocument({
   const filename = `${slugify(extractTitle(markdown) ?? session.title)}-v${version}.md`;
 
   return (
-    <div className="px-4 py-8 md:px-6 lg:flex lg:justify-center lg:gap-8 print:p-0">
-      <aside
-        data-print-hide
-        className="sticky top-8 hidden max-h-[calc(100svh-8rem)] w-52 shrink-0 self-start overflow-y-auto lg:block"
-      >
-        <OutlineRail headings={headings} endId={DOCUMENT_END_ID} />
-      </aside>
+    <div className="px-4 py-8 md:px-6 @5xl/main:flex @5xl/main:justify-center @5xl/main:gap-8 print:p-0">
+      {/*
+        Only when there is an outline to put in it. `OutlineRail` already renders nothing for a
+        plan with no `##` headings, but an empty <aside> still occupies its 13rem and the gap —
+        which pushed the document 120px off centre with a blank gutter beside it.
+      */}
+      {headings.length > 0 && (
+        <aside
+          data-print-hide
+          className="sticky top-8 hidden max-h-[calc(100svh-8rem)] w-52 shrink-0 self-start overflow-y-auto @5xl/main:block"
+        >
+          <OutlineRail headings={headings} endId={DOCUMENT_END_ID} />
+        </aside>
+      )}
 
       <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4 print:max-w-none">
         <div data-print-hide className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">

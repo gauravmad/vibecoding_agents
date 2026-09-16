@@ -208,9 +208,15 @@ export function ReviewRunner({
         `w-full` rather than a sibling of the toolbar: the toolbar is a wrapping flex row, so a
         full-width child takes a line of its own directly beneath the controls and above the
         document — which is where the work belongs, without the toolbar having to know about it.
+
+        `min-w-0` with it, and not as a precaution: `ResearchCard` truncates each query to one
+        line, which makes its min-content width the full untruncated query. A flex child's
+        automatic minimum size is its min-content, so without this the block cannot be narrower
+        than the longest search query the model wrote — it pushed the toolbar off the right of the
+        screen and ran the card out over the page. Zero here lets `w-full` mean the column.
       */}
       {(state.research || state.preview || state.error) && (
-        <div className="flex w-full flex-col gap-2">
+        <div className="flex w-full min-w-0 flex-col gap-2">
           {state.research && <ResearchCard research={state.research} />}
 
           {state.preview && (

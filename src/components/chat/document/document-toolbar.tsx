@@ -86,8 +86,16 @@ export function DocumentToolbar({
     flash(`Downloading ${filename}`, false);
   }
 
+  /*
+   * `min-w-0` on the row below is load-bearing. This row is a flex item of the header above the
+   * document, and `reviewAction` fills it with a full-width block whose contents (`ResearchCard`'s
+   * truncating query rows) have a min-content width of the whole untruncated query — hundreds of
+   * pixels past the column. Without it the row's automatic minimum size is that width, so it
+   * refuses to shrink: the toolbar slid right and off the screen, taking the review button with
+   * it, the moment the first research plan arrived.
+   */
   return (
-    <div className={cn("flex flex-wrap items-center justify-end gap-2", className)}>
+    <div className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2", className)}>
       <VersionPicker
         key={version}
         sessionId={sessionId}
@@ -125,7 +133,16 @@ export function DocumentToolbar({
         Print
       </button>
 
-      {reviewAction}
+      {/*
+        Keyed, and the key belongs here rather than on whatever the caller passes.
+        `reviewAction` is filled by `PlanDocument`, a SERVER component, so the element arrives
+        through the Flight payload with an owner outside this render — and React then validates
+        this div's children as a list and warns that one of them has no key. A keyed Fragment
+        settles it in the component that owns the list, instead of making every future caller of
+        the slot remember a key. A wrapper element would not do: the review runner deliberately
+        renders a `w-full` sibling so its research card takes a line of its own in this flex row.
+      */}
+      <React.Fragment key="review-action">{reviewAction}</React.Fragment>
 
       {/* Announced rather than shown twice: the label swap already carries it visually. */}
       <span role="status" aria-live="polite" className="sr-only">
