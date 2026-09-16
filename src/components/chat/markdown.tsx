@@ -8,6 +8,7 @@ import remarkGfm from "remark-gfm";
 
 import { cn } from "@/lib/utils";
 import { citationHref, splitCitations } from "@/lib/chat/citations";
+import { headingStyle, withScrollMargin, type HeadingScale } from "@/lib/chat/heading-scale";
 import type { Source } from "@/lib/chat/api";
 
 /**
@@ -43,6 +44,24 @@ import type { Source } from "@/lib/chat/api";
 /** Shared by <code> and <pre>: mono, dimmed surface, never wider than the column. */
 const CODE_SURFACE = "rounded-md bg-foreground/[0.07] font-mono";
 
+/**
+ * `h1`/`h2`/`h3`, built from `headingStyle` at the given scale.
+ *
+ * A dynamic tag via `React.createElement` rather than three literal `<h1>`/`<h2>`/`<h3>` JSX
+ * branches per scale: the table in `@/lib/chat/heading-scale` is the single place that says which
+ * element each level is, and this is the one spot that reads it into an actual element.
+ */
+function headingComponents(scale: HeadingScale): Pick<Components, "h1" | "h2" | "h3"> {
+  const h1 = headingStyle(scale, 1);
+  const h2 = headingStyle(scale, 2);
+  const h3 = headingStyle(scale, 3);
+  return {
+    h1: ({ children }) => React.createElement(h1.tag, { className: h1.className }, children),
+    h2: ({ children }) => React.createElement(h2.tag, { className: h2.className }, children),
+    h3: ({ children }) => React.createElement(h3.tag, { className: h3.className }, children),
+  };
+}
+
 const COMPONENTS: Components = {
   /*
    * `mt-0 first:mt-0` on every block rather than a wrapper with space-y: a markdown reply
@@ -63,22 +82,13 @@ const COMPONENTS: Components = {
    * Headings inside a chat turn are small. A reply is not a document, and an <h1> at document
    * scale inside a 14.5px transcript reads as a different page having been pasted in — so the
    * three levels separate by weight and colour far more than by size.
+   *
+   * Tag and classes both come from `headingStyle` in `@/lib/chat/heading-scale` rather than being
+   * written out here — see that module for why (it is what makes this mapping unit-testable at
+   * all). This is the "chat" scale, which is the default for every `Markdown` caller except the
+   * plan document.
    */
-  h1: ({ children }) => (
-    <h4 className="mt-6 mb-2 font-heading text-[15.5px] font-semibold tracking-tight first:mt-0">
-      {children}
-    </h4>
-  ),
-  h2: ({ children }) => (
-    <h4 className="mt-6 mb-2 font-heading text-[15px] font-semibold tracking-tight first:mt-0">
-      {children}
-    </h4>
-  ),
-  h3: ({ children }) => (
-    <h5 className="mt-5 mb-1.5 font-heading text-[14.5px] font-medium tracking-tight first:mt-0">
-      {children}
-    </h5>
-  ),
+  ...headingComponents("chat"),
   h4: ({ children }) => (
     <h5 className="mt-5 mb-1.5 font-mono text-[10.5px] tracking-[0.18em] text-muted-foreground uppercase first:mt-0">
       {children}
@@ -332,29 +342,35 @@ function withCitations(components: Components, sources: Source[]): Components {
  * sanitiser (it patches it onto every node it keeps), which is what makes the line lookup work.
  *
  * `scroll-mt-6` so a heading reached from the rail lands with air above it, not flush against
- * the top edge of the scroller.
+ * the top edge of the scroller — `withScrollMargin` appends it to whichever scale's own classes.
+ *
+ * Only `h2`/`h3` ever carry an id (only `##`/`###` are in `headingIdsByLine`'s map at all — the
+ * title, `#`, is never a rail target), so only those two are overridden here, at whichever tag
+ * `headingStyle` says that scale uses for them.
  */
-function withHeadingIds(components: Components, headingIds: Map<number, string>): Components {
+function withHeadingIds(
+  components: Components,
+  headingIds: Map<number, string>,
+  scale: HeadingScale,
+): Components {
   const idFor = (line: number | undefined) =>
     line === undefined ? undefined : headingIds.get(line);
+  const h2 = headingStyle(scale, 2);
+  const h3 = headingStyle(scale, 3);
   return {
     ...components,
-    h2: ({ children, node }) => (
-      <h4
-        id={idFor(node?.position?.start.line)}
-        className="mt-6 mb-2 scroll-mt-6 font-heading text-[15px] font-semibold tracking-tight first:mt-0"
-      >
-        {children}
-      </h4>
-    ),
-    h3: ({ children, node }) => (
-      <h5
-        id={idFor(node?.position?.start.line)}
-        className="mt-5 mb-1.5 scroll-mt-6 font-heading text-[14.5px] font-medium tracking-tight first:mt-0"
-      >
-        {children}
-      </h5>
-    ),
+    h2: ({ children, node }) =>
+      React.createElement(
+        h2.tag,
+        { id: idFor(node?.position?.start.line), className: withScrollMargin(h2.className) },
+        children,
+      ),
+    h3: ({ children, node }) =>
+      React.createElement(
+        h3.tag,
+        { id: idFor(node?.position?.start.line), className: withScrollMargin(h3.className) },
+        children,
+      ),
   };
 }
 
@@ -362,6 +378,7 @@ export const Markdown = React.memo(function Markdown({
   children,
   sources,
   headingIds,
+  headingScale,
   className,
 }: {
   children: string;
@@ -372,14 +389,22 @@ export const Markdown = React.memo(function Markdown({
    * `headingIdsByLine` from `@/lib/chat/outline`. Omit it and headings carry no id, as in chat.
    */
   headingIds?: Map<number, string>;
+  /**
+   * Opt-in only — omit this and headings render at chat scale, exactly as before. Pass
+   * `"document"` ONLY on the plan document page: it renders `#`/`##`/`###` as real
+   * `<h1>`/`<h2>`/`<h3>`, sized to read as a printed document rather than a chat bubble. See
+   * `@/lib/chat/heading-scale` for the mapping this switches between.
+   */
+  headingScale?: "document";
   className?: string;
 }) {
+  const scale: HeadingScale = headingScale === "document" ? "document" : "chat";
   const components = React.useMemo(() => {
-    let mapped = COMPONENTS;
-    if (headingIds && headingIds.size > 0) mapped = withHeadingIds(mapped, headingIds);
+    let mapped: Components = scale === "document" ? { ...COMPONENTS, ...headingComponents("document") } : COMPONENTS;
+    if (headingIds && headingIds.size > 0) mapped = withHeadingIds(mapped, headingIds, scale);
     if (sources && sources.length > 0) mapped = withCitations(mapped, sources);
     return mapped;
-  }, [sources, headingIds]);
+  }, [sources, headingIds, scale]);
 
   return (
     <div className={cn("min-w-0", className)}>

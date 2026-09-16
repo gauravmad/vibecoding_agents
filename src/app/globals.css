@@ -1806,8 +1806,13 @@
     --border: oklch(0.85 0 0);
   }
 
-  /* A heading stranded at the foot of a page, its section on the next, reads as a layout bug. */
-  [data-print-document] :is(h4, h5) {
+  /*
+   * A heading stranded at the foot of a page, its section on the next, reads as a layout bug.
+   * The document renders `Markdown` at `headingScale="document"` (see `heading-scale.ts`), so
+   * `#`/`##`/`###` are real `h1`/`h2`/`h3` here — `h5` stays in the list for the mono `####` aside
+   * label, the one heading level that scale does not touch.
+   */
+  [data-print-document] :is(h1, h2, h3, h5) {
     break-after: avoid;
   }
   [data-print-document] :is(li, tr, blockquote) {

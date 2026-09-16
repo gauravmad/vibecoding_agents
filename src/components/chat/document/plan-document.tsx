@@ -122,6 +122,7 @@ export function PlanDocument({
           <Markdown
             sources={sources}
             headingIds={headingIds}
+            headingScale="document"
             className="text-[14.5px] leading-[1.72] break-words text-foreground/90"
           >
             {markdown}
