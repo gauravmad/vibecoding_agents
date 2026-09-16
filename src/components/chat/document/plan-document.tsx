@@ -9,10 +9,12 @@ import {
   headingIdsByLine,
   slugify,
 } from "@/lib/chat/outline";
+import { isReviewStale } from "@/lib/chat/review";
 import type { ChatSession, PlanRevisionView } from "@/lib/chat/api";
 import { Markdown } from "@/components/chat/markdown";
 import { DocumentToolbar } from "@/components/chat/document/document-toolbar";
 import { OutlineRail } from "@/components/chat/document/outline-rail";
+import { ReviewRunner } from "@/components/chat/document/review-runner";
 
 /** Placed straight after the document so the rail can tell when the reader has reached the end. */
 const DOCUMENT_END_ID = "plan-document-end";
@@ -80,6 +82,21 @@ export function PlanDocument({
             revisions={revisions}
             version={version}
             currentVersion={session.planVersion}
+            /*
+             * Only on the current version. The review is written against the plan as it stands
+             * now — the backend re-reads it off the session, not off the page — so offering it
+             * while a past revision is on screen would run it against a document the founder is
+             * not looking at.
+             */
+            reviewAction={
+              version === session.planVersion ? (
+                <ReviewRunner
+                  sessionId={session.id}
+                  hasReview={session.hasReview}
+                  stale={isReviewStale(session)}
+                />
+              ) : undefined
+            }
           />
         </div>
 

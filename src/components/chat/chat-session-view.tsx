@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { FileTextIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { ChatSessionDetail } from "@/lib/chat/api";
@@ -30,6 +32,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
     turns,
     plan,
     planJustLanded,
+    planUpdate,
     offered,
     planBusy,
     planError,
@@ -118,6 +121,23 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
         <p role="alert" className="px-1 text-[12px] text-destructive">
           {planError}
         </p>
+      )}
+
+      {/*
+        The conversation changed the plan, and a new revision was written for it. Said once, at
+        the bottom of the card, and replaced rather than accumulated — the founder needs to know
+        the document moved, not to collect a list of every time it did.
+      */}
+      {planUpdate && (
+        <div className="px-1">
+          <Link
+            href={routes.planDocument(session.id)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-[color-mix(in_oklab,var(--nexus-accent)_10%,transparent)] px-2.5 py-1 text-[12px] text-primary transition-colors hover:bg-[color-mix(in_oklab,var(--nexus-accent)_16%,transparent)]"
+          >
+            <FileTextIcon className="size-3.5" />
+            Plan updated · {planUpdate.reason} · v{planUpdate.version}
+          </Link>
+        </div>
       )}
     </div>
   );

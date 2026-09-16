@@ -47,7 +47,11 @@ export function Transcript({
   busy: boolean;
   awaitingReply: boolean;
   onFollowChange?: (following: boolean) => void;
-  /** The plan card and the offer, rendered after the last turn. */
+  /**
+   * The plan block — the card, the offer, and the chip announcing a new revision — rendered
+   * after the last turn. Passed in rather than built here: what belongs under the conversation
+   * is the session view's decision, and this component's job is the turns.
+   */
   children?: React.ReactNode;
 }) {
   return (

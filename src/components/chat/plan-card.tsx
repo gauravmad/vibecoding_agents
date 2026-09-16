@@ -1,9 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { CheckIcon, ChevronRightIcon, ClockIcon, LayersIcon, TerminalIcon } from "lucide-react";
+import Link from "next/link";
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  FileTextIcon,
+  LayersIcon,
+  TerminalIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { routes } from "@/lib/routes";
 import type { BuildPlan } from "@/lib/chat/api";
 import { installCommand } from "@/lib/chat/install-command";
 
@@ -138,11 +147,26 @@ export function PlanCard({ plan, sessionId }: { plan: BuildPlan; sessionId: stri
             {command}
           </code>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          {plan.stack ? `${plan.stack} · ` : ""}
-          installs the codebase, the module guides this plan selected, and the brief for your
-          coding agent.
-        </p>
+        {/*
+          The command and the document are the two ways out of this card — one to the machine,
+          one to the page a founder reads, prints or hands to someone. They belong on the same
+          row: the plan in full is the answer to "what exactly did it decide?", which is the
+          question the summarised bands above always raise.
+        */}
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <p className="text-[11px] text-muted-foreground">
+            {plan.stack ? `${plan.stack} · ` : ""}
+            installs the codebase, the module guides this plan selected, and the brief for your
+            coding agent.
+          </p>
+          <Link
+            href={routes.planDocument(sessionId)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[11.5px] font-medium text-primary transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <FileTextIcon className="size-3" />
+            Open plan document
+          </Link>
+        </div>
       </div>
     </div>
   );
