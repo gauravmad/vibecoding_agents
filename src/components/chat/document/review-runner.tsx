@@ -6,7 +6,13 @@ import { ScaleIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { readSseStream } from "@/lib/chat/sse";
-import { applyReviewEvent, reviewCta, IDLE_REVIEW, type ReviewPhase } from "@/lib/chat/review";
+import {
+  applyReviewEvent,
+  researchEventOutcome,
+  reviewCta,
+  IDLE_REVIEW,
+  type ReviewPhase,
+} from "@/lib/chat/review";
 import { Markdown } from "@/components/chat/markdown";
 import { ResearchCard } from "@/components/chat/session/research-card";
 
@@ -119,8 +125,11 @@ export function ReviewRunner({
       let failed = false;
       for await (const event of readSseStream(research.body)) {
         if (event.type === "research-done") runId = event.runId;
-        if (event.type === "error") failed = true;
-        setState((prev) => applyReviewEvent(prev, event));
+        // See `researchEventOutcome` in `@/lib/chat/review` for why a trailing `error` after
+        // `research-done` is dropped rather than applied: the run already succeeded.
+        const outcome = researchEventOutcome(event, runId !== undefined);
+        if (outcome.failed) failed = true;
+        if (outcome.apply) setState((prev) => applyReviewEvent(prev, event));
       }
 
       // No run id means no notes to write from. The stream's own `error` event has already been

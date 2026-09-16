@@ -5,6 +5,7 @@ import type { ChatEvent } from "@/lib/chat/sse";
 import {
   applyReviewEvent,
   isReviewStale,
+  researchEventOutcome,
   reviewCta,
   IDLE_REVIEW,
   type ReviewState,
@@ -138,5 +139,50 @@ describe("applyReviewEvent", () => {
   it("leaves the conversation's own events alone", () => {
     const state = run([PLANNED, { type: "plan-offer" }, { type: "thought", text: "hmm" }]);
     expect(state).toEqual(run([PLANNED]));
+  });
+});
+
+describe("researchEventOutcome", () => {
+  const ERROR: ChatEvent = { type: "error", message: "The research timed out." };
+
+  it("treats an error before research-done as a real failure — applied, and flagged failed", () => {
+    expect(researchEventOutcome(ERROR, false)).toEqual({ apply: true, failed: true });
+  });
+
+  it("drops an error after research-done — the run already succeeded", () => {
+    expect(researchEventOutcome(ERROR, true)).toEqual({ apply: false, failed: false });
+  });
+
+  it("is unconditional for every other event type — always applied, never a failure", () => {
+    const events: ChatEvent[] = [
+      PLANNED,
+      { type: "research-step", runId: "run-1", index: 0, status: "done", sourceCount: 2 },
+      { type: "research-done", runId: "run-1", sources: [] },
+      { type: "delta", text: "x" },
+    ];
+    for (const event of events) {
+      expect(researchEventOutcome(event, false)).toEqual({ apply: true, failed: false });
+      expect(researchEventOutcome(event, true)).toEqual({ apply: true, failed: false });
+    }
+  });
+
+  // The exact bug from the whole-branch review: an `error` that lands on the wire after
+  // `research-done` must not leave `state.error` set once the run has moved on to writing.
+  it("end to end: a stream that ends research-done then error never sets state.error", () => {
+    const events: ChatEvent[] = [
+      PLANNED,
+      { type: "research-done", runId: "run-1", sources: [] },
+      ERROR,
+    ];
+    let state = IDLE_REVIEW;
+    let runId: string | undefined;
+    for (const event of events) {
+      if (event.type === "research-done") runId = event.runId;
+      const outcome = researchEventOutcome(event, runId !== undefined);
+      if (outcome.apply) state = applyReviewEvent(state, event);
+    }
+    expect(state.error).toBeNull();
+    expect(state.research?.done).toBe(true);
+    expect(runId).toBe("run-1");
   });
 });

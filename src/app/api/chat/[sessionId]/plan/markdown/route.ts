@@ -4,7 +4,15 @@ import { errorResponse, fromError } from "@/lib/api-route";
 import { getPlanMarkdown } from "@/lib/chat/api";
 
 /**
- * The plan as markdown, for the browser — the document page and the download.
+ * The plan as markdown, over HTTP.
+ *
+ * Not called from anywhere in this `src` tree today — `/dashboard/plan/[sessionId]/document`
+ * gets the same markdown server-side, straight from `getPlanMarkdown` in `@/lib/chat/api`, and
+ * the toolbar's Download button works off that same string as a prop rather than re-fetching it.
+ * This route exists anyway, deliberately: it is the client-facing API for a caller that is NOT
+ * the server-rendered document page — a future client-side widget, the CLI, a script hitting this
+ * app's own API rather than the backend directly. Kept so the next reader finds a real endpoint
+ * instead of re-implementing one. Do not delete it for having no caller in this repo.
  *
  * A thin passthrough, same shape as `plan/route.ts`: the backend is the real gate on which
  * versions exist, so its status (404 for no plan / no such version) is forwarded unchanged

@@ -147,3 +147,30 @@ export function applyReviewEvent(state: ReviewState, event: ChatEvent): ReviewSt
       return state;
   }
 }
+
+/**
+ * What `ReviewRunner` should do with one event off the research stream: hand it to
+ * `applyReviewEvent` at all, and whether it marks the run a genuine failure.
+ *
+ * Every event type but `error` is unconditional — always applied, never a failure. `error` is the
+ * one case that depends on whether `research-done` has already arrived on this same stream:
+ *
+ *  - Before it: a real failure (every query came back empty, or the stream faulted outright) with
+ *    nothing usable to write from. Applied normally — the reducer's own `error` case puts the
+ *    message on screen and settles the run back to idle.
+ *  - After it: `chat.research.ts` on the backend marks the run DONE in the database and only THEN
+ *    yields `research-done`, so by the time this event reaches the client the searches genuinely
+ *    finished and are already stored under `runId`. A trailing `error` past that point is the
+ *    stream controller's own deadline check firing in the gap before the generator's last
+ *    `next()` returns — a plumbing artifact of a run that succeeded, not a failure of it. NOT
+ *    applied: doing so would set `state.error` while the caller still proceeds to the write half,
+ *    leaving an error banner on screen under "Writing the review…" for a run that worked.
+ */
+export function researchEventOutcome(
+  event: ChatEvent,
+  researchSucceeded: boolean,
+): { apply: boolean; failed: boolean } {
+  if (event.type !== "error") return { apply: true, failed: false };
+  if (researchSucceeded) return { apply: false, failed: false };
+  return { apply: true, failed: true };
+}
