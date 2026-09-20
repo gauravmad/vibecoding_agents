@@ -855,6 +855,69 @@
       inset 0 2px 5px oklch(0 0 0 / 40%),
       0 1px 0 oklch(0 0 0 / 45%);
   }
+
+  /* --- per-OS content, switched without a flash ---------------------------
+     The installation guide renders BOTH the macOS and the Windows form of
+     every command, and hides one. Not a React `os === "windows"` ternary,
+     deliberately: the reader's choice lives in localStorage, React cannot
+     read it until after hydration, and a Windows user watching `brew
+     install` sit on screen and then turn into `winget` has been shown the
+     wrong instruction — on the one page where a wrong instruction is the
+     entire failure mode.
+
+     So the switch is an attribute on <html>, set by a blocking inline
+     script before first paint (see `OsScript` in os-switch.tsx), and the
+     hiding is CSS. React writes the attribute on change; it never renders
+     off it.
+
+     Unset — the frame after a client-side navigation, before the effect
+     runs — falls back to macOS rather than showing both. */
+  html[data-os="windows"] .os-macos,
+  html[data-os="macos"] .os-windows,
+  html:not([data-os]) .os-windows {
+    display: none;
+  }
+
+  /* The switch's own sliding fill, for the same reason: a React-driven
+     indicator would start under "macOS" and slide across on hydration. Two
+     options of equal width, so the travel is exactly 100%. */
+  html[data-os="windows"] .os-switch-indicator {
+    transform: translateX(100%);
+  }
+  /*
+     The switch's label colours, which the component does NOT set in Tailwind.
+
+     Two traps here, and the first one shipped:
+
+       - `var(--color-white)` is undefined. This theme maps every --color-* to one of its
+         own tokens (see the @theme block at the top) and white is not among them, so the
+         declaration was dropped and the selected label kept its grey on top of a saturated
+         blue pill — legible, but reading as disabled rather than chosen. Tailwind's
+         `text-white` compiles to a literal; so does this.
+       - Layer order, not specificity. These rules are in `components`, and a
+         `text-muted-foreground` on the button would be in `utilities` — which Tailwind
+         orders last and which therefore wins however specific the selector here is. So
+         `os-switch.tsx` sets NO text colour utility on those buttons; this block owns the
+         whole state machine, hover included. Putting a colour utility back on them will
+         silently turn this off again.
+  */
+  [data-os-option] {
+    color: color-mix(in oklch, var(--foreground) 62%, transparent);
+  }
+  [data-os-option]:hover {
+    color: var(--foreground);
+  }
+  html[data-os="macos"] [data-os-option="macos"],
+  html:not([data-os]) [data-os-option="macos"],
+  html[data-os="windows"] [data-os-option="windows"],
+  /* The selected one stays white through hover — it is already chosen, and dimming the
+     current selection on hover reads as "click to turn off". */
+  html[data-os="macos"] [data-os-option="macos"]:hover,
+  html:not([data-os]) [data-os-option="macos"]:hover,
+  html[data-os="windows"] [data-os-option="windows"]:hover {
+    color: oklch(1 0 0);
+    text-shadow: 0 1px 1px oklch(0 0 0 / 22%);
+  }
 }
 
 @property --vc-angle {

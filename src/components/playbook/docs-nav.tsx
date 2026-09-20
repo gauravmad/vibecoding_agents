@@ -6,6 +6,13 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { byCategory, displayName } from "@/lib/docs/catalogue";
+import type { InstallStep } from "@/lib/docs/steps";
+
+const INSTALL_LINKS: readonly { step: InstallStep; label: string }[] = [
+  { step: "machine", label: "Your machine" },
+  { step: "agent", label: "Your AI" },
+  { step: "project", label: "Your project" },
+];
 
 /**
  * The documentation index, as a rail.
@@ -24,17 +31,30 @@ export function DocsNav() {
 
   return (
     <nav aria-label="Documentation" className="flex flex-col gap-7 text-sm">
-      <Link
-        href={routes.docsInstall}
-        className={cn(
-          "rounded-md px-2.5 py-2 font-medium transition-colors",
-          pathname === routes.docsInstall
-            ? "bg-primary/12 text-primary"
-            : "text-foreground/70 hover:bg-muted/60 hover:text-foreground",
-        )}
-      >
-        Installation
-      </Link>
+      {/* The installation guide's three tabs, as three rail entries.
+          `usePathname` cannot see `?step=`, so all three highlight together on that route.
+          That is the honest answer rather than a bug: the rail says where you are, the tab
+          bar on the page says which part. Tracking the query here would mean a second
+          source of truth for a control the page already owns. */}
+      <div className="flex flex-col gap-1">
+        <p className="mb-1 px-2.5 font-mono text-[10px] tracking-[0.16em] text-muted-foreground/60 uppercase">
+          Getting set up
+        </p>
+        {INSTALL_LINKS.map(({ step, label }) => (
+          <Link
+            key={step}
+            href={routes.docsInstallStep(step)}
+            className={cn(
+              "rounded-md px-2.5 py-1.5 transition-colors",
+              pathname === routes.docsInstall
+                ? "bg-primary/12 font-medium text-primary"
+                : "text-foreground/70 hover:bg-muted/60 hover:text-foreground",
+            )}
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
 
       {groups.map(({ category, modules }) => (
         <div key={category} className="flex flex-col gap-1">

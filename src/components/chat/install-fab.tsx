@@ -1,8 +1,11 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
+  ArrowRightIcon,
   CheckIcon,
+  CircleHelpIcon,
   CopyIcon,
   LayersIcon,
   SparklesIcon,
@@ -10,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { routes } from "@/lib/routes";
 import { copyText } from "@/lib/clipboard";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { BuildPlan } from "@/lib/chat/api";
@@ -235,6 +239,22 @@ export function InstallFab({
                 text={prompt}
                 label="Copy prompt"
                 preview={<PromptPreview prompt={prompt} command={command} />}
+                footer={
+                  /*
+                   * The dead end this panel used to have.
+                   *
+                   * "Paste this into Claude Code" assumes a Claude Code, and the founders
+                   * this product is for are precisely the ones who do not have one — they
+                   * arrived at a Copy button with nowhere to copy to, and nothing anywhere
+                   * in the product said where to get one. The guide ends exactly where this
+                   * panel begins: installed, signed in, open in an empty folder.
+                   */
+                  <HelpLink
+                    href={routes.docsInstallStep("agent")}
+                    label="No coding agent yet?"
+                    hint="Set one up — 5 minutes, free tiers work"
+                  />
+                }
               />
             </TabsPrimitive.Panel>
 
@@ -257,6 +277,13 @@ export function InstallFab({
                       {command}
                     </code>
                   </div>
+                }
+                footer={
+                  <HelpLink
+                    href={routes.docsInstall}
+                    label="Never opened a terminal?"
+                    hint="What to install first, for macOS and Windows"
+                  />
                 }
               />
             </TabsPrimitive.Panel>
@@ -385,17 +412,51 @@ function highlightFilenames(text: string): React.ReactNode[] {
   );
 }
 
+/**
+ * A way out of here, for the founder who does not yet have one.
+ *
+ * Under the copy button rather than above it: someone who already has Cursor open should
+ * reach the button without reading past an offer of help they do not need. Someone who
+ * does not have it will not find the button sufficient, and will keep looking — which is
+ * exactly where this sits.
+ */
+function HelpLink({
+  href,
+  label,
+  hint,
+}: {
+  href: string;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex items-center gap-3 rounded-xl border border-dashed border-border px-3.5 py-3 transition-colors hover:border-primary/40 hover:bg-card/60"
+    >
+      <CircleHelpIcon className="size-4 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[12.5px] font-medium">{label}</span>
+        <span className="mt-0.5 block text-[11.5px] text-muted-foreground">{hint}</span>
+      </span>
+      <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
 /** One way out: what it is for, what you are copying, and the button that copies it. */
 function Method({
   blurb,
   text,
   label,
   preview,
+  footer,
 }: {
   blurb: string;
   text: string;
   label: string;
   preview: React.ReactNode;
+  footer?: React.ReactNode;
 }) {
   const [copied, setCopied] = React.useState(false);
   const timer = React.useRef<number | null>(null);
@@ -440,6 +501,8 @@ function Method({
       <span role="status" aria-live="polite" className="sr-only">
         {copied ? "Copied to the clipboard" : ""}
       </span>
+
+      {footer}
     </div>
   );
 }

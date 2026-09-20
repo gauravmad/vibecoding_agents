@@ -9,6 +9,8 @@
  * "MVP Plan" because that is what they came here to get, and the route agrees with the label.
  */
 
+import type { InstallStep } from "@/lib/docs/steps";
+
 export const routes = {
   /** Analytics and activity. The front door, not the workspace. */
   dashboard: "/dashboard",
@@ -25,6 +27,12 @@ export const routes = {
   /** Installation guide, and later the module guides. */
   docs: "/dashboard/docs",
   docsInstall: "/dashboard/docs/install",
+  /**
+   * A specific tab of the installation guide. `step` is one of `INSTALL_STEPS`; an unknown
+   * value opens the first tab rather than erroring, so a stale link degrades rather than
+   * breaks.
+   */
+  docsInstallStep: (step: InstallStep) => `/dashboard/docs/install?step=${step}`,
 
   settings: "/dashboard/settings",
 } as const;
