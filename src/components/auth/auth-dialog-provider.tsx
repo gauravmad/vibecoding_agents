@@ -9,7 +9,7 @@ import { signInNotice, type SignInNotice } from "@/lib/auth/sign-in-notice";
 /**
  * One dialog for the whole page.
  *
- * "Open the playbook" appears in the nav, the hero and the footer. Each rendering its own
+ * The sign-in CTA appears in the nav, the hero and the footer. Each rendering its own
  * <Dialog> would mean three copies of the form, three pieces of state, and three chances for
  * two of them to be open at once. They share this one instead.
  */
@@ -83,7 +83,7 @@ export function AuthDialogProvider({ children }: { children: React.ReactNode }) 
     () => ({
       open: (options) => {
         setNext(options?.next ?? null);
-        // Someone who clicked "Open the playbook" is not recovering from anything, so a notice
+        // Someone who clicked "Sign in" is not recovering from anything, so a notice
         // left over from an earlier redirect must not greet them.
         setNotice(null);
         setIsOpen(true);

@@ -2099,3 +2099,175 @@
 @page {
   margin: 16mm 14mm;
 }
+
+/* ======================================================================
+   Landing — the scroll story (components/landing/story, kit-stack, gate-lanes).
+
+   Unlayered on purpose, and so kept to things no utility competes with: keyframes, the
+   workspace variables the product's own chat components read, and one entrance class.
+   ====================================================================== */
+
+/* The chat components on the landing page are the workspace's own (ChatMark, the bubble), and
+   they read --nexus-* tokens that only .theme-nexus defines. The values are the workspace's. */
+.lp-product {
+  --nexus-accent: var(--brand-accent);
+  --nexus-accent-bright: var(--brand-accent-bright);
+  --nexus-accent-deep: var(--brand-accent-deep);
+  --nexus-bubble-from: oklch(0.52 0.18 258);
+  --nexus-bubble-to: oklch(0.43 0.17 268);
+}
+
+/* Arrival of a new line, row or card. Mount-driven: an element entering the tree plays it once,
+   which is exactly when a scroll step adds it. */
+.lp-in {
+  animation: lp-in 0.5s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: var(--lp-delay, 0ms);
+}
+.lp-pop {
+  animation: lp-pop 0.32s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: var(--lp-delay, 0ms);
+}
+
+@keyframes lp-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes lp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A gate catching a mistake: one ring pushed outward, not a loop. */
+@keyframes lp-catch {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--brand) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+@keyframes lp-hit {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--destructive) 60%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-in,
+  .lp-pop {
+    animation: none;
+  }
+}
+
+/* The workflow canvas (components/landing/workflow-canvas.tsx). Paths carry pathLength="1", so
+   one dash of length 1 is the whole connector: offset 1 → 0 draws it in from its source. */
+.lp-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: lp-draw 0.7s cubic-bezier(0.45, 0, 0.2, 1) forwards;
+  animation-delay: var(--lp-delay, 0ms);
+}
+@keyframes lp-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* A connector carrying items: marching dashes, the way a workflow editor shows a live run. */
+.lp-flow {
+  stroke-dasharray: 5 7;
+  animation: lp-flow 0.6s linear infinite;
+}
+@keyframes lp-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+.lp-dots {
+  background-image: radial-gradient(circle, oklch(1 0 0 / 9%) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .lp-flow {
+    animation: none;
+  }
+}
+
+/* The hero's floating field (components/landing/hero-field.tsx). Two drifts with different
+   shapes, given per-element durations and delays, so no two pieces move in step. */
+.lp-drift-a {
+  animation: lp-drift-a var(--lp-dur, 12s) ease-in-out infinite;
+  animation-delay: var(--lp-delay, 0s);
+}
+.lp-drift-b {
+  animation: lp-drift-b var(--lp-dur, 14s) ease-in-out infinite;
+  animation-delay: var(--lp-delay, 0s);
+}
+@keyframes lp-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+@keyframes lp-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(8px, -10px, 0) rotate(0.6deg);
+  }
+  66% {
+    transform: translate3d(-6px, 6px, 0) rotate(-0.6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-drift-a,
+  .lp-drift-b {
+    animation: none;
+  }
+}
+
+/* A list item arriving from the side (kit-explorer.tsx). */
+.lp-slide {
+  animation: lp-slide 0.55s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes lp-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-slide {
+    animation: none;
+  }
+}

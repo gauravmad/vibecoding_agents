@@ -2,21 +2,19 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRightIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Wordmark } from "@/components/shared/logo";
-import { PlaybookCta } from "@/components/auth/playbook-cta";
+import { AuthCta } from "@/components/auth/auth-cta";
 
-// Kept in step with the section ids in app/page.tsx. Three links, because the page has three
-// sections after the hero - a nav longer than the page it indexes is just decoration.
+// Kept in step with the section ids in app/page.tsx.
 const LINKS = [
-  { href: "#gap", label: "The gap" },
-  { href: "#tiers", label: "Tiers" },
   { href: "#how", label: "How it works" },
+  { href: "#kit", label: "What you get" },
+  { href: "#compare", label: "Compared" },
 ];
 
-export function SiteNav() {
+export function SiteNav({ signedIn }: { signedIn: boolean }) {
   const [scrolled, setScrolled] = React.useState(false);
 
   React.useEffect(() => {
@@ -52,11 +50,17 @@ export function SiteNav() {
           ))}
         </nav>
 
-        <PlaybookCta className="vc-btn3d inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap sm:px-4.5 sm:text-[13.5px] [&_svg]:size-3.5">
-          <span className="sm:hidden">Playbook</span>
-          <span className="hidden sm:inline">Open the playbook</span>
-          <ArrowRightIcon />
-        </PlaybookCta>
+        <AuthCta
+          signedIn={signedIn}
+          className={cn(
+            "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full px-4.5 text-[13.5px] font-semibold whitespace-nowrap",
+            // Signed in, the button is the way back to work, so it carries the brand weight.
+            // Signed out it sits quieter: the hero's "Get started" is the page's main action.
+            signedIn ? "vc-btn3d" : "vc-btn3d-dark"
+          )}
+        >
+          {signedIn ? "Dashboard" : "Sign in"}
+        </AuthCta>
       </div>
     </header>
   );

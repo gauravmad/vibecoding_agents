@@ -146,7 +146,7 @@ export function CompleteProfileForm({
           </>
         ) : (
           <>
-            Open the playbook <ArrowRightIcon />
+            Continue to dashboard <ArrowRightIcon />
           </>
         )}
       </Button>

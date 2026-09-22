@@ -68,7 +68,7 @@ export function Comparison() {
         {COMPARE_ROWS.map((row) => (
           <React.Fragment key={row.label}>
             <div className="cmp-row col-span-2 border-t border-border px-5 pt-4 pb-1 sm:col-span-1 sm:border-t sm:px-6 sm:py-4">
-              <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase sm:text-[11px] sm:normal-case sm:tracking-normal sm:font-sans sm:text-[13.5px] sm:font-medium sm:text-foreground">
+              <p className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase sm:text-[11px] sm:normal-case sm:tracking-normal sm:font-sans sm:font-medium sm:text-foreground">
                 {row.label}
               </p>
             </div>

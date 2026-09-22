@@ -74,7 +74,7 @@ function Comparison({ module }: { module: DocModule }) {
     <section className="flex flex-col gap-3">
       <h2 className="ds-label">At a glance</h2>
       <div className="overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full min-w-[34rem] border-collapse text-sm">
+        <table className="w-full min-w-136 border-collapse text-sm">
           <thead>
             <tr className="border-b">
               <th className="ds-label px-4 py-2.5 text-left font-normal">
@@ -107,7 +107,7 @@ function Comparison({ module }: { module: DocModule }) {
                 <td className="px-4 py-3 align-top font-medium whitespace-nowrap">
                   {v.stackLabel}
                 </td>
-                <td className="max-w-[22rem] px-4 py-3 align-top text-[13px] text-muted-foreground">
+                <td className="max-w-88 px-4 py-3 align-top text-[13px] text-muted-foreground">
                   {approachOf(v)}
                 </td>
                 <td className="px-4 py-3 align-top font-mono text-[12px] whitespace-nowrap tabular-nums">
@@ -115,7 +115,7 @@ function Comparison({ module }: { module: DocModule }) {
                 </td>
                 <td className="px-4 py-3 align-top">
                   {v.core ? (
-                    <span className="font-mono text-[11px] text-[var(--tier)]">
+                    <span className="font-mono text-[11px] text-(--tier)">
                       standard
                     </span>
                   ) : (
@@ -163,13 +163,13 @@ function Variant({ variant }: { variant: ModuleVariant }) {
               <h3 className="font-heading text-lg font-semibold tracking-tight">
                 {variant.stackLabel}
               </h3>
-              <p className="mt-1 text-sm text-[var(--tier)]">
+              <p className="mt-1 text-sm text-(--tier)">
                 {approachOf(variant)}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {variant.core ? (
-                <span className="rounded-full border border-[color-mix(in_oklab,var(--tier)_45%,transparent)] bg-[color-mix(in_oklab,var(--tier)_12%,transparent)] px-2 py-0.5 font-mono text-[10px] text-[var(--tier)]">
+                <span className="rounded-full border border-[color-mix(in_oklab,var(--tier)_45%,transparent)] bg-[color-mix(in_oklab,var(--tier)_12%,transparent)] px-2 py-0.5 font-mono text-[10px] text-(--tier)">
                   standard
                 </span>
               ) : (

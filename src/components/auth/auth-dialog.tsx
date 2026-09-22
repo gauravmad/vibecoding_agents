@@ -26,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
- * The sign-in modal behind every "Open the playbook" CTA.
+ * The sign-in modal behind every signed-out "Sign in" / "Get started" CTA.
  *
  * Sign-in only, deliberately. Creating an account asks for a name, a phone number and an
  * optional LinkedIn URL — five fields and a validation story that does not belong in a dialog
@@ -114,10 +114,10 @@ export function AuthDialog({
             <LogoGlyph className="size-6" />
           </span>
           <DialogTitle className="font-heading text-xl font-semibold tracking-tight">
-            Open the playbook
+            Sign in to AI CTO
           </DialogTitle>
           <DialogDescription className="text-[13.5px]">
-            Sign in to pick up the build path where you left it.
+            Pick up your plan and project where you left them.
           </DialogDescription>
         </DialogHeader>
 
