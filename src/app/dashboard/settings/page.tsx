@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { auth } from "@/auth";
+import { readViewAs } from "@/lib/auth/view-as";
 import { AvatarUploader } from "@/components/settings/avatar-uploader";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { Separator } from "@/components/ui/separator";
@@ -30,6 +31,12 @@ export default async function SettingsPage() {
   // The layout guards this already; repeated here because `session.user` is destructured below
   // and a layout is one refactor away from no longer being the thing that protects this route.
   if (!session?.user) redirect("/?auth=signin&next=/dashboard/settings");
+
+  // These forms edit the admin's OWN account, and the actions behind them already refuse to
+  // run while viewing (lib/auth/actions.ts) — so rendering them here would show the admin's own
+  // profile inside the "Viewing as X" frame, not the viewed user's. Same treatment as the admin
+  // Users page: notFound() rather than a page that only pretends to work.
+  if (await readViewAs()) notFound();
 
   const { name, email, phone, linkedinUrl, avatarUrl, role } = session.user;
 

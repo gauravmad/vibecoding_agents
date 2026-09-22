@@ -5,6 +5,7 @@ import { ArrowUpIcon, SquareIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
+import { useViewAs } from "@/components/playbook/view-as-provider";
 
 /**
  * The composer.
@@ -17,6 +18,12 @@ import { Textarea } from "@/components/ui/textarea";
  * Two placements, because the input has two jobs. `hero` sits in the middle of an empty
  * session, where it IS the page and should be looked at. `docked` pins to the bottom of a
  * running conversation, where it should stay out of the way of the transcript.
+ *
+ * Reads `useViewAs()` itself rather than taking a `disabled`/`viewing` prop: both call sites
+ * (WorkspaceHome's hero and ChatSessionView's empty-state bare variant) live under the
+ * dashboard layout's `ViewAsProvider`, so reading it here means neither call site can forget
+ * to wire it. The hook has a safe `{ viewing: false, name: null }` default outside a provider,
+ * so this stays inert if this component is ever reused off the dashboard shell.
  */
 export function ChatComposer({
   value,
@@ -45,9 +52,11 @@ export function ChatComposer({
 }) {
   const hero = variant === "hero";
   const bare = variant === "bare";
+  const { viewing, name } = useViewAs();
 
   function onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     // Enter sends, Shift+Enter newlines — the convention every chat user already has.
+    if (viewing) return;
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       onSend();
@@ -70,8 +79,8 @@ export function ChatComposer({
         onKeyDown={onKeyDown}
         rows={1}
         autoFocus={autoFocus}
-        disabled={busy && !onStop}
-        placeholder={busy ? "Thinking…" : placeholder}
+        disabled={(busy && !onStop) || viewing}
+        placeholder={viewing ? `Read-only while viewing ${name}` : busy ? "Thinking…" : placeholder}
         className={cn(
           "max-h-44 min-h-10 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none",
           "field-sizing-content focus-visible:ring-0 dark:bg-transparent",
@@ -97,7 +106,7 @@ export function ChatComposer({
         <button
           type="button"
           onClick={onSend}
-          disabled={busy || value.trim().length === 0}
+          disabled={busy || viewing || value.trim().length === 0}
           aria-label="Send"
           className={cn(
             "nexus-btn-3d grid size-9 shrink-0 place-items-center rounded-xl text-white",

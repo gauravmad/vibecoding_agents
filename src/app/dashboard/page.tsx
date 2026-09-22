@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { auth } from "@/auth";
+import { readViewAs } from "@/lib/auth/view-as";
 import { getActivity, getStats, listSessions } from "@/lib/chat/api";
 import { WorkspaceHome } from "@/components/chat/workspace-home";
 import { DashboardOverview } from "@/components/playbook/dashboard-overview";
@@ -27,8 +28,12 @@ export const metadata: Metadata = {
  * first-run screen that stops appearing once there is something to show.
  */
 export default async function DashboardPage() {
-  const session = await auth();
-  const firstName = (session?.user?.name ?? "").trim().split(/\s+/)[0] || null;
+  const [session, viewAs] = await Promise.all([auth(), readViewAs()]);
+  // While an admin is viewing, the greeting must read as the viewed user's — the sessions and
+  // stats below are already theirs (accessToken() swaps the token), so "Good evening, Gaurav"
+  // above someone else's data was the part spec §4.4 called out as wrong.
+  const displayName = viewAs?.user.name ?? session?.user?.name ?? "";
+  const firstName = displayName.trim().split(/\s+/)[0] || null;
 
   // Neither failure may take the workspace down. An empty list degrades to the first-run
   // hero, which is a survivable wrong answer; an error boundary over the home is not.

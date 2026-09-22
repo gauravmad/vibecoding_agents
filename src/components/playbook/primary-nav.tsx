@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 import {
   SidebarGroup,
@@ -12,6 +13,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { NAV_SECTIONS, isNavItemActive } from "@/lib/config/navigation";
+import { useViewAs } from "@/components/playbook/view-as-provider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,10 +28,21 @@ import { cn } from "@/lib/utils";
  */
 export function PrimaryNav() {
   const pathname = usePathname();
+  const { data } = useSession();
+  const { viewing } = useViewAs();
+  const isAdmin = data?.user?.role === "ADMIN";
+
+  // Hiding a nav link is not a permission — the page itself re-checks the real session role.
+  // This filter is purely so a non-admin, or an admin currently viewing someone else's
+  // dashboard, never sees the entry in the first place.
+  const sections = NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !item.adminOnly || (isAdmin && !viewing)),
+  })).filter((section) => section.items.length > 0);
 
   return (
     <>
-      {NAV_SECTIONS.map((section) => (
+      {sections.map((section) => (
         <SidebarGroup key={section.title} className="px-2 py-1">
           {/* Hidden in the icon rail: a group label with no rows under it is just a stripe. */}
           <SidebarGroupLabel className="h-6 px-2 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/70 uppercase group-data-[collapsible=icon]:hidden">

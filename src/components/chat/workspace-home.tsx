@@ -19,6 +19,7 @@ import type { ChatStats } from "@/lib/chat/api";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { Sparkle } from "@/components/chat/workspace-brand";
 import { WorkspaceLoaderMark } from "@/components/chat/workspace-loader";
+import { useViewAs } from "@/components/playbook/view-as-provider";
 
 /**
  * The workspace home — a direct port of Nexus AI's new-chat view.
@@ -81,6 +82,7 @@ export function WorkspaceHome({
   stats: ChatStats | null;
 }) {
   const router = useRouter();
+  const { viewing } = useViewAs();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [input, setInput] = useState("");
@@ -191,7 +193,10 @@ export function WorkspaceHome({
 
   async function start(question: string) {
     const text = question.trim();
-    if (text.length === 0 || starting) return;
+    // Belt-and-braces, matching the disabled attributes below: the backend rejects a
+    // startSession() call made with the read-only view-as token anyway, but the UI should
+    // never fire the request in the first place while viewing.
+    if (text.length === 0 || starting || viewing) return;
 
     setError(null);
     setStarting(true);
@@ -343,7 +348,7 @@ export function WorkspaceHome({
                   key={label}
                   type="button"
                   data-anim="starter"
-                  disabled={starting}
+                  disabled={starting || viewing}
                   onClick={() => void start(question)}
                   /* Hover is a CSS transition, not a motion prop: GSAP owns `transform` on these
                      elements during the entrance, and two libraries writing the same property is

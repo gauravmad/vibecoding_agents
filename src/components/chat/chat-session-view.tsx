@@ -18,6 +18,7 @@ import { Transcript } from "@/components/chat/session/transcript";
 import { Composer } from "@/components/chat/session/composer";
 import { ModeChips } from "@/components/chat/session/mode-chips";
 import { ResearchCard } from "@/components/chat/session/research-card";
+import { useViewAs } from "@/components/playbook/view-as-provider";
 
 /**
  * The live conversation.
@@ -28,6 +29,7 @@ import { ResearchCard } from "@/components/chat/session/research-card";
  */
 
 export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
+  const { viewing } = useViewAs();
   const {
     turns,
     plan,
@@ -76,7 +78,7 @@ export function ChatSessionView({ session }: { session: ChatSessionDetail }) {
         autoFocus
       />
       <div className="flex justify-start px-2.5 pb-2.5">
-        <ModeChips modes={modes} onChange={setMode} disabled={busy} />
+        <ModeChips modes={modes} onChange={setMode} disabled={busy || viewing} />
       </div>
     </div>
   ) : (

@@ -3,6 +3,7 @@
 import { PromptInput } from "@/components/agents/prompt-input";
 import { cn } from "@/lib/utils";
 import { ModeChips } from "@/components/chat/session/mode-chips";
+import { useViewAs } from "@/components/playbook/view-as-provider";
 import type { Modes } from "@/lib/chat/api";
 
 /**
@@ -43,6 +44,8 @@ export function Composer({
   modes: Modes;
   onModeChange: (key: keyof Modes, on: boolean) => void;
 }) {
+  const { viewing, name } = useViewAs();
+
   return (
     <PromptInput
       value={value}
@@ -51,13 +54,18 @@ export function Composer({
       loading={busy}
       onStop={onStop}
       autoFocus={autoFocus}
+      // `disabled` is PromptInput's own prop (it spreads onto the underlying <textarea> and
+      // gates both the Enter-to-send handler and the send button) — not a CSS-only look. An
+      // admin viewing someone else's dashboard cannot type or submit here; the backend would
+      // refuse the write anyway, but the UI should not offer a button that is going to fail.
+      disabled={viewing}
       // One row docked, not the library's default two: the composer sits under the transcript
       // and every idle row it holds is a row of conversation pushed off screen.
       minRows={1}
       maxRows={8}
-      placeholder="Tell me what you're building…"
+      placeholder={viewing ? `Read-only while viewing ${name}` : "Tell me what you're building…"}
       aria-label="Message the advisor"
-      leadingAction={<ModeChips modes={modes} onChange={onModeChange} disabled={busy} />}
+      leadingAction={<ModeChips modes={modes} onChange={onModeChange} disabled={busy || viewing} />}
       className={cn(
         "nexus-animated-border vc-card border-border/70 bg-card/80 backdrop-blur",
       )}

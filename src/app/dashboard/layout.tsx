@@ -9,6 +9,9 @@ import { AppSidebar } from "@/components/playbook/app-sidebar";
 import { CommandPalette } from "@/components/playbook/command-palette";
 import { Topbar } from "@/components/playbook/topbar";
 import { WorkspaceTheme } from "@/components/chat/workspace-theme";
+import { ViewAsBanner } from "@/components/playbook/view-as-banner";
+import { ViewAsProvider } from "@/components/playbook/view-as-provider";
+import { readViewAs } from "@/lib/auth/view-as";
 
 /**
  * The playbook shell, for signed-in users only.
@@ -30,6 +33,8 @@ export default async function DashboardLayout({
   if (!session?.user) redirect("/?auth=signin&next=/dashboard");
   if (!session.user.profileComplete) redirect("/register/complete");
 
+  const viewAs = await readViewAs();
+
   // Fetched here so the sidebar's session list is present on first paint on every route.
   // A failure must not take the whole shell down — an empty page is a survivable degradation,
   // an error boundary over the entire dashboard is not.
@@ -47,20 +52,28 @@ export default async function DashboardLayout({
       {/* Applies the workspace palette to <html> for as long as this shell is mounted, so
           portalled popovers inherit it too. Removed on unmount, restoring the landing page. */}
       <WorkspaceTheme />
-      <CommandPalette />
-      <Toaster>
-        <SidebarProvider className="h-svh overflow-hidden">
-          <AppSidebar initial={sessions} />
-          {/* bg-app-canvas, not bg-background: cards are `bg-card`, so the content ground has
-              to be a shade darker for them to read as raised objects rather than as outlined
-              regions of the same paper. The sidebar is darker again — three surfaces, each
-              lighter than the one beneath. */}
-          <SidebarInset className="min-h-0 overflow-hidden bg-app-canvas">
-            <Topbar />
-            {children}
-          </SidebarInset>
-        </SidebarProvider>
-      </Toaster>
+      {/*
+        Wraps CommandPalette too, not just the sidebar — the command palette reads `useViewAs()`
+        to hide the admin-only "Users" entry while an admin is viewing someone else's dashboard,
+        so it needs the same context the sidebar's nav does.
+      */}
+      <ViewAsProvider viewing={viewAs !== null} name={viewAs?.user.name ?? null} user={viewAs?.user ?? null}>
+        <CommandPalette />
+        <Toaster>
+          <SidebarProvider className="h-svh overflow-hidden">
+            <AppSidebar initial={sessions} />
+            {/* bg-app-canvas, not bg-background: cards are `bg-card`, so the content ground has
+                to be a shade darker for them to read as raised objects rather than as outlined
+                regions of the same paper. The sidebar is darker again — three surfaces, each
+                lighter than the one beneath. */}
+            <SidebarInset className="min-h-0 overflow-hidden bg-app-canvas">
+              {viewAs && <ViewAsBanner name={viewAs.user.name} />}
+              <Topbar />
+              {children}
+            </SidebarInset>
+          </SidebarProvider>
+        </Toaster>
+      </ViewAsProvider>
     </TooltipProvider>
   );
 }

@@ -6,6 +6,7 @@ import { unstable_rethrow } from "next/navigation";
 import { auth, signIn, signOut, refreshSession } from "@/auth";
 import * as api from "@/lib/auth/api";
 import { ApiError } from "@/lib/auth/api";
+import { exitViewAs, readViewAs } from "@/lib/auth/view-as";
 import {
   AVATAR_ACCEPT,
   AVATAR_MAX_BYTES,
@@ -134,6 +135,12 @@ export async function registerAction(values: unknown): Promise<ActionResult> {
 }
 
 export async function completeProfileAction(values: unknown): Promise<ActionResult> {
+  // These use the admin's own token, so while viewing someone else they would silently edit the
+  // admin's account. Refuse instead.
+  if (await readViewAs()) {
+    return { ok: false, message: "This is a read-only view. Exit the view to change your own profile." };
+  }
+
   const session = await auth();
   if (!session?.accessToken) {
     return { ok: false, message: "Your session expired. Please sign in again." };
@@ -175,6 +182,12 @@ export async function completeProfileAction(values: unknown): Promise<ActionResu
  * showing the old name until the access token happened to rotate.
  */
 export async function updateProfileAction(values: unknown): Promise<ProfileResult> {
+  // These use the admin's own token, so while viewing someone else they would silently edit the
+  // admin's account. Refuse instead.
+  if (await readViewAs()) {
+    return { ok: false, message: "This is a read-only view. Exit the view to change your own profile." };
+  }
+
   const session = await auth();
   if (!session?.accessToken) {
     return { ok: false, message: "Your session expired. Please sign in again." };
@@ -210,6 +223,12 @@ export async function updateProfileAction(values: unknown): Promise<ProfileResul
  * match — the 1MB default would reject most phone photos before this function ever ran.
  */
 export async function uploadAvatarAction(formData: FormData): Promise<ProfileResult> {
+  // These use the admin's own token, so while viewing someone else they would silently edit the
+  // admin's account. Refuse instead.
+  if (await readViewAs()) {
+    return { ok: false, message: "This is a read-only view. Exit the view to change your own profile." };
+  }
+
   const session = await auth();
   if (!session?.accessToken) {
     return { ok: false, message: "Your session expired. Please sign in again." };
@@ -241,6 +260,12 @@ export async function uploadAvatarAction(formData: FormData): Promise<ProfileRes
 }
 
 export async function removeAvatarAction(): Promise<ProfileResult> {
+  // These use the admin's own token, so while viewing someone else they would silently edit the
+  // admin's account. Refuse instead.
+  if (await readViewAs()) {
+    return { ok: false, message: "This is a read-only view. Exit the view to change your own profile." };
+  }
+
   const session = await auth();
   if (!session?.accessToken) {
     return { ok: false, message: "Your session expired. Please sign in again." };
@@ -258,6 +283,10 @@ export async function removeAvatarAction(): Promise<ProfileResult> {
 }
 
 export async function logoutAction(): Promise<void> {
+  // Cleared before signing out: the cookie otherwise survives up to its own expiry (well after
+  // the session dies), and a second admin signing in on the same browser would inherit a view
+  // whose audit trail names the first admin.
+  await exitViewAs();
   // The backend session is revoked by the `signOut` event in the NextAuth config, so a stolen
   // refresh token dies here too rather than living out its full seven days.
   await signOut({ redirectTo: "/" });

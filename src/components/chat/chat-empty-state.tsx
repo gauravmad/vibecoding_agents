@@ -3,6 +3,7 @@
 import { SearchIcon, SparklesIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useViewAs } from "@/components/playbook/view-as-provider";
 
 /**
  * A session that exists but has no messages yet.
@@ -13,6 +14,11 @@ import { cn } from "@/lib/utils";
  *
  * The composer is wrapped rather than skinned: this card owns the border and the strip, and
  * the composer is passed `bare` so there is one ring, not two.
+ *
+ * Reads `useViewAs()` itself, same reasoning as `ChatComposer`: the one call site
+ * (`ChatSessionView`) lives under the dashboard layout's `ViewAsProvider`, and reading it here
+ * means the opener buttons below — which call `onPick` straight into `send()`, bypassing the
+ * composer entirely — cannot be left ungated by a call site forgetting to pass `viewing`.
  */
 
 /** Openers phrased as a founder would actually say them, not as feature prompts. */
@@ -43,6 +49,8 @@ export function ChatEmptyState({
   onPick: (prompt: string) => void;
   disabled?: boolean;
 }) {
+  const { viewing } = useViewAs();
+
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 py-10">
       <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6">
@@ -92,7 +100,7 @@ export function ChatEmptyState({
             <button
               key={opener.label}
               type="button"
-              disabled={disabled}
+              disabled={disabled || viewing}
               onClick={() => onPick(opener.prompt)}
               className={cn(
                 "group flex w-full items-center gap-3 rounded-xl border border-border/70 bg-card/50 px-4 py-3 text-left",

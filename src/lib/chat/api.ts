@@ -1,9 +1,13 @@
 import "server-only";
 
+import { cookies } from "next/headers";
+
 import { apiBaseUrl } from "@/lib/api-base";
 
 import { auth } from "@/auth";
 import { ApiError } from "@/lib/auth/api";
+import { VIEW_AS_COOKIE, decideViewAs } from "@/lib/auth/view-as";
+import { call as apiCall, callPaged as apiCallPaged, type Page } from "@/lib/api-call";
 
 /**
  * The typed edge of the backend's chat slice.
@@ -119,19 +123,33 @@ export type ChatActivity = {
   standing: { planned: number; inProgress: number; archived: number };
 };
 
-type Envelope<T> =
-  { data: T } | { error: { code: string; message: string; details?: unknown } };
-
-/** One page of a list endpoint — the shape every paged route answers with. */
-export type Page<T> = { items: T[]; nextCursor: string | null; total: number };
-
-type PagedEnvelope<T> =
-  | { data: T[]; meta?: { nextCursor?: string | null; total?: number } }
-  | { error: { code: string; message: string; details?: unknown } };
+/** Re-exported so callers can keep importing the paged shape from here, as before. */
+export type { Page };
 
 /** Every call needs the signed-in user's token; there is no anonymous chat. */
 async function accessToken(): Promise<string> {
+  /*
+   * An admin viewing another user reads with THAT user's read-only token. This is the one place
+   * every dashboard read gets its token, which is why the whole feature needs no changes to the
+   * pages themselves. Writes are refused by the backend, and the profile actions — which use the
+   * admin's own token directly — refuse for themselves in lib/auth/actions.ts.
+   *
+   * `auth()` is called exactly ONCE here, not once via `readViewAs()` and once directly. next-auth
+   * 5 beta does not wrap `auth()` in React `cache()`, so a second call re-decodes the JWE and
+   * re-runs the `jwt` callback — the callback that decides whether to refresh — for every single
+   * API call an ordinary (non-viewing) user makes. See the header comment in
+   * lib/auth/refresh-decision.ts for why that path has already caused a production incident.
+   * `decideViewAs` is the pure function `readViewAs()` itself wraps; calling it directly here
+   * lets this function reuse the one `auth()` result instead of `readViewAs()` fetching its own.
+   */
   const session = await auth();
+  const viewAs = decideViewAs({
+    cookieValue: (await cookies()).get(VIEW_AS_COOKIE)?.value,
+    now: Date.now(),
+    role: session?.user?.role,
+  });
+  if (viewAs) return viewAs.token;
+
   /*
    * `error` is checked alongside the token, not after it.
    *
@@ -155,98 +173,22 @@ async function accessToken(): Promise<string> {
 }
 
 /**
- * The fetch-and-error-mapping core, shared by `call` (one resource) and `callPaged` (a page of
- * them). `T` is whatever envelope shape the caller expects back — `Envelope<X>` or
- * `PagedEnvelope<X>` — so this function stays agnostic of "data" vs "items"/"meta" and just
- * hands the parsed envelope up unopened.
+ * Thin wrappers over `lib/api-call.ts`'s generic primitive: this is the one place that knows
+ * WHICH token a chat call sends (`accessToken()`, above — the founder's own, or an admin's
+ * view-as token). The fetch, envelope-parsing and error-mapping logic itself lives in the leaf
+ * module so this file and `lib/auth/view-as.ts` do not have to import each other's caller.
  */
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+
+/** Exported for sibling API modules (lib/admin/api.ts); not for components. */
+export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await accessToken();
-
-  let response: Response;
-  try {
-    response = await fetch(`${apiBaseUrl()}${path}`, {
-      ...init,
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${token}`,
-        ...init.headers,
-      },
-      cache: "no-store",
-    });
-  } catch (cause) {
-    console.error(
-      "[chat] %s %s failed to connect: %s",
-      init.method ?? "GET",
-      `${apiBaseUrl()}${path}`,
-      cause instanceof Error ? cause.message : String(cause),
-    );
-    throw new ApiError(
-      "NETWORK_ERROR",
-      "Could not reach the server. Check that the API is running and try again.",
-      0,
-    );
-  }
-
-  // 204 has no body to parse — archiving returns one.
-  if (response.status === 204) return undefined as T;
-
-  const body = (await response.json().catch(() => null)) as
-    | (T & { error?: { code: string; message: string; details?: unknown } })
-    | null;
-
-  if (!response.ok || body === null || "error" in body) {
-    const error = body && "error" in body ? body.error : null;
-    // The status and code, never the body — a chat response carries the founder's plan.
-    console.error(
-      "[chat] %s %s -> %d %s",
-      init.method ?? "GET",
-      path,
-      response.status,
-      error?.code ?? "no-error-code",
-    );
-    throw new ApiError(
-      error?.code ?? "UNKNOWN",
-      error?.message ?? "Something went wrong. Please try again.",
-      response.status,
-      error?.details,
-    );
-  }
-
-  return body as T;
+  return apiCall<T>(path, token, init, "chat");
 }
 
-/**
- * Builds the thrown error from a backend `error` object.
- *
- * In practice `request` above has already thrown for every error `fetch` can actually produce
- * (non-2xx, an unparsable body, or `error` in the body — the same check regardless of status);
- * this only exists so `call`/`callPaged` can narrow `Envelope<T>`/`PagedEnvelope<T>` down to
- * their `data` arm without an unsound cast. `path` is unused at runtime for that reason — kept
- * so a future caller reached some other way still logs with it.
- */
-function toApiError(
-  error: { code: string; message: string; details?: unknown },
-  _path: string,
-): ApiError {
-  return new ApiError(error.code, error.message, 200, error.details);
-}
-
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const body = await request<Envelope<T>>(path, init);
-  if (body === undefined) return undefined as T; // 204
-  if ("error" in body) throw toApiError(body.error, path);
-  return body.data;
-}
-
-async function callPaged<T>(path: string): Promise<Page<T>> {
-  const body = await request<PagedEnvelope<T>>(path);
-  if ("error" in body) throw toApiError(body.error, path);
-  return {
-    items: body.data,
-    nextCursor: body.meta?.nextCursor ?? null,
-    total: body.meta?.total ?? body.data.length,
-  };
+/** Exported for sibling API modules (lib/admin/api.ts); not for components. */
+export async function callPaged<T>(path: string): Promise<Page<T>> {
+  const token = await accessToken();
+  return apiCallPaged<T>(path, token, "chat");
 }
 
 export function createSession(message?: string): Promise<ChatSession> {

@@ -39,6 +39,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PrimaryNav } from "@/components/playbook/primary-nav";
 import { SessionRail } from "@/components/playbook/session-rail";
+import { useViewAs } from "@/components/playbook/view-as-provider";
 import {
   WorkspaceBrand,
   WorkspaceMark,
@@ -148,6 +149,7 @@ const ROLE_LABELS: Record<string, string> = {
 function SidebarUserMenu() {
   const router = useRouter();
   const { data: session, status } = useSession();
+  const { viewing, user: viewedUser } = useViewAs();
   const [isSigningOut, setIsSigningOut] = React.useState(false);
 
   if (status === "loading") {
@@ -163,7 +165,14 @@ function SidebarUserMenu() {
   }
   if (!session?.user) return null;
 
-  const { name, email, avatarUrl, role } = session.user;
+  // While viewing, the footer must resolve to the viewed user's identity — spec §4.4 — not
+  // the admin's own `useSession()`, which is what a signed-in admin always is underneath.
+  // The view-as grant (ViewAsContextUser) carries no role, so the role line below is hidden
+  // rather than guessed while viewing, instead of showing the admin's own role under someone
+  // else's name and photo.
+  const identity = viewing && viewedUser ? viewedUser : session.user;
+  const { name, email, avatarUrl } = identity;
+  const role = session.user.role;
 
   async function onSignOut() {
     setIsSigningOut(true);
@@ -184,9 +193,11 @@ function SidebarUserMenu() {
         </Avatar>
         <span className="grid flex-1 leading-tight group-data-[collapsible=icon]:hidden">
           <span className="truncate text-[13px] font-medium">{name}</span>
-          <span className="truncate text-[10.5px] text-muted-foreground">
-            {ROLE_LABELS[role] ?? role.toLowerCase()}
-          </span>
+          {!viewing && (
+            <span className="truncate text-[10.5px] text-muted-foreground">
+              {ROLE_LABELS[role] ?? role.toLowerCase()}
+            </span>
+          )}
         </span>
         <ChevronsUpDownIcon className="size-3.5 text-muted-foreground group-data-[collapsible=icon]:hidden" />
       </DropdownMenuTrigger>

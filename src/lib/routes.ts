@@ -35,6 +35,9 @@ export const routes = {
   docsInstallStep: (step: InstallStep) => `/dashboard/docs/install?step=${step}`,
 
   settings: "/dashboard/settings",
+
+  /** Admin only: every user, and the way into their dashboard. */
+  adminUsers: "/dashboard/admin/users",
 } as const;
 
 /**

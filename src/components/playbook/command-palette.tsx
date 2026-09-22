@@ -2,12 +2,14 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { MessageSquareIcon, PlusIcon } from "lucide-react";
 
 import type { ChatSession } from "@/lib/chat/api";
 import { sessionClient } from "@/lib/chat/session-client";
 import { startSession, sessionHref } from "@/lib/chat/start-session";
 import { NAV } from "@/lib/config/navigation";
+import { useViewAs } from "@/components/playbook/view-as-provider";
 import {
   Command,
   CommandDialog,
@@ -26,9 +28,16 @@ import { routes } from "@/lib/routes";
  */
 export function CommandPalette() {
   const router = useRouter();
+  const { data } = useSession();
+  const { viewing } = useViewAs();
+  const isAdmin = data?.user?.role === "ADMIN";
   const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState("");
   const [results, setResults] = React.useState<ChatSession[]>([]);
+
+  // Same filter as the sidebar's nav — an admin-only entry left unfiltered here would still be
+  // reachable via ⌘K even though the sidebar hides it.
+  const destinations = NAV.filter((item) => !item.adminOnly || (isAdmin && !viewing));
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -88,7 +97,7 @@ export function CommandPalette() {
             >
               <PlusIcon /> New session
             </CommandItem>
-            {NAV.map((item) => (
+            {destinations.map((item) => (
               <CommandItem key={item.href} onSelect={() => go(item.href)}>
                 <item.icon /> {item.title}
               </CommandItem>

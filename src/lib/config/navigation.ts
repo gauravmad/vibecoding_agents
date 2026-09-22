@@ -3,6 +3,7 @@ import {
   FolderGitIcon,
   LayoutDashboardIcon,
   MessageSquareIcon,
+  UsersIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -33,6 +34,8 @@ export type NavItem = {
    * two of the thing you came to do", not as a lock.
    */
   step?: number;
+  /** Only admins see it. Filtered in primary-nav and the command palette. */
+  adminOnly?: true;
 };
 
 export type NavSection = { title: string; items: NavItem[] };
@@ -70,6 +73,10 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: routes.docs, title: "Documentation", icon: BookOpenIcon },
     ],
+  },
+  {
+    title: "Admin",
+    items: [{ href: routes.adminUsers, title: "Users", icon: UsersIcon, adminOnly: true }],
   },
 ];
 
