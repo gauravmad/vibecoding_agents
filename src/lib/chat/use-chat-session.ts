@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import type { BuildPlan, ChatMessage, ChatSessionDetail, Modes } from "@/lib/chat/api";
 import { readSseStream, type ChatEvent } from "@/lib/chat/sse";
+import { normalisePlan } from "@/lib/chat/plan-shape";
 import { createSmoothStream, type SmoothStream } from "@/lib/chat/smooth";
 import {
   applyChatEvent,
@@ -75,7 +76,7 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
         sources: m.sources ?? undefined,
         research: m.research ?? undefined,
       })),
-    plan: session.plan,
+    plan: normalisePlan(session.plan),
     planJustLanded: false,
     offered: false,
     error: null,
@@ -143,7 +144,7 @@ export function useChatSession(session: ChatSessionDetail): ChatSessionControlle
         return;
       }
 
-      const plan = body.plan;
+      const plan = normalisePlan(body.plan);
       setState((prev) => ({ ...prev, plan, planJustLanded: true, offered: false }));
     } catch {
       setPlanError("Could not reach the server. Please try again.");

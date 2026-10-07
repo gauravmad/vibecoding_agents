@@ -1,5 +1,6 @@
 import type { BuildPlan, PlannedQuery, ResearchSummary, Source } from "@/lib/chat/api";
 import type { ChatEvent } from "@/lib/chat/sse";
+import { normalisePlan } from "@/lib/chat/plan-shape";
 
 /**
  * The conversation's state transitions, as pure functions.
@@ -310,14 +311,14 @@ export function applyChatEvent(
     }
 
     case "plan":
-      return { ...state, plan: event.plan, planJustLanded: true };
+      return { ...state, plan: normalisePlan(event.plan), planJustLanded: true };
 
     case "plan-offer":
       return { ...state, offered: true };
 
     case "plan-updated": {
       // Not `planJustLanded`: that banner announces a plan appearing, and this is one changing.
-      return { ...state, plan: event.plan, planUpdate: { version: event.version, reason: event.reason } };
+      return { ...state, plan: normalisePlan(event.plan), planUpdate: { version: event.version, reason: event.reason } };
     }
 
     /*
@@ -327,7 +328,7 @@ export function applyChatEvent(
      * arrival, and re-announcing it every turn would make the conversation feel stuck.
      */
     case "session":
-      return event.session.plan ? { ...state, plan: event.session.plan } : state;
+      return event.session.plan ? { ...state, plan: normalisePlan(event.session.plan) } : state;
 
     case "error": {
       // A run that faults, or whose every query fails, never emits `research-done` — the

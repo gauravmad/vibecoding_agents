@@ -8,6 +8,7 @@ import { auth } from "@/auth";
 import { ApiError } from "@/lib/auth/api";
 import { VIEW_AS_COOKIE, decideViewAs } from "@/lib/auth/view-as";
 import { call as apiCall, callPaged as apiCallPaged, type Page } from "@/lib/api-call";
+import { normalisePlan } from "@/lib/chat/plan-shape";
 
 /**
  * The typed edge of the backend's chat slice.
@@ -394,7 +395,10 @@ export async function listProjects(params: { limit?: number; cursor?: string } =
 }
 
 export function getProject(id: string): Promise<ProjectDetail> {
-  return call<ProjectDetail>(`/projects/${id}`);
+  return call<ProjectDetail>(`/projects/${id}`).then((project) => ({
+    ...project,
+    plan: normalisePlan(project.plan),
+  }));
 }
 
 export function installToken(sessionId: string): Promise<string> {
